@@ -1,0 +1,64 @@
+import {buildingBonus} from './reward-bonus.js';
+import {activeVillage,capacity,key} from './world.js';
+import {connectedWorkplaces} from './residents.js';
+
+export const goods={
+ food:{name:'Giỏ thực phẩm',order:'Dọn bữa cơm làng',use:'phần ăn',place:'Bàn cơm',benefit:'Bếp tập thể giúp mỗi ca chăm thêm 2 người.'},
+ books:{name:'Bộ học liệu',order:'Mở góc đọc sách',use:'bộ sách',place:'Kệ sách',benefit:'Góc đọc có sách trồng trọt. Mỗi cơ sở thực phẩm làm thêm 1 giỏ/ca.'},
+ craft:{name:'Kiện dụng cụ',order:'Mở bàn sửa đồ',use:'bộ dụng cụ',place:'Bàn thợ',benefit:'Bàn thợ có xe đẩy. Làng chuyển thêm 2 suất/ca.'}
+};
+const roles={
+ house:['people','người có thể nhận hàng'],garden:['food','giỏ rau'],pond:['food','giỏ cá'],
+ greenhouse:['food','giỏ nông sản'],school:['books','bộ vở học'],library:['books','bộ sách'],
+ centre:['books','bộ thí nghiệm'],workshop:['craft','kiện đồ nghề'],station:['craft','kiện linh kiện'],
+ plaza:['dispatch','suất phân phát'],market:['dispatch','suất trao đổi'],dock:['dispatch','suất vận chuyển'],hall:['dispatch','suất tiếp khách']
+};
+export function contribution(b,race,next=false){
+ const [k,n]=buildingBonus[b.type],pct=n*b.level;
+ return serviceDescription(b,race,next)+' · +'+pct+(next?' → '+(pct+n):'')+'% '+({math:'Vàng',vi:'Năng lượng',en:'Điểm ngoại giao'})[k]+' khi học hoặc làm nhiệm vụ';
+}
+function serviceDescription(b,race,next){
+ if(b.type==='bridge')return 'Nối hai bờ để người và hàng tới công trình bên kia.';
+ if(b.type==='path')return 'Cư dân ưu tiên đi trên đường lát khi tới nơi làm việc.';
+ const n=capacity(b,race),after=next?' → '+capacity({...b,level:b.level+1},race):'';
+ return n+after+' '+roles[b.type][1]+(b.type==='house'?'':' mỗi ca');
+}
+const empty=()=>({food:0,books:0,craft:0});
+export function turnNumber(s){return Object.values(s.worlds).reduce((n,v)=>n+(v.service?.runs||0),0);}
+export function availableTurns(s){return 1+Object.values(s.counts).reduce((a,b)=>a+b,0)-turnNumber(s);}
+export function forecast(s){
+ const village=activeVillage(s),open=connectedWorkplaces(village),output=empty();
+ let people=0,dispatch=0;
+ const idle=[],served=village.service?.served||empty();
+ let farms=0;
+ for(const b of Object.values(village.buildings)){
+  if(!roles[b.type])continue;
+  if(!open.has(key(b.x,b.y))){idle.push(b);continue;}
+  const [role]=roles[b.type],n=capacity(b,s.race);
+  if(role==='people')people+=n;
+  else if(role==='dispatch')dispatch+=n;
+  else {output[role]+=n;if(role==='food')farms++;}
+ }
+ if(people&&served.food>=8)people+=2;
+ if(served.books>=8)output.food+=farms;
+ if(dispatch&&served.craft>=8)dispatch+=2;
+ const stock=s.supplies||empty(),limit=Math.min(people,dispatch),delivery=empty();
+ for(const g of Object.keys(goods))delivery[g]=Math.min(stock[g]+output[g],limit);
+ return {stock,output,people,dispatch,delivery,idle};
+}
+export function serve(s,kind,expected){
+ if(!Object.hasOwn(goods,kind)||expected!==turnNumber(s)||availableTurns(s)<=0)return 'Ca đã được xử lý hoặc chưa có lượt mới.';
+ const f=forecast(s),sent=f.delivery[kind];
+ if(!sent)return 'Làng cần nguồn hàng, nhà ở và điểm phân phát có lối đi.';
+ const v=activeVillage(s),record=v.service??={runs:0,served:empty(),last:kind};
+ s.supplies??=empty();
+ for(const g of Object.keys(goods))s.supplies[g]+=f.output[g];
+ s.supplies[kind]-=sent;
+ record.deliveredAt=Date.now();record.runs++;record.served[kind]+=sent;record.last=kind;
+ return {sent,kind};
+}
+const validGoods=o=>o&&Object.keys(goods).every(k=>Number.isSafeInteger(o[k])&&o[k]>=0);
+export function validEconomy(s){
+ if(s.supplies!==undefined&&!validGoods(s.supplies))return false;
+ return Object.values(s.worlds).every(v=>v.service===undefined||v.service&&Number.isSafeInteger(v.service.runs)&&v.service.runs>0&&validGoods(v.service.served)&&Object.hasOwn(goods,v.service.last))&&availableTurns(s)>=0;
+}

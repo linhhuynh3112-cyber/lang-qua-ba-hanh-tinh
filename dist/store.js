@@ -1,0 +1,67 @@
+import {validFair} from './flower-fair.js';
+import {validDays} from './village-history.js';
+import {payReward} from './reward-bonus.js';
+import {validEconomy} from './village-economy.js';
+import {validField} from './field.js';
+import {validCup} from './neighbours.js';
+import {validCloset,validJournal} from './adventure.js';
+import {generate} from './questions.js';
+import {CURRENCIES, PLANETS, TERRAINS, RACES, BUILDINGS, checkEra, dailyQuest, key} from './world.js';
+
+export const STORAGE_KEY='lang-ba-hanh-tinh-save-v1';
+const validDifficulty=value=>['standard','advanced'].includes(value);
+export function usable(s){
+ if(!(s&&s.schema===1&&Number.isSafeInteger(s.rev)&&s.rev>=0&&Number.isSafeInteger(s.seed)&&s.seed>=0&&RACES[s.race]&&['male','female'].includes(s.gender)&&s.worlds?.[s.active]&&s.worlds?.[s.origin]&&s.completed&&s.dynamic&&Number.isSafeInteger(s.serial)&&s.serial>=0&&Number.isInteger(s.era)&&s.era>=0&&s.era<=3))return false;
+ if(s.dynamic.advanced!==undefined&&(!Number.isInteger(s.dynamic.advanced)||s.dynamic.advanced<0||s.dynamic.advanced>4))return false;
+ for(const k of Object.keys(CURRENCIES)){
+  if(s.difficultyBySubject?.[k]!==undefined&&!validDifficulty(s.difficultyBySubject[k]))return false;
+  if(!Number.isSafeInteger(s.wallet?.[k])||s.wallet[k]<0||!s.progress?.[k]||!Number.isSafeInteger(s.counts?.[k])||s.counts[k]<0)return false;
+ }
+ if(s.bonusCarry!==undefined&&(!s.bonusCarry||typeof s.bonusCarry!=='object'||Array.isArray(s.bonusCarry)||!Object.entries(s.bonusCarry).every(([k,v])=>Object.hasOwn(CURRENCIES,k)&&Number.isInteger(v)&&v>=0&&v<100)))return false;
+ if(s.puzzleStage!==undefined&&(!Number.isInteger(s.puzzleStage)||s.puzzleStage<0||s.puzzleStage>3))return false;
+ if(!Object.entries(s.worlds).every(([p,v])=>PLANETS[p]&&p===v.planet&&TERRAINS[v.terrain]&&Number.isInteger(v.radius)&&v.radius>=12&&Number.isSafeInteger(v.seed)&&v.buildings&&Object.entries(v.buildings).every(([k,b])=>BUILDINGS[b.type]&&Number.isInteger(b.x)&&Number.isInteger(b.y)&&Math.abs(b.x)<=v.radius&&Math.abs(b.y)<=v.radius&&k===key(b.x,b.y)&&Number.isInteger(b.level)&&b.level>=1&&b.level<=3)))return false;
+ if(s.practiceLog!==undefined&&(!s.practiceLog||typeof s.practiceLog!=='object'||Array.isArray(s.practiceLog)||!Object.values(s.practiceLog).every(r=>r&&Object.hasOwn(CURRENCIES,r.subject)&&Number.isSafeInteger(r.serial)&&['first','hint','retry'].includes(r.outcome))))return false;
+ if(s.duoWins!==undefined&&(!Number.isSafeInteger(s.duoWins)||s.duoWins<0))return false;
+ if(Object.values(s.worlds).some(v=>v.planned!==undefined&&!Object.hasOwn(BUILDINGS,v.planned)))return false;
+ if(Object.values(s.worlds).some(v=>v.crop!==undefined&&(!v.crop||!Number.isSafeInteger(v.crop.at)||v.crop.at<0)))return false;
+ if(!validDays(s.villageDays))return false;
+ if(!validEconomy(s)||!validField(s.fieldwork)||!validFair(s)||!validCup(s.cup)||!validCloset(s)||!validJournal(s))return false;
+ return !s.pending||(CURRENCIES[s.pending.subject]&&Number.isSafeInteger(s.pending.serial)&&s.pending.serial===s.serial&&Number.isInteger(s.pending.level)&&s.pending.level>=0&&s.pending.level<=3&&typeof s.pending.skill==='string'&&(s.pending.difficulty===undefined||validDifficulty(s.pending.difficulty)));
+}
+export function readSave(storage=localStorage) {
+ try{const raw=storage.getItem(STORAGE_KEY);if(!raw)return null;const s=JSON.parse(raw);return usable(s)?s:null;}catch{return null;}
+}
+export function save(s,storage=localStorage){storage.setItem(STORAGE_KEY,JSON.stringify(s));}
+export function nextQuestion(state,subject,skill,level,difficulty='standard'){
+ if(!CURRENCIES[subject])return 'Em hãy chọn môn học.';
+ const prev=state.pending;
+ if(prev?.subject===subject&&prev.skill===skill&&prev.level===level&&(prev.difficulty??'standard')===difficulty)return '';
+ state.serial++;
+ state.pending={subject,skill,level,serial:state.serial,difficulty};
+ return '';
+}
+export function questionFrom(state){
+ const p=state.pending;
+ return p?generate(p.subject,state.seed,p.serial,p.level,p.skill,p.difficulty):null;
+}
+export function answerReward(base,difficulty){
+ return difficulty==='advanced'?Math.round(base*1.5):base;
+}
+export function grade(state,id,answer,awards,constructed=false){
+ const q=questionFrom(state);
+ if(!q||q.id!==id)return {error:'Câu này đã được xử lý. Em hãy mở câu tiếp theo.'};
+ if(constructed&&/^\d+$/.test(q.answer)&&/^\d{1,12}$/.test(answer))answer=String(Number(answer));
+ if(!constructed&&!q.options.includes(answer))return {error:'Em hãy chọn một phương án.'};
+ if(answer!==q.answer)return {correct:false,q};
+ const base=answerReward(awards[q.subject],q.difficulty);
+ if(q.difficulty==='advanced'){
+  const task=dailyQuest(state);
+  if(task.subject===q.subject&&!task.done)state.dynamic.advanced=(state.dynamic.advanced??0)+1;
+ }
+ const amount=payReward(state,q.subject,base);
+ state.counts[q.subject]++;
+ state.progress[q.subject][q.skill]=(state.progress[q.subject][q.skill]??0)+1;
+ state.pending=null;
+ const promoted=checkEra(state);
+ return {correct:true,amount,q,promoted};
+}

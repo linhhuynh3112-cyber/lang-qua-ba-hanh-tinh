@@ -1,0 +1,7 @@
+{
+  "name": "lang-qua-ba-hanh-tinh",
+  "type": "module",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {"test":"node --test checks/game.test.js"}
+}

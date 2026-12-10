@@ -1,0 +1,1038 @@
+import {buildProgress,cropStage,tend,barter} from './village-work.js';
+import {fairPanel,fairDecision,fieldJob} from './flower-fair.js';
+import {recordDay,weekHistory} from './village-history.js';
+import {duoRound,finishDuo} from './lantern-duo.js';
+import {developmentPanel} from './development.js';
+
+import {trail,unlock} from './lantern-trail.js';
+import {bonusRates,rewardQuote} from './reward-bonus.js';
+import {startSquareShow,joinEvent} from './life-events.js';
+import {buildingSrc} from './era-buildings.js';
+import {characterAsset} from './art.js';
+import {contribution,goods,forecast,turnNumber,availableTurns,serve} from './village-economy.js';
+import {findWalk,workVisit} from './residents.js';
+import {field,plan,flowers,applyField,chef,guestRequest} from './field.js';
+import {kitchen,garden,fieldReport,waterBudget} from './field-view.js';
+import {syncFullscreen,toggleFullscreen} from './fullscreen.js';
+import {villageSound} from './village-sound.js';
+import {teams,rounds,visitingVillage,beginCup,recordCup,standings} from './neighbours.js';
+import {guides,guideName,rank,takePath,readyToReturn,finishVisit,itemAt,closet,buy,changeRack,wear} from './adventure.js';
+import {garment} from './wardrobe-art.js';
+import {skies} from './climate.js';
+import {challenge,pieces,joinPieces,words,clean} from './challenges.js';
+import {SUBJECTS,SKILLS,SOURCES} from './questions.js';
+import {
+ PLANETS,TERRAINS,RACES,ERAS,TIERS,BUILDINGS,CURRENCIES,activeVillage,buildCount,studyCount,dailyQuest,questList,
+ getBuildName,getCost,capacity,placement,construct,upgrades,upgrade,canAfford,key,terrainWater,terrainAt,
+ settlementCount,planetAvailability,foundingPrice,found,expand,expansionPrice,newGame,claim
+} from './world.js';
+import {usable,readSave,save,STORAGE_KEY,nextQuestion,questionFrom,answerReward,grade} from './store.js';
+import {storyAt,villageStory,workshopPrompt} from './stories.js';
+import {mathModel} from './models.js';
+import {attachPad} from './scratchpad.js';
+import {Scene} from './scene.js';
+import {icon} from './icons.js';
+import {nextReaction,reactionStage} from './answer-reactions.js';
+
+const app=document.querySelector('#app'),announce=document.querySelector('#announce');
+const subjects=Object.keys(SUBJECTS);
+const lanternColours=[['Hổ phách','#f8ad46'],['Hồng đào','#ff8b96'],['Xanh ngọc','#71d9c1']];
+function colourChoices(){
+ return `<fieldset class="lantern-colours"><legend>Màu đèn trong làng</legend>${lanternColours.map(([name,hex],i)=>`<button type="button" data-act="lantern-colour" data-value="${i}" aria-pressed="${scene.lanternColour===hex}" aria-label="${name}" title="${name}" style="--swatch:${hex}"></button>`).join('')}</fieldset>`;
+}
+const labels={world:'Bản đồ',build:'Xây dựng',learn:'Luyện tập',quest:'Nhiệm vụ'};
+const signs={plain:'Đồng bằng',valley:'Thung lũng',plateau:'Cao nguyên',coast:'Ven biển'};
+const number=n=>new Intl.NumberFormat('vi-VN').format(n);
+const escape=v=>String(v).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[s]);
+const selected=v=>v?' aria-pressed="true"':' aria-pressed="false"';
+const button=(action,text,cls='button',value='')=>`<button type="button" class="${cls}" data-act="${action}" data-value="${escape(value)}">${text}</button>`;
+const round=(action,glyph,label,value='')=>`<button type="button" class="round-button" data-act="${action}" data-value="${escape(value)}" aria-label="${label}" title="${label}">${icon(glyph)}</button>`;
+const tag=(text,css='')=>`<span class="tag ${css}">${text}</span>`;
+let inspectedEra=0;
+let state=readSave();
+let scene,mode='',dialog,layer=null,filter='all',buildType='',picked=null;
+let learn={subject:'',skill:'',level:0,chosen:'',result:null,hint:false};
+let worldForm={planet:'',terrain:'valley'};
+let setup={phase:0,planet:'earth',terrain:'valley',race:'woodland',gender:'female'};
+let quiet=localStorage.getItem('lang-quiet')!=='false',toneContext,toastTimer;
+let neighbourIndex=0,neighbourScene;
+const ambience=villageSound(()=>mode==='game'?(layer==='neighbour'?neighbourScene:!layer?scene:null):null);
+let busy=false,visiting=0,previewItem=null;
+
+const volume=k=>Math.min(1,Math.max(0,Number(localStorage.getItem('lang-volume-'+k)??1)));
+
+let guestVoice;
+let trailTokens=[],trailMessage='';
+function motion(){
+ const reduced=localStorage.getItem('lang-motion')==='reduce'||matchMedia('(prefers-reduced-motion: reduce)').matches;
+ document.documentElement.classList.toggle('low-motion',reduced);if(scene)scene.reduce=reduced;if(neighbourScene)neighbourScene.reduce=reduced;
+}
+window.visualViewport?.addEventListener('resize',()=>document.documentElement.style.setProperty('--visual-height',visualViewport.height+'px'));
+function objective(){
+ return fieldJob(state)?.place||'archive';
+}
+function travel(where){
+ if(where==='archive'||where==='flowerFair'){show(where);return;}
+ const spot=where==='cake'?scene.guides.find(g=>g.guide===0):activeVillage(state).buildings['-1,-2'];
+ if(spot){scene.cx=spot.x;scene.cy=spot.y;scene.zoom=Math.max(scene.zoom,1.5);}
+ transact(s=>applyField(s,'where',where),()=>show(where));
+}
+function valveDraft(){
+ try{
+  const raw=JSON.parse(sessionStorage.getItem('water-draft'));
+  if(raw?.seed===state.seed&&Array.isArray(raw.values)&&raw.values.length===2&&raw.values.every(x=>typeof x==='string'&&/^\d{0,2}$/.test(x)))return raw.values;
+ }catch{}
+}
+function updateWaterBudget(){
+ const output=dialog?.querySelector('#water-budget');
+ if(!output)return;
+ const inputs=[0,1].map(i=>dialog.querySelector('#valve-'+i));
+ output.textContent=waterBudget(plan(state).total,inputs.map(el=>el.valueAsNumber));
+ try{sessionStorage.setItem('water-draft',JSON.stringify({seed:state.seed,values:inputs.map(el=>el.value)}));}catch{}
+ for(const el of inputs)el.closest('.valve').querySelector('meter').value=el.valueAsNumber||0;
+}
+app.addEventListener('input',e=>{if(e.target.matches('.valve input'))updateWaterBudget();});
+function fieldAction(value){
+ const [op,raw]=value.split(':');
+ if(op==='back'){close();return;}if(op==='where'){travel(raw);return;}
+ if(op==='adjust'||op==='preset'){
+  const p=plan(state),inputs=[0,1].map(i=>dialog.querySelector('#valve-'+i));
+  if(op==='preset'){inputs[0].value=raw;inputs[1].value=p.total-Number(raw);}
+  else{const input=inputs[Number(raw[0])];input.value=Math.min(p.total,Math.max(0,Number(input.value)+(raw[1]==='+'?1:-1)));}
+  updateWaterBudget();return;
+ }
+ if(op==='voice'){
+  guestVoice?.pause();guestVoice=new Audio('./assets/guest-'+guestRequest(state).clip+'.mp3');
+  guestVoice.volume=volume('voice');guestVoice.playbackRate=Number(raw);guestVoice.play().catch(()=>toast('Em có thể mở lời khách nói bên cạnh.'));return;
+ }
+ const read=id=>{const value=dialog.querySelector('#'+id)?.value??'';return /^\d{1,2}$/.test(value)?Number(value):null;};
+ let action=op,arg=/^\d+$/.test(raw)?Number(raw):raw;
+ if(op==='water-check'){action='water';arg=[read('valve-0'),read('valve-1')];if(arg.includes(null)){toast('Điền số lít vào cả hai van.');return;}}
+ if(op==='return-guest')arg=raw.split('-').map(Number);
+ if(op==='bakery-check'){
+  const a=read('parcel-0'),b=read('parcel-1');
+  if(a===null||b===null){toast('Điền số gói cho cả hai loại nhé.');return;}
+  action='bakery-pack';arg=[Number(raw),a,b];
+ }
+ if(op==='cake-check'){action='cake-answer';arg=dialog.querySelectorAll('.cake-basket input:checked').length;}
+ const previous=field(state);
+ transact(s=>applyField(s,action,arg),result=>{
+  if(!dialog?.open||!['cake','garden'].includes(layer))return;
+  const next=field(state);
+  if(op==='bakery-check'){
+   if(next.deliveries!==previous.deliveries){renderDialog();dialog.querySelector('.bakery-order').open=true;sound('good');}
+   dialog.querySelector('.parcel-result').textContent=result.message;return;
+  }
+  if(previous.garden!==next.garden||previous.cake!==next.cake){show(layer);sound('good');}
+  else {renderDialog();if(op==='return-guest'){const card=dialog.querySelector('.town-record');if(card)card.open=true;}}
+  if(result?.message)toast(result.message);
+ });
+}
+function toast(text,type=''){
+ const notice=dialog?.open?dialog.querySelector('.panel-toast'):null;
+ if(notice){
+  notice.className='panel-toast '+type;notice.textContent=text;return;
+ }
+ announce.textContent=text;
+ const el=document.querySelector('.toast');
+ if(!el)return;
+ el.className='toast visible '+type;el.textContent=text;
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('visible'),3800);
+}
+function sound(kind){
+ if(quiet||!volume('feedback'))return;
+ try{
+  toneContext??=new (window.AudioContext||window.webkitAudioContext)();
+  if(toneContext.state==='suspended')toneContext.resume().catch(()=>{});
+  const time=toneContext.currentTime,notes=kind==='festival'?[392,494,587,784,880]:kind==='cheer'?[523,659,784,1047]:kind==='oops'?[440,330,370]:kind==='good'?[523,659,784]:kind==='build'?[392,494,587]:[440];
+  notes.forEach((f,i)=>{
+   const a=toneContext.createOscillator(),g=toneContext.createGain(),when=time+i*.065;
+   a.type=kind==='oops'?'triangle':'sine';a.frequency.setValueAtTime(f,when);
+   if(kind==='oops')a.frequency.exponentialRampToValueAtTime(f*(i===2?1.22:.79),when+.13);
+   a.connect(g);g.connect(toneContext.destination);
+   g.gain.setValueAtTime(.001,when);g.gain.exponentialRampToValueAtTime(Math.max(.0001,(kind==='oops'?.042:.09)*volume('feedback')),when+.02);
+   g.gain.exponentialRampToValueAtTime(.001,when+.2);a.start(when);a.stop(when+.22);
+  });
+ }catch{}
+}
+async function transact(change,onDone=()=>{}){
+ if(busy)return;
+ busy=true;
+  const perform=()=>{
+   const current=readSave();
+   if(!current||!state||current.seed!==state.seed)throw new Error('Bản lưu đã thay đổi. Em hãy mở lại trò chơi.');
+   const draft=structuredClone(current),result=change(draft);
+   if(typeof result==='string'&&result)throw new Error(result);
+   if(result?.error)throw new Error(result.error);
+   if(result?.correct!==false||result?.cupChanged||result?.attemptSaved){
+    recordDay(current,draft);
+    draft.rev=current.rev+1;
+    save(draft);
+   }
+   const newEra=draft.era>state.era;
+   state=draft;syncGame(false);
+   return {result,newEra};
+  };
+  try{
+   const {result,newEra}=await (navigator.locks?navigator.locks.request(STORAGE_KEY,perform):perform());
+   onDone(result);
+   if(newEra)toast(`Làng đã bước vào thời kỳ ${ERAS[state.era]}!`,'success');
+  }catch(e){showError(e.message||'Trò chơi chưa lưu được thay đổi. Em hãy thử lại.');}
+  finally{busy=false;}
+}
+function balance(wallet,compact=false){
+ return `<div class="balance ${compact?'compact':''}" aria-label="Kho tài nguyên dùng chung">${subjects.map(k=>`<span class="${k}" title="${CURRENCIES[k]}" aria-label="${CURRENCIES[k]} ${number(wallet[k])}">${icon(SUBJECTS[k].icon)}<span class="balance-label">${CURRENCIES[k]}</span><strong>${number(wallet[k])}</strong></span>`).join('')}</div>`;
+}
+function price(cost){
+ return `<div class="price">${Object.entries(cost).filter(([,n])=>n>0).map(([k,n])=>`<span class="${k}" title="${CURRENCIES[k]}" aria-label="${n} ${CURRENCIES[k]}">${icon(SUBJECTS[k].icon)}${number(n)}</span>`).join('')}</div>`;
+}
+function sphere(p){return `<span class="sphere ${p}" aria-hidden="true"><i></i></span>`;}
+function terrainSketch(t){return `<span class="terrain-sketch ${t}" aria-hidden="true"><i></i><b></b><em></em></span>`;}
+function portrait(r,g){
+ const col=Object.keys(RACES).indexOf(r);
+ return `<span class="portrait painted-portrait" style="background-image:url('${characterAsset('mayors',state?.era??0)}');background-position:${col*20}% ${g==='male'?'100%':'0%'}" aria-hidden="true"></span>`;
+}
+function terrainChoices(t,act='terrain'){
+ return `<div class="terrain-grid">${Object.keys(TERRAINS).map(k=>`<button type="button" class="choice terrain-choice${t===k?' active':''}" data-act="${act}" data-value="${k}"${selected(t===k)}>${terrainSketch(k)}<span>${signs[k]}</span></button>`).join('')}</div>`;
+}
+function startScreen(action,value){
+ mode='setup';
+ const p=setup.phase,r=RACES[setup.race],art=PLANETS[setup.planet];
+ const steps=p? `<ol class="steps"><li class="${p===1?'current':'done'}">Thế giới</li><li class="${p===2?'current':''}">Thị trưởng</li></ol>`:'';
+ const content=p===0?
+  `<div class="welcome-content"><span class="crest"><img src="./assets/blocks/hall.webp" alt=""></span><h1>Làng Qua<br><span>Ba Hành Tinh</span></h1><p>Em làm bài, xây làng và cùng cư dân khám phá ba hành tinh.</p>
+   ${button('step','Bắt đầu xây làng','button primary large','1')}
+   <div class="preview-subjects"><span>${icon('coin')} Toán lớp 4</span><span>${icon('energy')} Tiếng Việt lớp 4</span><span>${icon('flag')} A1 Movers</span></div></div>`:
+  p===1?
+   `${steps}<h2>Tạo thế giới</h2><p>Em muốn đặt ngôi làng đầu tiên ở đâu?</p><div class="planet-choices">${Object.entries(PLANETS).map(([k,x])=>`<button type="button" class="choice planet-choice${setup.planet===k?' active':''}" data-act="planet" data-value="${k}"${selected(setup.planet===k)}>${sphere(k)}<span>${x.name}</span></button>`).join('')}</div>
+   <h3>Địa hình</h3>${terrainChoices(setup.terrain)}<p class="details">${TERRAINS[setup.terrain].story}</p>
+   <div class="actions">${button('step','Quay lại','button secondary','0')}${button('step','Chọn thị trưởng','button primary','2')}</div>`:
+   `${steps}<h2>Chọn thị trưởng</h2><p>Chủng tộc của thị trưởng quyết định phong cách xây làng.</p>
+   <div class="mayor-card">${portrait(setup.race,setup.gender)}<div><h3>${r.name}</h3><p>${r.style}</p><p class="feature">${r.feature}</p></div></div>
+   <div class="race-grid">${Object.entries(RACES).map(([k,x])=>`<button type="button" class="choice race-choice${setup.race===k?' active':''}" data-act="race" data-value="${k}"${selected(setup.race===k)}>${portrait(k,setup.gender)}<span>${x.name}</span></button>`).join('')}</div>
+   <div class="gender"><span>Thị trưởng</span><div><button type="button" class="choice${setup.gender==='female'?' active':''}" data-act="gender" data-value="female"${selected(setup.gender==='female')}>Nữ</button><button type="button" class="choice${setup.gender==='male'?' active':''}" data-act="gender" data-value="male"${selected(setup.gender==='male')}>Nam</button></div></div>
+   <div class="actions">${button('step','Quay lại','button secondary','1')}${button('start','Tạo làng','button primary')}</div>`;
+ app.innerHTML=`<main class="setup-page"><section class="cover ${setup.planet}" aria-label="${art.name} · ${signs[setup.terrain]}"><div class="cover-note">${p?`${sphere(setup.planet)}<div><strong>${art.name}</strong><span>${art.story}</span></div>`:`<div class="village-stamp">${icon('leaf')} Làng Bên Suối</div>`}</div></section><section class="setup-content" aria-label="Thiết lập trò chơi">${content}</section></main><div class="toast" role="status"></div>`;
+ if(action){
+  const next=action==='step'?app.querySelector('.setup-content h2,.setup-content h1'):[...app.querySelectorAll('button[data-act]')].find(b=>b.dataset.act===action&&b.dataset.value===value);
+  if(next?.matches('h1,h2'))next.tabIndex=-1;
+  next?.focus({preventScroll:action!=='step'});
+ }
+
+}
+function enterGame(){
+ mode='game';
+ app.innerHTML=`<main class="game">
+  <canvas id="scene" tabindex="0" aria-label="Bản đồ xây làng. Chụm hoặc tách hai ngón để thu nhỏ hoặc phóng to. Em dùng các phím mũi tên để di chuyển và nút Chọn tọa độ để chọn một ô."></canvas>
+  <header class="hud"><div class="village-head"></div><div class="hud-right"><div id="wallet"></div>${round('settings','settings','Cài đặt')}</div><section id="goal" aria-label="Việc cần làm"></section></header>
+  <aside id="life-notice" aria-live="polite"></aside>
+  <div class="map-actions" aria-label="Điều khiển bản đồ"><span class="map-scale" aria-label="Tỷ lệ bản đồ"></span>
+   ${round('zoom-in','plus','Phóng to')}${round('zoom-out','minus','Thu nhỏ')}${round('overview','expand','Đổi góc nhìn làng')}${round('centre','center','Về xóm đầu tiên')}${round('fullscreen','fullscreen','Toàn màn hình')}
+  </div>
+  <div class="map-panels"><div id="scene-footer"></div><div id="build-callout"></div></div><div id="reveal" aria-live="polite"></div>
+  <nav class="dock" aria-label="Các chức năng chính">${Object.entries(labels).sort(([a],[b])=>['build','learn','quest','world'].indexOf(a)-['build','learn','quest','world'].indexOf(b)).map(([k,n])=>button(k,`${icon({build:'hammer',learn:'book',quest:'journal',world:'map'}[k])}<span>${n}</span>`,'dock-button')).join('')}</nav>
+  <dialog class="panel" aria-labelledby="panel-title"></dialog>
+  <div class="toast" role="status"></div>
+ </main>`;
+ scene=new Scene(document.querySelector('#scene'),tileClick);
+ scene.onWildlife=()=>toast('Người đi săn đang theo dấu hoẵng ở bìa rừng.');
+ scene.scaleLabel=document.querySelector('.map-scale');
+ scene.lanternColour=lanternColours[Number(localStorage.getItem('lang-lantern-'+state.seed))]?.[1]||lanternColours[0][1];
+ scene.visitGuide=i=>{visiting=i;if(!i)travel('cake');else show('visit');};
+ scene.eventChanged=event=>{
+  const notice=document.querySelector('#life-notice');if(!notice)return;
+  notice.innerHTML=event?button('join-event',icon('spark')+'<span><strong>'+event.words[0]+'</strong><small>'+event.words[1]+'</small></span>','event-button'):'';
+ };
+ scene.onManualPan=()=>{if(scene.visit){stopWorkVisit();renderCallout();}};
+ scene.openMayor=()=>show('journal');
+ scene.openLetter=()=>{if(!dialog?.open)travel(objective());};
+ const canvas=scene.canvas;
+ canvas.addEventListener('keydown',e=>{
+  const moves={ArrowUp:[-1,-1],ArrowDown:[1,1],ArrowLeft:[-1,1],ArrowRight:[1,-1]};
+  if(moves[e.key]){e.preventDefault();scene.step(...moves[e.key]);}
+  if(e.key==='+'||e.key==='=')scene.changeZoom(1);
+  if(e.key==='-')scene.changeZoom(-1);
+ });
+ dialog=document.querySelector('dialog');
+ dialog.addEventListener('close',()=>{if(!dialog.open){guestVoice?.pause();layer=null;scene.paused=false;scene.eventsPaused=false;highlightDock();}});
+ syncGame(true);
+}
+function villageName(v){return v.planet===state.origin?{valley:'Làng Bên Suối',plain:'Làng Đồng Xanh',plateau:'Làng Trên Đồi',coast:'Làng Ven Biển'}[v.terrain]:`Làng ${PLANETS[v.planet].name}`;}
+function syncGame(reset){
+ if(mode!=='game')return;
+ const v=activeVillage(state),race=RACES[state.race];
+ scene.use(v,state.race,reset,state.era);motion();scene.fieldwork=field(state);scene.fieldColours=scene.fieldwork.beds.map(i=>flowers[i][2]);
+ scene.mayorLook={gender:state.gender,items:closet(state).worn.filter(id=>id!==null).map(id=>itemAt(state.seed,id))};
+ syncFullscreen();
+ document.querySelector('.village-head').innerHTML=`<div class="title-tile"><button data-act="journal" class="mayor-open" aria-label="Nhật ký phiêu lưu" title="Nhật ký phiêu lưu">${mayorPortrait()}</button><div><h1>${villageName(v)}</h1><p>${PLANETS[v.planet].name} <span>·</span> ${ERAS[state.era]}</p><small id="village-weather"></small></div></div>`;
+ document.querySelector('#wallet').innerHTML=balance(state.wallet);
+ const story=villageStory(state);
+ scene.storyIndex=story.index;scene.storyProgress=story.task.progress;scene.storyReady=story.task.done;
+ document.querySelector('#goal').innerHTML=`<button class="map-letter" data-act="quest"><img alt="" src="${story.art}"><span><small>${story.task.done?'Phần thưởng đã sẵn sàng':story.who+' gửi lời nhắn'}</small><strong>${story.name}</strong></span>${icon('journal')}</button>`;
+ const job=fieldJob(state);
+ if(job)document.querySelector('#goal').innerHTML=button('field-go','<img alt="" src="./assets/field-'+job.art+'.webp"><span><small>'+job.who+' đang chờ em</small><strong>'+job.title+'</strong></span>','map-letter',job.place);
+ document.querySelector('#goal').insertAdjacentHTML('beforeend',button('adviser',icon('people')+' Trợ lý Mây','map-adviser'));
+ scene.duoLights=state.active===state.origin&&state.duoWins?duoRound(state.seed,state.duoWins-1).order:null;
+ scene.fairColour=state.active===state.origin&&state.flowerFair?.step===3?flowers[field(state).beds[state.flowerFair.bed]][2]:null;scene.festivalSeed=state.seed;scene.festivalLights=state.active===state.origin?(state.puzzleStage||0):0;
+ const residents=Object.values(v.buildings).filter(b=>b.type==='house').reduce((n,b)=>n+capacity(b,state.race),0);
+ document.querySelector('#scene-footer').innerHTML=`<div class="map-info"><span>${icon('people')} ${residents} chỗ ở</span><span>${icon('home')} ${Object.keys(v.buildings).length} công trình</span>${button('development',icon('flag')+' Phát triển làng','dev-open')}${button('coordinates','Chọn tọa độ','text-button')}</div>`;
+ if(reset){buildType='';picked=null;}
+ if(buildType||picked)renderCallout();
+ else document.querySelector('#build-callout').innerHTML='';
+}
+function highlightDock(){
+ document.querySelectorAll('.dock-button').forEach(el=>el.classList.toggle('current',el.dataset.act===layer||(el.dataset.act==='build'&&!!buildType)));
+}
+function show(name){
+ if(scene?.visit){stopWorkVisit();renderCallout();}
+ guestVoice?.pause();
+ document.querySelector('#reveal')?.replaceChildren();
+ layer=name;
+ renderDialog();
+ if(!dialog.open)dialog.showModal();
+ dialog.querySelector('.panel-body').scrollTop=0;
+ attachPad(dialog,learn);
+ dialog.querySelector('h2')?.focus({preventScroll:true});
+ highlightDock();
+}
+function close(){
+ layer=null;if(dialog.open)dialog.close();
+ highlightDock();
+}
+function renderDialog(){
+ const focused=document.activeElement;
+ const former=dialog.querySelector('.panel-body')?.scrollTop??0;
+ const returnKey=focused?.dataset.act?{act:focused.dataset.act,value:focused.dataset.value}:null;
+ const views={
+  development:()=>developmentPanel(state,villageName(activeVillage(state)),inspectedEra),flowerFair:()=>fairPanel(state,button),parent:parentPanel,duo:duoPanel,adviser:adviserPanel,trail:trailPanel,economy:economyPanel,cake:()=>kitchen(state),garden:()=>garden(state,valveDraft()),archive:archivePanel,neighbours:scorePanel,neighbour:neighbourPanel,journal:journalPanel,visit:visitPanel,tailor:tailorPanel,build:buildPanel,learn:learningPanel,quest:questPanel,world:worldPanel,settle:settlementPanel,
+  settings:settingsPanel,reset:resetPanel,coordinates:coordinatesPanel,about:aboutPanel
+ };
+ const {title,caption='',glyph='spark',body,style=''}=views[layer]();
+ dialog.className=`panel ${style}`;
+ dialog.innerHTML=`<div class="panel-inner"><div class="panel-heading"><span class="panel-icon">${icon(glyph)}</span><div><h2 id="panel-title" tabindex="-1">${title}</h2>${caption?`<p>${caption}</p>`:''}</div>${round('close','close','Đóng')}</div><p class="panel-toast" role="status"></p><div class="panel-body">${body}</div></div>`;
+ scene.paused=true;scene.eventsPaused=true;
+ if(layer==='neighbour'){
+  const canvas=dialog.querySelector('.visiting-map');
+  neighbourScene=new Scene(canvas,()=>{});neighbourScene.guestView=true;
+  neighbourScene.use(visitingVillage(state,neighbourIndex),teams[neighbourIndex].race,true,state.era);
+  neighbourScene.zoom=1;neighbourScene.storyIndex=neighbourIndex*3;
+  canvas.addEventListener('keydown',e=>{
+   const moves={ArrowUp:[-1,-1],ArrowDown:[1,1],ArrowLeft:[-1,1],ArrowRight:[1,-1]};
+   if(moves[e.key]){e.preventDefault();neighbourScene.step(...moves[e.key]);}
+  });
+ }else neighbourScene=null;
+ dialog.querySelector('.panel-body').scrollTop=former;
+ if(dialog.open)attachPad(dialog,learn);
+ if(returnKey&&dialog.open){
+  const match=[...dialog.querySelectorAll('[data-act]')].find(b=>b.dataset.act===returnKey.act&&b.dataset.value===returnKey.value);
+  match?.focus({preventScroll:true});
+ }
+}
+const eraScenes=[
+ ['Sân đình','Người làng mặc áo giao lĩnh, gánh rau qua đường đất tới sân đình.'],
+ ['Phố thợ','Guồng nước đưa nước lên luống. Người thợ khoác tạp dề, mang dụng cụ ra xưởng.'],
+ ['Đô thị xanh','Đường lát nối trường học và nhà kính. Máy bơm mặt trời tưới vườn.'],
+ ['Làng giữa các vì sao','Cư dân mặc đồ bảo hộ, chuyển hàng qua những cây cầu sáng tới trạm định cư.']
+];
+let cropTimer;
+function economyPanel(){
+ clearTimeout(cropTimer);
+ const growing=activeVillage(state).crop;
+ if(growing&&cropStage(activeVillage(state))<3){
+  const delay=20000-Math.max(0,Date.now()-growing.at)%20000;
+  cropTimer=setTimeout(()=>{if(dialog?.open&&layer==='economy')renderDialog();},delay+50);
+ }
+ const f=forecast(state),v=activeVillage(state),r=v.service,turns=availableTurns(state);
+ const guide=eraScenes[state.era];
+ return {title:'Sinh hoạt & kinh tế',glyph:'market',style:'wide town-economy',body:`
+ <header class="era-banner"><img src="${buildingSrc('school',state.era)}" alt=""><div><small>${ERAS[state.era]}</small><h3>${guide[0]}</h3><p>${guide[1]}</p></div></header>
+ <section class="shift-status"><h3>Luống rau của làng</h3><p>${['Đất đã xới. Gieo một luống rau để bổ sung thực phẩm cho phiên chợ.','Hạt đang nảy mầm.','Rau non đã lên lá.','Rau đang lớn.','Rau đã đủ lớn. Thu hoạch được hai giỏ thực phẩm.'][cropStage(v)+1]}</p>${cropStage(v)<0?button('crop','Gieo rau','button primary','sow'):cropStage(v)===3?button('crop','Thu hai giỏ rau','button primary','harvest'):button('economy','Xem lại luống rau','button secondary')}<small>Một vụ kéo dài một phút. Rau chín chờ em thu hoạch.</small></section>
+ <section class="shift-status"><strong>Quầy đổi hàng của cư dân</strong><p>Người làm vườn mang 3 giỏ thực phẩm đến chợ. Người thợ nhận rau và gửi lại 1 kiện dụng cụ.</p>${Object.values(v.buildings).some(b=>b.type==='market')?button('barter','Đổi 3 giỏ lấy 1 kiện','button secondary'):button('build-pick','Xem vị trí xây chợ','button secondary','market')}</section>
+ ${v.planet==='earth'&&scene.woodTrail?.length?button('wild-view','Theo dấu hoẵng ở bìa rừng','button secondary'):''}
+ <details class="town-record"><summary>Hành trình qua bốn thời kỳ</summary><ol class="era-list">${ERAS.map((e,i)=>`<li><img src="${buildingSrc('house',i)}" alt=""><span><strong>${e}</strong><small>${i<state.era?'Đã trải qua':i===state.era?'Làng đang ở đây':eraScenes[i][0]}</small></span></li>`).join('')}</ol>${milestone()}</details>
+ <section class="shift-status"><strong>Thưởng học tập của làng</strong><p>${Object.entries(bonusRates(state)).map(([k,n])=>'+'+n+'% '+CURRENCIES[k]).join(' · ')}</p><small>Phần thưởng lẻ được cộng dồn cho lần nhận tiếp theo.</small></section>
+ <p>Một ngày trong làng kéo dài 20 phút, mỗi mùa gồm 4 ngày. Ánh sáng và thời tiết tự chuyển dần trong một phút.</p><h3>Ca làm việc của làng</h3><p>Chọn việc cho sân chung. Trong một ca, các nơi có lối đi từ nhà dân đều đưa sản phẩm vào kho chung. Làng giao mặt hàng em chọn và để dành hàng còn lại.</p>
+ <p class="shift-status"><strong>${turns} lượt mở ca</strong> · Làng có một lượt đầu tiên. Mỗi câu đúng thêm một lượt.</p>
+ <p>Nhà ở phục vụ ${f.people} người. Các điểm phân phát chuyển được ${f.dispatch} suất mỗi ca.</p>
+ <div class="order-grid">${Object.entries(goods).map(([k,g])=>{
+  const art=({food:'garden',books:'library',craft:'workshop'})[k],qty=f.delivery[k];
+  return `<section><img src="${buildingSrc(art,state.era)}" alt=""><h4>${g.name}</h4><p>Trong kho <b>${f.stock[k]}</b> · Làm thêm <b>${f.output[k]}</b></p><p>Ca này giao được <b>${qty} ${g.use}</b>.</p><small class="service-goal"><b>${g.place} · ${Math.min(8,r?.served[k]||0)}/8</b> ${g.benefit}</small><button class="button primary" data-act="serve-town" data-value="${state.active}/${k}/${turnNumber(state)}" ${qty&&turns?'':'disabled'}>${g.order}</button>${!qty&&!f.stock[k]&&!f.output[k]?'<small>Cần '+BUILDINGS[k==='books'?'school':art].name.toLowerCase()+' có lối đi.</small>':''}</section>`;
+ }).join('')}</div>
+ ${f.idle.length?`<details><summary>${f.idle.length} công trình thiếu lối đi</summary><p>${f.idle.map(b=>getBuildName(b.type,state.race)+' ('+b.x+', '+b.y+')').join(' · ')}</p></details>`:''}
+ ${r?`<div class="service-results"><strong>Đã phục vụ qua ${r.runs} ca</strong><p>${Object.entries(goods).map(([k,g])=>r.served[k]+' '+g.use).join(' · ')}</p>${button('see-service','Ghé sân chung','button secondary')}</div>`:''}
+ ${!turns?button('learn','Luyện tập để mở ca tiếp','button secondary'):''}`};
+}
+function projectAdvice(){
+ const type=activeVillage(state).planned;
+ if(!type||!Object.hasOwn(BUILDINGS,type))return null;
+ const cost=getCost(type),missing=subjects.filter(k=>cost[k]>state.wallet[k]);
+ const name=getBuildName(type,state.race);
+ if(!missing.length)return [name+' đã đủ vật liệu. Chọn một ô để xem đường đi trước khi xây.','Đặt '+name,'build-pick',type];
+ const k=missing[0];
+ return [name+' còn thiếu '+missing.map(k=>(cost[k]-state.wallet[k])+' '+CURRENCIES[k]).join(', ')+'.','Luyện '+SUBJECTS[k].name,'study-subject',k];
+}
+function buildPanel(){
+ const options=Object.entries(BUILDINGS).filter(([,b])=>filter==='all'||(filter==='ready'?b.era<=state.era:b.role===filter));
+ const categories=[['all','Tất cả'],['ready','Đã mở'],['Học tập','Học tập'],['Đi lại','Đi lại'],['Trồng trọt','Trồng trọt']];
+ return {title:'Xây dựng',caption:'Em hãy chọn một công trình, sau đó chọn vị trí trên bản đồ.',glyph:'hammer',style:'wide',body:`
+  ${projectAdvice()?'<section class="shift-status"><strong>Công trình đã ghim</strong><p>'+projectAdvice()[0]+'</p>'+button(projectAdvice()[2],projectAdvice()[1],'button primary',projectAdvice()[3])+'</section>':''}<div class="shift-link">${button('economy',icon('market')+' Sinh hoạt & kinh tế','button secondary')}</div>
+  <div class="filters">${categories.map(([k,v])=>`<button type="button" data-act="filter" data-value="${k}" class="choice filter${filter===k?' active':''}"${selected(filter===k)}>${v}</button>`).join('')}</div>
+  <div class="build-grid">${options.map(([k,b])=>{
+   const locked=b.era>state.era;const rac=RACES[state.race],special=rac.special===k;
+   const card=k==='house'&&['woodland','fairy'].includes(state.race)?'wood-house':k;
+   const art=`<img alt="" loading="lazy" src="${buildingSrc(card,Math.max(state.era,b.era))}">`;
+   return `<button class="build-card${locked?' locked':''}" type="button" data-act="build-pick" data-value="${k}"${locked?' aria-disabled="true"':''}><span class="building-art">${art}</span>
+   <strong>${getBuildName(k,state.race)}</strong><span class="card-description">${special?rac.feature:b.description}</span><small class="work-yield">${contribution({type:k,level:1},state.race)}</small>
+   ${locked?`<span class="lock-label">${icon('lock')} ${ERAS[b.era]}</span>`:price(getCost(k))}</button>`;}).join('')}</div>`};
+}
+function stopWorkVisit(){
+ if(!scene?.visit)return;
+ scene.visit=null;scene.residentId=null;
+}
+function beginWorkVisit(){
+ if(!picked)return;
+ const v=activeVillage(state),b=v.buildings[key(picked.x,picked.y)];
+ if(!b)return;
+ const w=workVisit(v,b,scene.walkers,state.race);
+ if(!w){toast(BUILDINGS[b.type].infra?'Chưa có chuyến đi thường ngày qua ô này.':'Chưa có đường đi phù hợp giữa nhà ở và nơi làm việc.');return;}
+ const time=scene.clock||0;
+ scene.visit={walker:w,start:time,atWork:scene.reduce};
+ scene.residentId=120;
+ renderCallout();
+}
+let compactPlot=false;
+function renderCallout(){
+ const el=document.querySelector('#build-callout'),v=activeVillage(state),existing=picked?v.buildings[key(picked.x,picked.y)]:null;
+ scene.selected=picked;scene.placement=Boolean(buildType);scene.ghostType=buildType;scene.ghostRoute=[];
+ if(buildType&&picked&&!placement(state,buildType,picked.x,picked.y)){
+  const proposal={type:buildType,...picked,level:1},v2={...v,buildings:{...v.buildings,[key(picked.x,picked.y)]:proposal}};
+  const home=Object.values(v.buildings).find(b=>b.type==='house');
+  if(home)scene.ghostRoute=findWalk(v2,home,proposal);
+ }
+ if(buildType){
+  const definition=BUILDINGS[buildType],buy=getCost(buildType),err=picked?placement(state,buildType,picked.x,picked.y):'';
+  const enough=canAfford(state.wallet,buy);
+  el.innerHTML=`<section class="build-inspector"><header><span class="tile-icon ${buildType}">${icon(definition.icon)}</span><div><h2>${getBuildName(buildType,state.race)}</h2><p>${definition.role}</p></div>${round('cancel-build','close','Hủy chọn công trình')}</header>
+   ${button('pin-project','Ghim mục tiêu xây dựng','button secondary',buildType)}${price(buy)}<p>${contribution({type:buildType,level:1},state.race)} · ${scene.ghostRoute.length?'Có lối đi từ nhà dân':'Chọn ô để xem lối đi'}</p><p class="inspection-message">${err||(!picked?'Em hãy chọn một ô trên bản đồ.':enough?'Em có thể xây ở ô này.':'Em cần thêm tài nguyên.')}</p>
+   ${!enough?button('learn','Luyện tập để nhận tài nguyên','button primary'): `<button type="button" data-act="commit-build" class="button primary" ${!picked||err?'disabled':''}>Xây tại đây</button>`}
+   </section>`;
+ }else if(existing){
+  const b=BUILDINGS[existing.type],cap=capacity(existing,state.race),available=upgrades(existing);
+  el.innerHTML=`<section class="build-inspector"><header><span class="tile-icon ${existing.type}">${icon(b.icon)}</span><div><h2>${getBuildName(existing.type,state.race)}</h2><p>Cấp ${existing.level}</p></div>${round('cancel-build','close','Đóng chi tiết')}</header>
+   ${buildProgress(existing)<1?`<section class="site-clock"><strong>Nhật trình thi công</strong><progress max="100" value="${Math.round(buildProgress(existing)*100)}" data-build-clock="${key(existing.x,existing.y)}"></progress><small>Đang chuẩn bị</small></section>`:''}
+   ${existing.type==='garden'&&existing.x===-1&&existing.y===-2?button('field-go','Vào khu vườn gọi bướm','button primary','garden'):''}<p>${b.description}</p><p class="work-yield">${contribution(existing,state.race,available)}</p>${scene.visit?`<div class="work-visit"><p id="work-caption" role="status">${scene.visit.atWork?'Đến nơi làm việc':'Cư dân rời nhà đến '+getBuildName(scene.visit.walker.job.type,state.race)+'.'}</p>${button('visit-arrive','Xem lúc đến nơi','button secondary')}${button('visit-stop','Dừng theo dõi','text-button')}</div>`:button('visit-work','Theo chân cư dân','button secondary')}${button('economy','Xem ca làm việc','text-button')}
+   ${available?`${price(getCost(existing.type,existing.level+1))}${button('upgrade','Nâng lên cấp '+(existing.level+1),'button primary')}`:''}</section>`;
+ }else el.innerHTML='';
+ if(el.firstElementChild){
+  const card=el.firstElementChild;
+  card.classList.toggle('compact-plot',compactPlot);
+  card.querySelector('header').insertAdjacentHTML('afterend',`<button class="plot-toggle" type="button" data-act="toggle-plot" aria-expanded="${!compactPlot}">${compactPlot?'Xem chi tiết':'Thu gọn bảng'}</button>`);
+ }
+ highlightDock();
+}
+function tileClick(tile){
+ compactPlot=false;
+ stopWorkVisit();
+ picked=tile;
+ renderCallout();
+}
+function artBand(story,kicker,title,small=false){
+ return `<div class="story-art${small?' small':''}" style="--art:url('${story.art}')"><div><span>${kicker}</span><h3>${title}</h3></div></div>`;
+}
+function storyTrack(story){
+ const {progress,n}=story.task;
+ return `<div class="story-track" aria-label="${progress} trên ${n} câu đúng"><span class="stamps" aria-hidden="true">${Array.from({length:n},(_,i)=>`<i class="${i<progress?'filled':''}">${icon(i<progress?'check':['spark','leaf','planet'][story.episode])}</i>`).join('')}</span><strong>${progress} / ${n} câu đúng</strong></div>`;
+}
+function storyCard(story){
+ if(story.episode===1&&field(state).garden<4&&!story.task.done)return '<section class="field-hub" style="--field-art:url(./assets/field-garden.webp)"><h3>Khu vườn gọi bướm</h3>'+button('field-go','Gặp người làm vườn','button primary','garden')+'</section>';
+ const {task}=story;
+ return `<article class="letter">${artBand(story,story.book.title+' · Chặng '+(story.part+1)+' / 3',story.name)}
+ <div class="letter-body"><p class="speaker">${story.who} nhắn em</p><p class="dialogue">“${story.line}”</p>
+ <div class="letter-footer">${storyTrack(story)}${task.done?button('claim','Hoàn thành và nhận thưởng','button primary',task.id):button('story-start',task.progress?'Tiếp tục giúp '+story.who[0].toLocaleLowerCase('vi')+story.who.slice(1):story.verb,'button primary')}</div></div></article>`;
+}
+function learningPanel(){
+ const subject=learn.subject,sub=SUBJECTS[subject],story=villageStory(state);
+ if(!sub){
+  return {title:'Luyện tập',glyph:'book',style:'wide field-journal',body:`${storyCard(story)}
+  <h3 class="journal-subhead">Em muốn luyện môn nào?</h3><div class="study-routes">${subjects.map((k,i)=>{
+   const card=storyAt(story.index-story.part+i),x=SUBJECTS[k];
+   return `<button class="study-route" data-act="study-subject" data-value="${k}" style="--art:url('${card.art}')"><span>${icon(x.icon)} ${x.name}</span><small>${x.level} · ${x.currency}</small></button>`;
+  }).join('')}</div>`};
+ }
+ const q=learn.result?.q??questionFrom(state);
+ if(!q)return {title:sub.name,body:button('next-question','Mở câu hỏi','button primary')};
+ const chapter=storyAt(story.index-story.part+subjects.indexOf(subject)),inStory=story.task.subject===subject;
+ const done=learn.result?.correct===true,wrong=learn.result?.correct===false;
+ const earned=done&&inStory&&learn.advanced;
+ let guide='';
+ if(done||wrong){
+  const {line,prop}=learn.reaction;
+  const title=done?'Đúng rồi!':'Chưa đúng, thử lại nhé!';
+  const detail=earned?'Đã chuẩn bị thêm một '+chapter.unit+'! ':'';
+  guide=`<section class="feedback reaction ${done?'good':'try'}" tabindex="-1" aria-label="${title} ${line}">
+   <div class="reaction-strip">${reactionStage(prop,mayorPortrait())}
+    <div class="reaction-speech"><small>${title}</small><strong>${line}</strong></div></div>
+   <div class="reaction-detail"><p>${escape(detail+(done?q.explain:q.hint))}</p>${done?price({[subject]:learn.result.amount}):''}</div></section>`;
+ }else if(learn.hint){
+  guide=`<div class="feedback try" role="status"><strong>Gợi ý</strong><p>${escape(q.hint)}</p></div>`;
+ }
+ const kind=learn.choice?'choice':challenge(q);
+ const model=subject==='math'?mathModel(q,learn.modelValue):'';
+ const difficulty=q.difficulty??'standard';
+ const levelPicker=`<label class="skill-control"><span>Mức bài</span><select id="study-difficulty"><option value="advanced"${difficulty==='advanced'?' selected':''}>Nâng cao</option><option value="standard"${difficulty==='standard'?' selected':''}>Cơ bản</option></select></label>`;
+ const skills=`<label class="skill-control"><span>Kỹ năng</span><select id="study-skill"><option value="">Luân phiên theo tiến trình</option>${SKILLS[subject].map(s=>`<option value="${s.id}"${s.id===learn.skill?' selected':''}>${escape(s.name)}</option>`).join('')}</select></label>`;
+ let passage=q.passage?escape(q.passage):'';
+ if(kind==='extract'){
+  passage=words(q.passage).map((word,i)=>`<button type="button" class="ink-word${learn.range&&i>=Math.min(...learn.range)&&i<=Math.max(...learn.range)?' marked':''}" data-act="extract" data-value="${i}" ${done?'disabled':''}>${escape(word)}</button>`).join(' ');
+ }else if(subject==='vi'&&q.passage){
+  passage=q.passage.split(/(\s+)/).map((word,i)=>word.trim()?`<button type="button" class="ink-word${learn.marks?.has(i)?' marked':''}" data-act="mark-word" data-value="${i}" aria-pressed="${learn.marks?.has(i)||false}">${escape(word)}</button>`:word).join('');
+ }else if(subject==='en'&&q.passage?.includes('____')){
+  passage=passage.replace('____',`<mark class="gap-fill">${escape(learn.chosen||'…')}</mark>`);
+ }
+ const tools=subject==='math'?button('scratch-toggle',learn.pad?'Gấp giấy nháp':'Mở giấy nháp','text-button'):kind==='extract'?'<strong>Bắt đom đóm tìm manh mối! Chạm từ đầu rồi chạm từ cuối của cụm làm bằng chứng.</strong>':subject==='vi'&&q.passage?'<span class="reading-tip">Chạm vào từ để đánh dấu khi đọc.</span>':
+ subject==='en'&&q.passage&&window.speechSynthesis?button('listen','Nghe câu tiếng Anh','text-button'):'';
+ let response;
+ if(kind==='choice')response=` <div class="answers" role="group" aria-label="Phương án trả lời">${q.options.map((o,i)=>`<button type="button" class="answer${learn.chosen===o?' active':''}${done&&o===q.answer?' correct':''}" aria-pressed="${learn.chosen===o}" data-act="pick-answer" data-value="${i}"${done?' disabled':''}><span>${String.fromCharCode(65+i)}</span><strong>${escape(o)}</strong></button>`).join('')}</div>`;
+ else{
+  const lock=done?' disabled':'';
+  let controls;
+  if(kind==='garden'){
+   const count=Number(q.answer.split('/')[1]),filled=learn.planted??0;
+   controls=`<strong>${q.difficulty==='advanced'?'Đánh dấu số ô còn trống':'Đánh dấu số ô đã trồng'}</strong><span>Chạm một ô để tô đến ô đó.</span><div class="garden-tiles">${Array.from({length:count},(_,i)=>`<button type="button" data-act="fill-garden" data-value="${i+1}" class="${i<filled?'planted':''}" aria-label="Tô ${i+1} trên ${count} ô"${lock}>${i<filled?'✿':'·'}</button>`).join('')}</div><output>${filled} / ${count}</output>`;
+  }else if(kind==='number'){
+   controls=`<strong>Dây đèn mật mã</strong><span>Tính kết quả rồi treo từng chữ số từ trái sang phải.</span><div class="lantern-wire" aria-live="polite" aria-label="Số đã ghép">${[...(learn.chosen||'·')].map(d=>'<b>'+escape(d)+'</b>').join('')}</div><div class="digit-rack">${[1,2,3,4,5,6,7,8,9,0].map(d=>`<button type="button" data-act="hang-digit" data-value="${d}" aria-label="Treo số ${d}"${lock}>${d}</button>`).join('')}</div>${done?'':button('unhang','Gỡ đèn cuối','text-button')}`;
+  }
+  else if(kind==='pair'){
+   const labels={'vi-noun':['Nơi chốn','Đồ vật'],'vi-adj':['Đặc điểm đồ vật','Phẩm chất người thợ'],'vi-verb':['Việc làm trước','Việc làm sau']}[q.skill];
+   const slots=learn.baskets||[],active=learn.basket??0;
+   controls='<strong>Gánh chữ ra chợ</strong><span>Chọn một giỏ, rồi chạm thẻ phù hợp để xếp vào. Em có thể thay thẻ trong giỏ.</span><div class="word-baskets">'+labels.map((label,i)=>`<button type="button" data-act="word-basket" data-value="${i}" aria-pressed="${active===i}"${lock}>🧺 ${label}<b>${escape(slots[i]||'…')}</b></button>`).join('')+'</div><div class="piece-bank">'+pieces(q,kind).map((t,i)=>`<button type="button" data-act="pack-word" data-value="${i}"${lock}>${escape(t)}</button>`).join('')+'</div>';
+  }
+  else{
+   const titles={spell:'Phòng thu của làng · ráp chữ còn thiếu',tiles:subject==='en'?'Phòng thu của làng · ráp lời thoại':'Ghép thẻ thành đáp án',pair:'Ghép hai thẻ theo thứ tự',extract:'🔎 Manh mối em bắt được'};
+   const bank=kind==='extract'?'':pieces(q,kind).map((t,i)=>`<button type="button" data-act="piece" data-value="${i}" ${done||learn.ids?.includes(i)?'disabled':''}>${escape(t)}</button>`).join('');
+   controls=`<strong>${titles[kind]}</strong><div class="work-line"><output>${escape(learn.chosen||'…')}</output>${done?'':button('undo-piece',kind==='extract'?'Chọn lại':'Lùi một thẻ','text-button')}</div><div class="piece-bank">${bank}</div>${subject==='en'&&learn.chosen&&q.passage?.includes('____')&&window.speechSynthesis?button('listen','▶ Nghe thử câu vừa ráp','text-button'):''}`;
+  }
+  response=`<div class="workbench">${controls}${done?'':button('use-choices','Dùng trắc nghiệm','text-button')}</div>`;
+ }
+ return {title:sub.name+' · '+sub.level,glyph:sub.icon,style:'field-journal lesson '+subject,body:`
+ ${learn.guide!==undefined?artBand(chapter,guideName(state.race,learn.guide)+' · '+sub.name,guides[learn.guide].title,true):artBand(chapter,chapter.who+' · '+(inStory?story.book.title:sub.name),chapter.activity,true)}
+ <div class="lesson-content">${state.cup&&state.cup.marks.length<rounds&&!done?`<div class="cup-ribbon">${icon('flag')} Hội làng · Lượt ${state.cup.marks.length+1}/5 <b>${state.cup.marks.reduce((sum,n)=>sum+n,0)} điểm</b></div>`:''}${inStory?storyTrack(story):''}
+ <details class="study-settings" ${learn.settingsOpen?'open':''}><summary>${icon('settings')} Môn, mức bài và kỹ năng</summary><div class="learn-toolbar">${button('choose-subject','Đổi môn','text-button')}${levelPicker}${skills}</div></details>
+ <div class="lesson-bounty">${difficulty==='advanced'?'Nâng cao · thưởng thêm 50%':'Thưởng cơ bản'} ${price({[subject]:rewardQuote(state,subject,answerReward(sub.award,difficulty)).amount})} · Làng +${bonusRates(state)[subject]}%</div>
+ <div class="question"><span class="question-skill">${icon(sub.icon)} ${escape(q.skillName)}</span>
+ ${passage?`<blockquote>${passage}</blockquote>`:''}<h3>${escape(inStory&&subject==='math'?workshopPrompt(q,story.episode):q.prompt)}</h3>
+ ${model?`<details class="model-case" ${learn.modelOpen?'open':''}><summary>Thử bằng mô hình</summary>${model}</details>`:''}
+ ${tools?`<div class="lesson-tool">${tools}</div>`:''}
+ ${subject==='math'&&learn.pad?`<div class="scratchpad"><canvas aria-label="Giấy nháp để vẽ hoặc viết phép tính"></canvas>${button('erase-pad','Xóa nét','text-button')}</div>`:''}
+ ${response}</div>
+ ${guide}${done&&learn.result.cupChanged?cupFeedback():''}${done?guides.map((_,i)=>readyToReturn(state,i)&&guides[i].paths[state.journal[i].path][1]===subject?button('visit-guide','Báo tin cho '+guideName(state.race,i),'button secondary',i):'').join(''):''}<div class="actions learn-actions">${done?`${button('close','Về làng','button secondary')}${inStory&&story.task.done?button('next-question','Luyện tiếp','button secondary')+button('claim','Hoàn thành và nhận thưởng','button primary',story.task.id):button('next-question','Tiếp tục','button primary')}`: `${button('hint','Gợi ý','button secondary')}<button type="button" data-act="check-answer" class="button primary"${learn.chosen?'':' disabled'}>Kiểm tra</button>`}</div></div>`};
+}
+const meter=(now,total)=>`<span class="meter" role="progressbar" aria-valuenow="${Math.min(now,total)}" aria-valuemin="0" aria-valuemax="${total}"><i style="--fill:${Math.min(now/total,1)*100}%"></i></span>`;
+function milestone(){
+ const next=TIERS[state.era];
+ if(!next)return `<div class="milestones"><div><span class="tile-icon">${icon('rocket')}</span><h3>Kỷ nguyên liên hành tinh</h3></div><p>Em có thể mở Bản đồ để lập làng trên hành tinh mới.</p></div>`;
+ const n=buildCount(state.worlds[state.origin]);
+ return `<div class="milestones"><div><span class="tile-icon">${icon('flag')}</span><h3>${ERAS[state.era]} <em>·</em> ${ERAS[state.era+1]}</h3></div>
+ <p>Làng tự sang thời kỳ khi em hoàn thành cả hai mốc.</p>
+ <div class="milestone-row"><strong>Mốc xây dựng ở làng đầu tiên</strong><span>${Math.min(n,next.build)} / ${next.build}</span></div>${meter(n,next.build)}
+ <div class="milestone-row"><strong>Mốc học tập</strong></div>${subjects.map(k=>`<div class="milestone-row"><span>${SUBJECTS[k].name}</span><span>${Math.min(studyCount(state,k),next.skills)} / ${next.skills} kỹ năng</span></div>${meter(studyCount(state,k),next.skills)}`).join('')}</div>`;
+}
+function mayorPortrait(worn=closet(state).worn){
+ const layers=worn.filter(id=>id!==null).map(id=>garment(itemAt(state.seed,id),true)).join('');
+ return portrait(state.race,state.gender).replace('</span>',layers+'</span>');
+}
+const guidePic=i=>`<img class="guide-figure" alt="" src="${characterAsset('guide-'+state.race+'-'+i,state.era)}">`;
+const journalBack=()=>button('journal','Nhật ký phiêu lưu','text-button');
+function journalPanel(){
+ const records=state.journal||{},finished=Object.values(records).filter(r=>r.done).length;
+ return {title:'Nhật ký phiêu lưu',glyph:'journal',style:'wide field-journal',body:`
+ <div class="rpg-id">${mayorPortrait()}<div><small>Danh hiệu thị trưởng</small><h3>${rank(state)}</h3><p>${finished} / 3 kỷ vật của làng</p></div>${button('tailor','Tiệm may & tủ đồ','button secondary')}</div>
+ <div class="rpg-entry">${button('locate-mayor','Tìm thị trưởng trên bản đồ','button secondary')}</div>
+ <details class="town-record"><summary>Nhật ký khu vườn và nhận xét cho phụ huynh</summary>${fieldReport(state)}${subjects.flatMap(k=>SKILLS[k].filter(t=>state.practiceLog?.[t.id]).map(t=>'<p>'+escape(t.name)+' · '+({first:'đúng ngay',hint:'đúng sau gợi ý',retry:'đúng sau khi tự sửa'}[state.practiceLog[t.id].outcome]||'đã luyện')+'.</p>')).join('')}${button('field-go','Thăm lại khu vườn','button secondary','garden')}</details><div class="rpg-guides">${guides.map((g,i)=>`<button data-act="visit-guide" data-value="${i}">${guidePic(i)}<span><small>${g.role} · ${guideName(state.race,i)}</small><strong>${g.title}</strong><em>${records[i]?.done?'Đã nhận '+g.item:readyToReturn(state,i)?'Quay lại báo tin':records[i]?'Đang giúp':'Gặp và trò chuyện'}</em></span></button>`).join('')}</div>`};
+}
+function visitPanel(){
+ const i=visiting,g=guides[i],r=state.journal?.[i],route=r&&g.paths[r.path],ready=readyToReturn(state,i);
+ let foot;
+ if(!r)foot=g.paths.map(([name,sub],path)=>button('take-path',name+' · '+SUBJECTS[sub].name,'button secondary',i+','+path)).join('');
+ else if(r.done)foot=`<p class="keepsake">${icon('spark')} Kỷ vật trong nhật ký · ${g.item}</p>${journalBack()}`;
+ else if(ready)foot=button('return-guide','Báo tin và nhận '+g.item,'button primary',i);
+ else foot=button('guide-study','Mở thử thách '+SUBJECTS[route[1]].name,'button primary',i);
+ return {title:guideName(state.race,i)+' · '+g.role,glyph:'people',body:`
+ <div class="guide-story">${guidePic(i)}<div><small>${g.where}</small><h3>${g.title}</h3><p>“${r?.done?route[3]:ready?'Em về rồi! Lại đây kể ta nghe nào.':r?route[2]:g.line}”</p></div></div>
+ <div class="route-choices">${foot}</div>${!r?.done?journalBack():''}`};
+}
+function tailorPanel(){
+ const c=closet(state),rack=[0,1,2].map(k=>3*c.batch+k),selected=previewItem!==null&&(rack.includes(previewItem)||c.owned.includes(previewItem))?itemAt(state.seed,previewItem):null;
+ const outfit=[...c.worn];if(selected)outfit[selected.slot]=selected.id;
+ const swatch=id=>{
+  const it=itemAt(state.seed,id);
+  return `<button type="button" data-act="try-item" data-value="${id}" class="swatch${selected?.id===id?' current':''}" aria-pressed="${selected?.id===id}">${garment(it)}<strong>${it.name}</strong><small>${it.pattern}</small><span>${c.worn.includes(id)?'Đang mang':c.owned.includes(id)?'Trong tủ':Object.entries(it.cost).map(([k,n])=>n+' '+CURRENCIES[k]).join('')}</span></button>`;
+ };
+ let action='';
+ if(selected){
+  if(c.owned.includes(selected.id))action=button('wear',c.worn.includes(selected.id)?'Tháo khỏi trang phục':'Trang bị','button primary',selected.id);
+  else{const [[k,n]]=Object.entries(selected.cost);action=`<button type="button" data-act="buy" data-value="${selected.id}" class="button primary"${canAfford(state.wallet,selected.cost)?'':' disabled'}>${canAfford(state.wallet,selected.cost)?'Mua với':'Cần'} ${n} ${CURRENCIES[k]}</button>`;}
+ }
+ return {title:'Tiệm may & tủ đồ',glyph:'market',style:'wide field-journal',body:`
+ <div class="fitting-room">${mayorPortrait(outfit)}<div><small>${selected?'Đang thử trên thị trưởng':'Trang phục hiện tại'}</small><h3>${selected?selected.name:rank(state)}</h3>${selected?`<p>Họa tiết ${selected.pattern}</p>`:''}${action}</div></div>
+ ${balance(state.wallet,true)}<div class="rack-title"><h3>Mẫu ở quầy</h3>${button('new-rack','Xem lô khác','text-button',c.batch)}</div>
+ <div class="swatches">${rack.map(swatch).join('')}</div><h3 class="rack-title">Tủ đồ · ${c.owned.length} món</h3>
+ ${c.owned.length?`<div class="swatches">${[...c.owned].reverse().map(swatch).join('')}</div>`:'<p>Chọn một mẫu ở quầy để thử và xem giá mua.</p>'}${journalBack()}`};
+}
+
+function trailPanel(){
+ const q=trail(state);
+ if(!q)return {title:'Mật mã cổng đình',glyph:'spark',body:'<h3>Cổng đình đã sáng đèn!</h3><p>Ba chiếc đèn sao đã được treo trên sân chung của làng đầu tiên.</p>'+button('trail-view','Ra sân ngắm đèn','button primary')};
+ const stage=state.puzzleStage||0;
+ return {title:'Mật mã cổng đình',glyph:'spark',body:`<article class="puzzle-card"><small>Chặng ${stage+1} / 3</small><h3>${q.title}</h3><p>${q.story}</p><blockquote>${q.clue}</blockquote><div class="puzzle-lock" aria-live="polite">${Array.from({length:q.slots},(_,i)=>'<b>'+(trailTokens[i]||'◇')+'</b>').join('')}</div><div class="piece-bank">${q.tokens.map((v,i)=>button('trail-piece',v,'button secondary',i)).join('')}</div><p role="status">${trailMessage}</p><div class="actions">${button('trail-undo','Gỡ thẻ cuối','text-button')}${button('trail-hint','Gợi ý','text-button')}<button data-act="trail-check" class="button primary" ${trailTokens.length!==q.slots?'disabled':''}>Thử mật mã</button></div></article>`};
+}
+function advice(){
+ if(projectAdvice())return projectAdvice();
+ const task=dailyQuest(state),f=field(state),tier=TIERS[state.era];
+ const claimable=questList(state).find(q=>q.done&&!q.claimed);
+ if(task.done||claimable)return ['Phần thưởng đã sẵn sàng. Mình nhận trước để có thêm tài nguyên xây làng nhé.','Nhận thưởng','claim',task.done?task.id:claimable.id];
+ if(state.pending)return ['Em còn một bài đang làm. Mình tiếp tục từ câu đó để nhận tài nguyên nhé.','Tiếp tục bài học','learn',''];
+ const job=fieldJob(state);
+ if(job)return [job.who+' nhắn em: '+job.task,job.cta,'field-go',job.place];
+ if(trail(state))return ['Bác thợ đèn còn một ổ khóa ở cổng đình. Mỗi chặng giải mã giúp treo thêm đèn cho hội làng.','Giải mật mã','trail',''];
+ if(tier&&buildCount(state.worlds[state.origin])<tier.build&&state.active===state.origin){
+  const cost=getCost('house'),short=subjects.find(k=>state.wallet[k]<cost[k]);
+  if(short)return ['Để xây nhà ở, làng còn thiếu '+(cost[short]-state.wallet[short])+' '+CURRENCIES[short]+'. Đến luyện '+SUBJECTS[short].name+' nhé.','Luyện '+SUBJECTS[short].name,'study-subject',short];
+  return ['Làng còn thiếu '+(tier.build-buildCount(state.worlds[state.origin]))+' công trình cho mốc thời kỳ. Kho đã đủ để xây nhà ở.','Chọn công trình','build',''];
+ }
+ const k=tier&&subjects.find(k=>studyCount(state,k)<tier.skills);
+ if(k)return ['Muốn sang thời kỳ mới, em còn cần luyện '+(tier.skills-studyCount(state,k))+' kỹ năng '+SUBJECTS[k].name+' khác nhau.','Luyện '+SUBJECTS[k].name,'study-subject',k];
+ if(availableTurns(state)>0)return ['Làng có lượt làm việc. Mình xem kho hàng rồi chọn một việc cho cư dân nhé.','Điều phối ca làm','economy',''];
+ return ['Cư dân đang nhờ em giúp một việc về '+SUBJECTS[task.subject].name+'.','Xem việc cư dân nhờ','archive',''];
+}
+function adviserPanel(){
+ const [line,label,action,value]=advice();
+ const supply=forecast(state),idle=supply.idle[0],need=supply.people<supply.dispatch?'house':'plaza';
+ const missing=subjects.map(k=>[k,(getCost(need)[k]||0)-state.wallet[k]]).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1])[0];
+ let tip,cta,op,val='';
+ if(idle){tip=getBuildName(idle.type,state.race)+' đang thiếu lối đi tới nhà dân. Mình kiểm tra cửa vào trước nhé.';cta='Xem công trình';op='advice-plot';val=idle.x+','+idle.y;}
+ else if(availableTurns(state)>0&&Object.values(supply.delivery).some(Boolean)){const kind=Object.keys(goods).sort((a,b)=>supply.delivery[b]-supply.delivery[a])[0];tip='Ca tới có thể giao '+supply.delivery[kind]+' '+goods[kind].use+'. '+goods[kind].benefit;cta='Xem ca làm việc';op='economy';}
+ else if(missing){tip='Muốn tăng sức phục vụ của làng bằng '+getBuildName(need,state.race).toLowerCase()+', mình cần thêm '+missing[1]+' '+CURRENCIES[missing[0]]+'.';cta='Luyện '+SUBJECTS[missing[0]].name;op='study-subject';val=missing[0];}
+ else{tip='Kho đã đủ để xây '+getBuildName(need,state.race).toLowerCase()+' và tăng số người làng có thể phục vụ mỗi ca.';cta='Xem chỗ xây';op='build-pick';val=need;}
+ return {title:'Trợ lý Mây',glyph:'people',body:`<div class="guide-story"><img class="guide-figure" alt="" src="${characterAsset('adviser-'+state.race,state.era)}"><div><h3>Thị trưởng ơi!</h3><p>${line}</p></div></div><div class="actions">${button(action,label,'button primary',value)}</div><section class="puzzle-card"><h3>Kinh tế làng</h3><p>${tip}</p>${button(op,cta,'button secondary',val)}</section>`};
+}
+function questPanel(){
+ const job=fieldJob(state),destination=job?.place||'archive',story=villageStory(state);
+ const groups=[
+  ['Khám phá trong làng',[['field-go','Bếp bánh','cake','market'],['field-go','Vườn bướm','garden','leaf'],['flowerFair','Ghe bánh đi hội hoa','','boat'],['trail','Mật mã cổng đình','','spark']]],
+  ['Quản lý làng',[['development','Phát triển làng','','flag'],['economy','Sinh hoạt & kinh tế','','coin'],['adviser','Hỏi trợ lý Mây','','people']]],
+  ['Hội làng và nhật ký',[['neighbours','Hội làng','','people'],['square-show','Chuyện cười sân làng','','spark'],['archive','Chuyện làng & thành tựu','','flag'],['journal','Nhật ký & tủ đồ','','journal']]]
+ ];
+ const paths=groups.map(([label,links],i)=>{
+  const items=links.filter(([op,,val])=>op!==destination&&(op!=='field-go'||val!==destination));
+  return `<details class="quest-section" ${i===0?'open':''}><summary>${label}</summary><div class="quest-paths">${items.map(([op,label,val,glyph])=>button(op,icon(glyph)+'<span>'+label+'</span>'+icon('arrow'),'quest-link',val)).join('')}</div></details>`;
+ }).join('');
+ const f=field(state);
+ const memory=state.duoWins?'Ở sân chung, hai bạn đã thắp đèn theo thứ tự '+duoRound(state.seed,state.duoWins-1).order.map(i=>['hoa sen','cá chép','ngôi sao'][i]).join(', ')+'.':state.flowerFair?.step===3?'Gian bánh đang mở với vòng hoa '+flowers[f.beds[state.flowerFair.bed]][0]+'.':f.garden===4?'Vườn của em có '+f.beds.map(i=>flowers[i][0]).join(' và ')+'.':f.cake===3?chef(state)+' đang dùng khuôn hoa em đã mang về.':'';
+ return {title:'Sổ thị trưởng',glyph:'journal',style:'quest-board',body:`<section class="field-hub quest-feature" data-place="${destination}" style="--field-art:url('./assets/field-${job?.art||'garden'}.webp')"><small>${job?job.who+' đang chờ em':'Chuyện làng'}</small><h3>${job?.title||story.name}</h3><p>${job?.task||story.line}</p>${button('field-go',job?.cta||'Mở thư','button primary',destination)}</section>${memory?`<aside class="village-memory"><strong>Dấu tay em trong làng</strong><p>${memory}</p>${state.duoWins||state.flowerFair?.step===3?button('trail-view','Ghé sân chung','button secondary'):button('field-go',f.garden===4?'Ghé vườn':'Ghé bếp','button secondary',f.garden===4?'garden':'cake')}</aside>`:''}${paths}`};
+}
+function archivePanel(){
+ const quests=questList(state),story=villageStory(state),d=story.task;
+ const first=story.index-story.part;
+ return {title:'Sổ thị trưởng',glyph:'journal',style:'wide field-journal',body:`
+ <div class="rpg-entry">${button('neighbours','Hội làng','button secondary')}${button('journal','Nhật ký phiêu lưu','button secondary')}${button('tailor','Tiệm may & tủ đồ','text-button')}</div>
+ ${storyCard(story)}
+ <div class="chapter-strip" aria-label="Ba chặng của câu chuyện">${story.book.chapters.map((ch,i)=>{
+  const s=storyAt(first+i);
+  return `<div class="chapter-stop ${i===story.part?'now':''}"><img src="${s.art}" alt=""><div><small>${i<story.part?'Đã hoàn thành':i===story.part?'Đang thực hiện':'Chặng tiếp theo'}</small><strong>${ch.name}</strong></div></div>`;
+ }).join('')}</div>
+ ${story.index>0?colourChoices():''}<div class="errand"><div><strong>Việc cư dân nhờ</strong><p>${d.description} Mỗi câu nâng cao góp thêm vào phần thưởng khi hoàn thành.</p></div>${price(d.reward)}</div>
+ <details class="town-record"${quests.some(q=>q.done&&!q.claimed)?' open':''}><summary>Thành tựu và phần thưởng của làng</summary><div class="quests">${quests.map(q=>`<article class="quest-item"><span class="tile-icon">${icon(q.icon)}</span><div><strong>${q.name}</strong><p>${q.description}</p></div><div class="quest-prize">${q.claimed?tag('Đã nhận','done'):q.done?button('claim','Nhận thưởng','button primary small',q.id):price(q.reward)}</div></article>`).join('')}</div></details>
+ <details class="town-record"><summary>Tiến độ chuyển thời kỳ</summary>${milestone()}</details>`};
+}
+function cupFeedback(){
+ const rows=standings(state),ours=rows.find(row=>row.team===-1),marks=ours.marks;
+ const previousRank=1+rows.filter(row=>row.score-(row.marks.at(-1)??0)>ours.score-(marks.at(-1)??0)).length;
+ const movement=ours.rank<previousRank?'Vươn lên hạng '+ours.rank:ours.rank===1&&rows.filter(row=>row.rank===1).length===1?'Đang dẫn đầu':'Hạng '+ours.rank;
+ return `<div class="meet-link"><strong>Hội làng · +${marks.at(-1)} điểm · ${movement}</strong>${button('neighbours',marks.length===rounds?'Xem kết quả hội thi':'Xem bảng điểm','text-button')}</div>`;
+}
+let duoStep=0,duoChosen=[],duoRoundNumber=0;
+function duoPanel(){
+ const q=duoRound(state.seed,duoRoundNumber);
+ const body=duoStep<2?`<p>Hai bạn cùng xếp ba đèn cho thuyền hội. Mỗi bạn đọc một lời nhắn rồi kể lại cho bạn kia.</p><h3>Bạn ${duoStep+1} đọc</h3><blockquote>${q.clues[duoStep]}</blockquote>${button('duo-next',duoStep?'Cùng xếp đèn':'Chuyển cho bạn thứ hai','button primary')}`:
+ duoStep===2?`<h3>Xếp đèn từ trái sang phải</h3><details><summary>Đọc lại hai lời nhắn</summary>${q.clues.map(c=>'<p>'+c+'</p>').join('')}</details><p aria-live="polite">${[0,1,2].map((_,i)=>duoChosen[i]==null?'◇':q.lamps[duoChosen[i]]).join(' · ')}</p><div class="actions">${q.lamps.map((l,i)=>duoChosen.includes(i)?'':button('duo-lamp',l,'button secondary',i)).join('')}${button('duo-undo','Gỡ đèn cuối','button secondary')}${duoChosen.length===3?button('duo-check','Thắp đèn','button primary'):''}</div>`:
+ `<h3>Thuyền hội đã lên đèn!</h3><div class="duo-boat">${q.order.map(i=>'<span>'+['🪷','🐟','⭐'][i]+' '+q.lamps[i]+'</span>').join('')}</div><p>Hai bạn đã hoàn thành ${state.duoWins} lượt cùng nhau.</p>${button('trail-view','Ra sân xem đèn của hai bạn','button primary')}${button('duo','Đổi vai và chơi lượt mới','button secondary')}`;
+ return {title:'Thuyền đèn đôi bạn',glyph:'boat',body};
+}
+function cupRecap(cup){
+ if(!cup?.marks.length)return '';
+ const skillFor=i=>{const q=cup.skills?.[i];return q&&SKILLS[q.subject].find(k=>k.id===q.skill);};
+ const replay=cup.marks.findIndex((mark,i)=>mark===1&&skillFor(i));
+ return `<section class="fair-recap"><h3>Nhìn lại từng lượt</h3><ol>${cup.marks.map((mark,i)=>`<li><b>${i+1}</b><span>${skillFor(i)?.name||'Lượt thi'}<small>${mark===2?'Đúng ngay':'Đã tự sửa sau lần thử sai'}</small></span><strong>+${mark} đ</strong></li>`).join('')}</ol>${cup.marks.length===rounds&&replay>=0?button('fair-review','Luyện lại kỹ năng ở lượt '+(replay+1),'button secondary',replay):''}</section>`;
+}
+function scorePanel(){
+ const cup=state.cup,played=cup?.marks.length??0,finished=played===rounds;
+ const board=standings(state),ours=board.find(row=>row.team===-1);
+ const frontRunner=teams[board.find(row=>row.team>=0).team];
+ const table=cup?`<div class="meet-results"><h3>${finished?'Kết quả hội thi':'Bảng điểm sau '+played+' / '+rounds+' lượt'}</h3><ol>${board.map(row=>{
+  const team=teams[row.team],own=row.team===-1;
+  return `<li class="${own?'our-team':''}"><b class="placing">${row.rank}</b><span>${own?'Làng của em':team.name}</span><span class="round-marks" aria-label="Điểm từng lượt">${Array.from({length:rounds},(_,i)=>`<i>${row.marks[i]??'·'}</i>`).join('')}</span><strong>${row.score} đ</strong></li>`;
+ }).join('')}</ol></div>`:'';
+ const headline=finished?(ours.rank===1?(board.filter(row=>row.rank===1).length>1?'Làng mình đồng hạng nhất!':'Cờ nhất hội về làng!'):'Làng mình về hạng '+ours.rank):'Hội thi Cờ Tri Thức';
+ return {title:'Hội làng láng giềng',glyph:'flag',style:'wide field-journal',body:`
+ <div class="meet-head"><div><small>${cup?'Kỳ hội '+cup.edition:'Ba đội bạn đang chờ'} · ${PLANETS[state.origin].name}</small><h3>${headline}</h3><p>${finished?'Làng em đạt '+ours.score+' / 10 điểm. Kỷ lục của làng là '+cup.best+' điểm.':'Thi cùng ba làng do game mô phỏng. Mỗi kỳ có năm câu ở bất kỳ môn nào. Đúng ngay được 2 điểm hội, sửa đúng được 1 điểm.'}</p></div></div>
+ ${button('duo','Hai người cùng chơi · Thuyền đèn','button secondary')}${table}${cupRecap(cup)}${finished?`<p class="meet-letter">${frontRunner.finish}</p>`:''}<div class="meet-actions">${!cup||finished?button('begin-cup',finished?'Thi kỳ mới':'Đăng ký thi','button primary',cup?.edition??0):button('cup-study','Làm câu thứ '+(played+1),'button primary')}
+ ${cup&&!finished?'<small>Đội bạn ghi điểm cùng lượt với em.</small>':''}</div>
+ <h3 class="journal-subhead">Ghé thăm làng bạn</h3><div class="neighbour-grid">${teams.map((team,i)=>`<button type="button" data-act="visit-neighbour" data-value="${i}" style="--ink-team:${team.colour};--village-art:url('./assets/${team.banner}.webp')">${portrait(team.race,team.gender)}<strong>${team.name}</strong><small>${TERRAINS[team.terrain].name} · ${RACES[team.race].name}</small></button>`).join('')}</div>`};
+}
+function neighbourPanel(){
+ const team=teams[neighbourIndex];
+ return {title:team.name,glyph:team.sign,style:'wide field-journal',body:`
+ <div class="neighbour-intro">${portrait(team.race,team.gender)}<div><strong>Thị trưởng ${team.mayor}</strong><p>“${team.greeting}”</p></div></div>
+ <canvas class="visiting-map" aria-label="Toàn cảnh ${team.name}, kéo để xem quanh làng" tabindex="0"></canvas>
+ <div class="meet-actions">${button('neighbours','Về sân hội','button primary')}${round('neighbour-out','minus','Thu nhỏ làng bạn')}${round('neighbour-in','plus','Phóng to làng bạn')}<small id="neighbour-weather"></small></div>`};
+}
+
+function worldPanel(){
+ const v=activeVillage(state),newPrice=expansionPrice(v);
+ return {title:'Bản đồ hành tinh',caption:'Các làng dùng chung Vàng, Năng lượng và Điểm ngoại giao.',glyph:'planet',style:'wide map-panel',body:`
+ <div class="meet-link"><div>${icon('flag')} <strong>Hội làng láng giềng</strong></div>${button('neighbours','Thăm làng & thi tài','button secondary')}</div>
+ <div class="planet-stage">${Object.entries(PLANETS).map(([p,x])=>{
+  const w=state.worlds[p],reason=planetAvailability(state,p);
+  return `<article class="planet-card${p===state.active?' current':''}">${sphere(p)}<h3>${x.name}</h3>
+   <p>${w?TERRAINS[w.terrain].name:reason||x.story}</p>
+   ${p===state.active?tag('Làng đang mở','done'):w?button('switch-world','Đến làng','button secondary',p):reason?`<span class="lock-label">${icon('lock')} Chưa mở</span>`:button('settle','Lập làng','button primary',p)}</article>`;}).join('')}</div>
+  <div class="expansion"><span class="tile-icon">${icon('expand')}</span><div><h3>Mở rộng ${villageName(v).toLowerCase()}</h3><p>Em mở thêm vành đất quanh làng để đặt công trình mới.</p></div>${price(newPrice)}${button('expand-land','Mở thêm đất','button primary')}</div>
+  <div class="world-footer">${button('zoom-region','Xem toàn làng','button secondary')}${tag(`${settlementCount(state)}/3 hành tinh có làng`)}</div>`};
+}
+function settlementPanel(){
+ const p=worldForm.planet,opt=PLANETS[p];
+ return {title:`Lập làng trên ${opt.name}`,caption:'Em hãy chọn địa hình cho làng mới.',glyph:'rocket',body:`
+  <div class="new-world">${sphere(p)}<p>${opt.story}</p></div>${terrainChoices(worldForm.terrain,'settlement-terrain')}
+  <p class="details">Chi phí lập làng được trừ từ kho chung.</p>${price(foundingPrice(state))}
+  <div class="actions">${button('world','Quay lại bản đồ','button secondary')}${button('found','Xác nhận lập làng','button primary')}</div>`};
+}
+function weeklyPanel(){
+ const week=weekHistory(state),max=Math.max(1,...week.map(d=>d.total)),active=week.filter(d=>d.total);
+ const labels={lessons:'bài học',builds:'lần xây hoặc nâng cấp',shifts:'ca phục vụ',visits:'lượt dẫn khách',duos:'lượt chơi đôi'};
+ return `<section class="week-book"><h3>Bảy ngày trong làng</h3><p>${active.length?'Đã ghi nhận hoạt động trong '+active.length+' ngày.':'Sổ sẽ ghi lại ngày đầu khi con hoàn thành một hoạt động.'}</p><div class="week-bars" aria-hidden="true">${week.map(d=>`<div><b>${d.total}</b><i style="height:${Math.max(2,48*d.total/max)}px"></i><small>${d.label}</small></div>`).join('')}</div><details><summary>Hoạt động từng ngày</summary>${week.map(d=>'<p><strong>'+d.label+'</strong> · '+(d.total?Object.entries(labels).filter(([k])=>d.row[k]).map(([k,label])=>d.row[k]+' '+label).join(', '):'Chưa ghi nhận')+'</p>').join('')}</details><small>Dữ liệu nằm trong bản lưu của gia đình, tính từ lần chơi bản cập nhật này.</small></section>`;
+}
+function parentPanel(){
+ const f=field(state);
+ const rows=subjects.flatMap(k=>SKILLS[k].filter(t=>state.practiceLog?.[t.id]).map(t=>'<li>'+escape(t.name)+' · '+({first:'đúng ngay',hint:'đúng sau gợi ý',retry:'tự sửa đúng'}[state.practiceLog[t.id].outcome])+'</li>'));
+ return {title:'Góc phụ huynh',glyph:'book',body:`${weeklyPanel()}<h3>Con đã làm được gì?</h3>${fieldReport(state)}${rows.length?'<ul>'+rows.join('')+'</ul>':''}<h3>Cùng con kể chuyện làng</h3><p>${f.garden===4?'Con đã trồng hoa gì ở mỗi luống? Nếu khách muốn đến luống còn lại, con sẽ nghe được từ chỉ màu nào?':f.cake===3?'Chiếc bánh cuối cùng thuộc về ai? Chi tiết nào trong bếp giúp con biết điều đó?':'Con có thể chỉ cho bố mẹ cư dân đang cần giúp và nói xem mình sẽ thử cách nào trước không?'}</p>${button('duo','Cùng con chơi Thuyền đèn','button primary')}`};
+}
+function frameReport(){
+ const samples=Array.from(scene.frameTimes.slice(0,Math.min(120,scene.frameCount))).sort((a,b)=>a-b);
+ if(samples.length<20)return 'Dạo làng vài giây rồi mở lại mục này để có đủ mẫu.';
+ const median=samples[Math.floor(samples.length*.5)],p95=samples[Math.ceil(samples.length*.95)-1];
+ return `${samples.length} khoảng giữa hai khung hình gần nhất · trung vị ${median.toFixed(1)} ms (khoảng ${Math.round(1000/median)} hình/giây) · phân vị 95: ${p95.toFixed(1)} ms. Đo trên thiết bị đang chơi khi bản đồ hoạt động.`;
+}
+function settingsPanel(){
+ return {title:'Cài đặt',glyph:'settings',body:`<div class="settings"><details><summary>Độ mượt bản đồ</summary><p>${frameReport()}</p></details>${button('parent','Góc phụ huynh · Xem kỹ năng của con','button secondary')}<details><summary>Âm lượng và chuyển động</summary>${[['voice','Lời nói'],['env','Môi trường'],['feedback','Phản hồi']].map(([k,t])=>`<label class="volume-row">${t}<input type="range" min="0" max="100" value="${Math.round(volume(k)*100)}" data-volume="${k}"></label>`).join('')}<label><input type="checkbox" id="reduce-field" ${localStorage.getItem('lang-motion')==='reduce'?'checked':''}> Giảm chuyển động</label></details><div class="setting-row"><div><strong>Âm thanh làng</strong><p>Nghe thời tiết, bước chân và sinh hoạt khi dạo làng.</p></div>${button('ambience',ambience.enabled?'Tắt âm thanh làng':'Bật âm thanh làng','button secondary')}</div><div class="setting-row"><div><strong>Âm thanh phản hồi</strong><p>Phát âm thanh khi em kiểm tra đáp án hoặc hoàn thành công trình.</p></div>${button('sound',quiet?'Bật âm thanh':'Tắt âm thanh','button secondary')}</div>
+  <label class="setting-row"><span><strong>Bầu trời trong làng</strong><br>Tự đổi theo ngày và mùa trong game.</span><select id="sky-preset"><option value="">Tự nhiên</option>${skies[state.active].map(([v,n])=>`<option value="${v}" ${scene.skyPreset===v?'selected':''}>${n}</option>`).join('')}</select></label>
+  <div class="setting-row"><div><strong>Bản lưu</strong><p>Tiến trình được lưu trong trình duyệt đang dùng. Em có thể tải một bản sao.</p></div><div class="settings-actions">${button('export','Tải bản lưu','button secondary')}${button('import','Mở bản lưu','button secondary')}<input id="import-file" type="file" accept="application/json,.json" hidden></div></div>
+  <div class="setting-row"><div><strong>Thông tin học tập</strong><p>Xem nguồn kỹ năng Toán, Tiếng Việt và Tiếng Anh.</p></div>${button('about','Xem nguồn','button secondary')}</div>
+  <div class="setting-row"><div><strong>Thế giới mới</strong><p>Em có thể tải bản sao của thế giới đang chơi trước khi tạo thế giới mới.</p></div>${button('reset','Tạo thế giới mới','button secondary warning')}</div></div>`};
+}
+function aboutPanel(){
+ return {title:'Nguồn học tập',glyph:'book',body:`<p>Các câu hỏi trong trò chơi được biên soạn lại theo kỹ năng và được tạo biến thể khi em luyện tập.</p>
+ <ul class="sources">${Object.entries(SOURCES).filter(([key])=>key!=='E1').map(([,name])=>`<li>${name}</li>`).join('')}<li><a target="_blank" rel="noopener noreferrer" href="https://www.cambridgeenglish.org/vn/exams-and-tests/movers/preparation/">Cambridge English A1 Movers</a>, tài liệu từ vựng và cẩm nang giáo viên.</li></ul>
+ ${button('settings','Về cài đặt','button secondary')}`};
+}
+function resetPanel(){
+ return {title:'Tạo thế giới mới?',glyph:'map',body:`<p>Thao tác này thay thế bản lưu đang mở. Em có thể tải bản sao trước khi tiếp tục.</p>
+ <div class="actions">${button('settings','Quay lại','button secondary')}${button('export','Tải bản lưu','button secondary')}${button('reset-confirm','Tạo thế giới mới','button primary')}</div>`};
+}
+function coordinatesPanel(){
+ return {title:'Chọn tọa độ',caption:'Em có thể chọn ô trên bản đồ bằng tọa độ.',glyph:'map',body:`
+ <div class="coordinates"><label>Ngang (X)<input id="coord-x" type="number" inputmode="numeric" value="${picked?.x??0}"></label><label>Dọc (Y)<input id="coord-y" type="number" inputmode="numeric" value="${picked?.y??0}"></label></div>
+ <p class="details">Hiện tại làng có các ô từ −${activeVillage(state).radius} đến ${activeVillage(state).radius} theo mỗi chiều.</p>${button('coordinate-confirm','Chọn ô','button primary')}`};
+}
+function resumeLesson(pending){
+ learn={subject:pending.subject,skill:pending.auto?'':pending.skill,level:pending.level,serial:pending.serial,settingsOpen:learn.settingsOpen??false,chosen:'',result:null,hint:false};
+}
+function ask(subject,skill='',fresh=false,selection,guide){
+ const level=Math.min(2,state.era);
+ transact(draft=>{
+  if(!fresh&&draft.pending?.subject===subject)return '';
+  if(selection){
+   draft.difficultyBySubject??={};
+   draft.difficultyBySubject[subject]=selection;
+  }
+  if(fresh)draft.pending=null;
+  const recent=Object.entries(draft.practiceLog||{}).filter(([id,r])=>r.subject===subject&&SKILLS[subject].some(k=>k.id===id)).sort((a,b)=>b[1].serial-a[1].serial);
+  const review=recent.find(([id,r])=>r.outcome!=='first'&&id!==recent[0][0]);
+  const requested=skill||(!skill&&review&&draft.serial%3===0?review[0]:'');
+  nextQuestion(draft,subject,requested,level,draft.difficultyBySubject?.[subject]??'advanced');
+  if(!skill&&recent[0]?.[0]===questionFrom(draft).skill){draft.pending=null;nextQuestion(draft,subject,'',level,draft.difficultyBySubject?.[subject]??'advanced');}
+  if(!skill)draft.pending.auto=true;
+ },()=>{
+  resumeLesson(state.pending);
+  learn.guide=guide;
+  show('learn');
+ });
+}
+function showError(message){
+ toast(message,'error');
+}
+function saveDownload(){
+ const data=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+ const href=URL.createObjectURL(data),a=document.createElement('a');
+ a.href=href;a.download='lang-qua-ba-hanh-tinh-save.json';document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(href),1000);
+}
+const menuActions={
+ flowerFair:()=>show('flowerFair'),
+ 'fair-choice':v=>{const [step,choice]=v.split('/').map(Number);transact(s=>fairDecision(s,step,choice),r=>{if(r.message){toast(r.message);return;}show('flowerFair');sound(step===2?'festival':'good');});},
+ 'toggle-plot':()=>{compactPlot=!compactPlot;renderCallout();document.querySelector('.plot-toggle')?.focus({preventScroll:true});},
+ 'fair-review':v=>{const q=state.cup?.skills?.[v];if(q&&state.cup.marks.length===rounds)ask(q.subject,q.skill,true);},
+ 'visit-work':beginWorkVisit,
+ 'visit-arrive':()=>{if(scene.visit)scene.visit.atWork=true;},
+ 'visit-stop':()=>{stopWorkVisit();renderCallout();},
+ parent:()=>show('parent'),
+ duo:()=>{duoStep=0;duoChosen=[];duoRoundNumber=state.duoWins||0;show('duo');},
+ 'duo-next':()=>{duoStep=Math.min(2,duoStep+1);show('duo');},
+ 'duo-lamp':v=>{const n=Number(v);if(!duoChosen.includes(n))duoChosen.push(n);renderDialog();},
+ 'duo-undo':()=>{duoChosen.pop();renderDialog();},
+ 'duo-check':()=>transact(s=>finishDuo(s,duoRoundNumber,duoChosen),r=>{if(!r.correct){toast('Đọc lại từng lời nhắn rồi gỡ đèn để đổi chỗ nhé.');return;}duoStep=3;show('duo');sound('festival');}),
+ 'pin-project':v=>transact(s=>{activeVillage(s).planned=v;},()=>{show('build');toast('Đã ghim công trình cho làng này.');}),
+ development:()=>{inspectedEra=Math.min(state.era+1,ERAS.length-1);show('development');},
+ 'era-inspect':v=>{inspectedEra=Number(v);renderDialog();},
+ 'development-study':subject=>{
+  const skill=SKILLS[subject].find(skill=>skill.rank<=Math.min(2,state.era+1)&&!Object.hasOwn(state.progress[subject],skill.id));
+  const pending=state.pending?.subject===subject?questionFrom(state):null;
+  const resume=pending&&!Object.hasOwn(state.progress[subject],pending.skill);
+  ask(subject,skill?.id||'',!resume);
+ },
+ adviser:()=>show('adviser'),
+ 'advice-plot':v=>{const [x,y]=v.split(',').map(Number);close();scene.cx=x;scene.cy=y;tileClick({x,y});},
+ trail:()=>{trailTokens=[];trailMessage='';show('trail');},
+ 'trail-view':()=>{close();if(state.active!==state.origin){transact(s=>{s.active=s.origin;},()=>{scene.cx=-1;scene.cy=0;scene.zoom=1.65;});}else{scene.cx=-1;scene.cy=0;scene.zoom=1.65;}},
+ 'trail-piece':v=>{const q=trail(state);if(q&&trailTokens.length<q.slots){trailTokens.push(q.tokens[Number(v)]);trailMessage='';renderDialog();}},
+ 'trail-undo':()=>{trailTokens.pop();trailMessage='';renderDialog();},
+ 'trail-hint':()=>{trailMessage=trail(state)?.hint||'';renderDialog();},
+ 'trail-check':()=>{const stage=state.puzzleStage||0,tokens=[...trailTokens];transact(s=>unlock(s,stage,tokens),r=>{if(r.correct){trailTokens=[];trailMessage='';sound('good');renderDialog();toast('Mở khóa thành công · +'+r.amount+' '+CURRENCIES[r.subject],'success');}else{trailMessage='Khóa chưa mở. '+trail(state).hint;renderDialog();}});},
+ 'field-go':travel,'field-action':fieldAction,archive:()=>show('archive'),
+ neighbours:()=>show('neighbours'),
+ 'visit-neighbour':v=>{neighbourIndex=Number(v);show('neighbour');},
+ 'neighbour-in':()=>neighbourScene?.changeZoom(1),
+ 'neighbour-out':()=>neighbourScene?.changeZoom(-1),
+ 'begin-cup':v=>transact(s=>beginCup(s,Number(v)),()=>show('neighbours')),
+ 'cup-study':()=>{const turn=state.cup?.marks.length??0;ask(state.pending?.subject??subjects[turn%subjects.length]);},
+ journal:()=>show('journal'),
+ tailor:()=>{previewItem=null;show('tailor');},
+ 'visit-guide':v=>{visiting=Number(v);if(!visiting)travel('cake');else show('visit');},
+ 'take-path':v=>{const [i,path]=v.split(',').map(Number);transact(s=>takePath(s,i,path),()=>show('visit'));},
+ 'guide-study':v=>{const i=Number(v),r=state.journal?.[i];if(r)ask(guides[i].paths[r.path][1],'',false,undefined,i);},
+ 'return-guide':v=>transact(s=>finishVisit(s,Number(v)),()=>{sound('festival');show('visit');}),
+ 'try-item':v=>{previewItem=Number(v);renderDialog();dialog.querySelector('.fitting-room')?.scrollIntoView({block:'nearest'});},
+ 'new-rack':v=>transact(s=>changeRack(s,Number(v)),()=>{previewItem=null;renderDialog();}),
+ buy:v=>transact(s=>buy(s,Number(v)),()=>{sound('good');renderDialog();toast('Đã cất món mới vào tủ đồ.','success');}),
+ wear:v=>transact(s=>wear(s,Number(v)),()=>{previewItem=null;renderDialog();}),
+
+ step:v=>{setup.phase=Number(v);startScreen('step',v);},
+ planet:v=>{setup.planet=v;startScreen('planet',v);},
+ terrain:v=>{setup.terrain=v;startScreen('terrain',v);},
+ race:v=>{setup.race=v;startScreen('race',v);},
+ gender:v=>{setup.gender=v;startScreen('gender',v);},
+ start:()=>{
+  const seed=crypto.getRandomValues(new Uint32Array(1))[0];
+  try{const draft=newGame(setup.planet,setup.terrain,setup.race,setup.gender,seed);save(draft);state=draft;enterGame();travel('cake');}catch(e){toast(e.message,'error');}
+ },
+ build:()=>{filter='all';show('build');},learn:()=>{const pend=state.pending;if(pend){resumeLesson(pend);}else learn.subject='';show('learn');},
+ economy:()=>show('economy'),
+ 'serve-town':value=>{
+  const [planet,kind,turn]=value.split('/');
+  transact(s=>planet===s.active?serve(s,kind,Number(turn)):'Em hãy mở lại ca của làng này.',r=>{
+   renderDialog();sound('good');toast('Đã giao '+r.sent+' '+goods[kind].use+' tại sân chung.','success');
+  });
+ },
+ barter:()=>transact(s=>barter(s,activeVillage(s)),()=>{show('economy');toast('Đã đổi ba giỏ thực phẩm lấy một kiện dụng cụ.');}),
+ crop:op=>transact(s=>tend(s,activeVillage(s),op),()=>{show('economy');sound('good');}),
+ 'wild-view':()=>{close();const trail=scene.woodTrail;if(trail.length){[scene.cx,scene.cy]=trail[Math.floor(trail.length*.7)];scene.zoom=2;}},
+ 'see-service':()=>{close();scene.cx=-1;scene.cy=0;scene.zoom=Math.max(1.6,scene.zoom);picked={x:-1,y:0};buildType='';renderCallout();},
+ quest:()=>show('quest'),world:()=>show('world'),settings:()=>show('settings'),about:()=>show('about'),reset:()=>show('reset'),
+ coordinates:()=>show('coordinates'),close:()=>close(),filter:v=>{filter=v;renderDialog();},
+ 'build-pick':v=>{
+  if(BUILDINGS[v].era>state.era){showError(`Em cần đạt thời kỳ ${ERAS[BUILDINGS[v].era]} để xây công trình này.`);return;}
+  compactPlot=false;buildType=v;picked=null;close();renderCallout();
+ },
+ 'cancel-build':()=>{stopWorkVisit();buildType='';picked=null;renderCallout();},
+ 'commit-build':()=>{
+  if(!picked||!buildType)return;
+  const {x,y}=picked,type=buildType;
+  transact(s=>{const error=construct(s,type,x,y);if(!error&&activeVillage(s).planned===type)delete activeVillage(s).planned;return error;},()=>{buildType='';renderCallout();scene.constructionFx={x,y,start:scene.clock||0};sound('build');toast(`Đội thợ đã nhận việc xây ${getBuildName(type,state.race).toLowerCase()}.`,'success');});
+ },
+ upgrade:()=>{
+  if(!picked)return;
+  const {x,y}=picked;
+  stopWorkVisit();
+  transact(s=>upgrade(s,x,y),()=>{renderCallout();scene.constructionFx={x,y,start:scene.clock||0};sound('build');toast(contribution(activeVillage(state).buildings[key(x,y)],state.race)+'.','success');});
+ },
+ 'zoom-in':()=>scene.changeZoom(1),'zoom-out':()=>scene.changeZoom(-1),overview:()=>scene.overview(),centre:()=>scene.recenter(),
+ 'zoom-region':()=>{close();scene.zoom=.52;scene.recenter();},
+ 'choose-subject':()=>{learn.subject='';show('learn');},
+ 'study-subject':v=>ask(v),
+ 'story-start':()=>villageStory(state).episode===1&&field(state).garden<4?travel('garden'):ask(dailyQuest(state).subject),
+ 'scratch-toggle':()=>{learn.pad=!learn.pad;renderDialog();},
+ 'erase-pad':()=>{learn.strokes=[];renderDialog();},
+ 'mark-word':v=>{const i=Number(v);learn.marks??=new Set();if(learn.marks.has(i))learn.marks.delete(i);else learn.marks.add(i);renderDialog();},
+ listen:()=>{
+  const q=learn.result?.q??questionFrom(state);
+  if(!q?.passage||!window.speechSynthesis)return;
+  const read=new SpeechSynthesisUtterance(q.passage.replace('____',learn.chosen||'blank'));
+  
+  read.volume=volume('voice');read.lang='en-GB';read.rate=.84;speechSynthesis.cancel();speechSynthesis.speak(read);
+ },
+ 'next-question':()=>ask(learn.subject,learn.skill,true),
+ 'word-basket':v=>{if(!learn.result?.correct){learn.basket=Number(v);renderDialog();}},
+ 'pack-word':v=>{
+  const q=questionFrom(state);if(!q||learn.result?.correct)return;
+  const slot=learn.basket??0;learn.baskets??=['',''];
+  learn.baskets[slot]=pieces(q,'pair')[Number(v)];learn.basket=1-slot;
+  learn.chosen=learn.baskets.every(Boolean)?joinPieces(q,'pair',learn.baskets):'';
+  learn.result=null;renderDialog();
+ },
+ 'hang-digit':v=>{
+  if(learn.result?.correct||learn.chosen.length>=12)return;
+  learn.chosen+=v;learn.result=null;renderDialog();
+ },
+ 'unhang':()=>{if(!learn.result?.correct){learn.chosen=learn.chosen.slice(0,-1);learn.result=null;renderDialog();}},
+ 'fill-garden':v=>{
+  const q=questionFrom(state);if(!q||learn.result?.correct)return;
+  learn.planted=Number(v);learn.chosen=v+'/'+q.answer.split('/')[1];learn.result=null;renderDialog();
+ },
+ 'use-choices':()=>{learn.choice=true;learn.chosen='';learn.result=null;renderDialog();},
+ extract:v=>{
+  if(learn.result?.correct)return;
+  const q=questionFrom(state),i=Number(v),r=learn.range;
+  learn.range=r?.length===1?[r[0],i]:[i];
+  learn.chosen=clean(words(q.passage).slice(Math.min(...learn.range),Math.max(...learn.range)+1).join(' '));
+  learn.result=null;renderDialog();
+ },
+ piece:v=>{
+  if(learn.result?.correct)return;
+  const q=questionFrom(state),kind=challenge(q),bank=pieces(q,kind);
+  learn.ids??=[];if(learn.ids.includes(Number(v)))return;
+  learn.ids.push(Number(v));learn.chosen=joinPieces(q,kind,learn.ids.map(i=>bank[i]));learn.result=null;renderDialog();
+ },
+ 'undo-piece':()=>{
+  const q=questionFrom(state);if(!q)return;
+  const kind=challenge(q),bank=pieces(q,kind);
+  learn.range=null;learn.ids?.pop();learn.chosen=joinPieces(q,kind,(learn.ids||[]).map(i=>bank[i]));learn.result=null;renderDialog();
+ },
+ 'pick-answer':v=>{
+  const q=questionFrom(state);
+  if(!q||learn.result?.correct)return;
+  learn.chosen=q.options[Number(v)];learn.result=null;renderDialog();
+ },
+ hint:()=>{const q=questionFrom(state);if(!q)return;transact(s=>{if(questionFrom(s)?.id!==q.id)return 'Câu hỏi đã thay đổi.';s.pending.usedHint=true;},()=>{learn.hint=true;renderDialog();});},
+ 'check-answer':()=>{
+  const q=questionFrom(state),option=learn.chosen,lesson=learn;
+  if(!q||!option)return;
+  transact(s=>{
+   const before=dailyQuest(s).progress;
+   const attempts=s.pending;
+   const result=grade(s,q.id,option,Object.fromEntries(subjects.map(k=>[k,SUBJECTS[k].award])),!learn.choice&&challenge(q)!=='choice');
+   if(result.error)return result;
+   if(!result.correct){attempts.retried=true;result.attemptSaved=true;}
+   else{
+    const records=s.practiceLog??={};records[q.skill]={subject:q.subject,serial:s.serial,outcome:attempts.usedHint?'hint':attempts.retried?'retry':'first'};
+   }
+   result.advanced=dailyQuest(s).progress>before;
+   result.cupChanged=recordCup(s,result.correct,q);return result;
+  },result=>{
+   if(layer!=='learn'||learn!==lesson||learn.subject!==q.subject)return;
+   learn.reaction=nextReaction(result.correct,learn.retried);
+   if(!result.correct)learn.retried=true;
+   learn.result=result;learn.advanced=result.advanced;learn.hint=false;renderDialog();
+   const card=dialog.querySelector('.reaction');
+   card.classList.add('react-now');
+   card.focus({preventScroll:true});
+   card.scrollIntoView({block:'nearest',behavior:'instant'});
+   sound(result.correct?'cheer':'oops');
+   if(result.correct)announce.textContent=`Em nhận ${result.amount} ${SUBJECTS[q.subject].currency}.`;
+  });
+ },
+ claim:v=>{
+  const st=villageStory(state);
+  transact(s=>claim(s,v),()=>{
+   if(v!==st.task.id){renderDialog();sound('good');toast('Phần thưởng đã vào kho chung.','success');return;}
+   close();scene.recenter();scene.revealEpisode=st.episode;scene.revealTime=scene.clock||0;
+   sound('festival');
+   document.querySelector('#reveal').innerHTML=`<article class="village-reveal"><img alt="" src="${st.art}"><div><small>${st.book.title}</small><strong>${st.done}</strong>${price(st.task.reward)}${st.episode===0?colourChoices():''}</div>${round('end-reveal','close','Đóng lời nhắn')}</article>`;
+  });
+ },
+ 'lantern-colour':v=>{
+  const entry=lanternColours[Number(v)];if(!entry)return;
+  scene.lanternColour=entry[1];localStorage.setItem('lang-lantern-'+state.seed,v);
+  document.querySelectorAll('[data-act="lantern-colour"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.value===v)));
+ },
+ 'end-reveal':()=>document.querySelector('#reveal').replaceChildren(),
+ settle:v=>{worldForm={planet:v,terrain:'valley'};show('settle');},
+ 'settlement-terrain':v=>{worldForm.terrain=v;renderDialog();},
+ found:()=>{
+  const {planet,terrain}=worldForm;
+  transact(s=>found(s,planet,terrain),()=>{close();syncGame(true);sound('build');toast(`Em đã lập làng trên ${PLANETS[planet].name}.`,'success');});
+ },
+ 'switch-world':v=>transact(s=>{if(!s.worlds[v])return 'Làng này chưa được mở.';s.active=v;return '';},()=>{close();syncGame(true);}),
+ 'expand-land':()=>transact(s=>expand(s),()=>{renderDialog();toast('Làng đã có thêm đất xây dựng.','success');}),
+ 'coordinate-confirm':()=>{
+  const x=document.querySelector('#coord-x').valueAsNumber,y=document.querySelector('#coord-y').valueAsNumber,r=activeVillage(state).radius;
+  if(!Number.isInteger(x)||!Number.isInteger(y)||Math.abs(x)>r||Math.abs(y)>r){showError('Em hãy nhập hai số nguyên trong phạm vi làng.');return;}
+  close();scene.cx=x;scene.cy=y;tileClick({x,y});
+  const t=terrainAt(activeVillage(state),x,y),name=terrainWater(activeVillage(state),x,y)?'mặt nước':t.shore?'ven bờ':'đất';
+  toast(`Đã chọn ô (${x}, ${y}) · ${name}.`);
+ },
+ 'square-show':()=>{close();startSquareShow(scene);},
+ 'join-event':()=>{const e=scene.event;if(!joinEvent(scene))return;document.querySelector('#life-notice').replaceChildren();sound('good');toast(e.words[2],'success');},
+ 'locate-mayor':()=>{close();scene.locateMayor();},
+ fullscreen:()=>toggleFullscreen(),
+ ambience:()=>{ambience.toggle();renderDialog();},
+ sound:()=>{quiet=!quiet;localStorage.setItem('lang-quiet',String(quiet));renderDialog();sound('good');},
+ export:saveDownload,import:()=>document.querySelector('#import-file').click(),
+ 'reset-confirm':()=>{localStorage.removeItem(STORAGE_KEY);state=null;close();setup={phase:0,planet:'earth',terrain:'valley',race:'woodland',gender:'female'};location.reload();}
+};
+app.addEventListener('click',e=>{
+ const target=e.target.closest('button[data-act]');
+ if(target)menuActions[target.dataset.act]?.(target.dataset.value);
+});
+app.addEventListener('toggle',e=>{if(!e.target.isConnected)return;if(e.target.matches('.model-case'))learn.modelOpen=e.target.open;if(e.target.matches('.study-settings'))learn.settingsOpen=e.target.open;},true);
+app.addEventListener('input',e=>{
+ const input=e.target;
+ if(input.dataset.volume){localStorage.setItem('lang-volume-'+input.dataset.volume,Number(input.value)/100);return;}
+ if(input.id==='reduce-field'){localStorage.setItem('lang-motion',input.checked?'reduce':'auto');motion();return;}
+ if(!input.dataset.model)return;
+ const q=learn.result?.q??questionFrom(state);if(!q)return;
+ learn.modelValue=Number(input.value);
+ const box=input.closest('.math-model'),total=Number(input.max);
+ if(input.dataset.model==='split'){
+  const second=total-learn.modelValue,bar=box.querySelector('.split-bars i');
+  bar.style.width=100*learn.modelValue/total+'%';bar.textContent=learn.modelValue;
+  box.querySelector('.split-bars b').textContent=second;box.querySelector('output').textContent=`Hai tổ chênh nhau ${learn.modelValue-second} đồ vật.`;
+ }else{
+  box.querySelectorAll('.fraction-garden i').forEach((v,i)=>v.classList.toggle('painted',i<learn.modelValue));
+  box.querySelector('output').textContent=`Đã tô ${learn.modelValue} trong ${total} phần bằng nhau.`;
+ }
+});
+app.addEventListener('change',async e=>{
+ if(e.target.id==='sky-preset'){scene.skyPreset=e.target.value;close();return;}
+ if(e.target.id==='study-difficulty'){ask(learn.subject,learn.skill,true,e.target.value);return;}
+ if(e.target.id==='study-skill'){ask(learn.subject,e.target.value,true);return;}
+ if(e.target.id!=='import-file')return;
+ const file=e.target.files?.[0];if(!file)return;
+ try{
+  if(file.size>12e6)throw new Error('Bản lưu này quá lớn.');
+  const draft=JSON.parse(await file.text());
+  if(!usable(draft))throw new Error('Tệp này không phải bản lưu hợp lệ.');
+  if(!window.confirm('Em có muốn thay bản lưu hiện tại bằng bản sao vừa chọn không?'))return;
+  save(draft);location.reload();
+ }catch(err){showError(err instanceof SyntaxError?'Tệp bản lưu này không đọc được.':err.message);}
+});
+window.addEventListener('storage',e=>{
+ if(e.key!==STORAGE_KEY||mode!=='game')return;
+ const current=readSave();
+ if(!current||current.seed!==state.seed){location.reload();return;}
+ const moved=current.active!==state.active;
+ state=current;syncGame(moved);
+ if(layer==='learn'&&learn.subject&&current.pending?.subject!==learn.subject){learn.subject='';learn.result=null;}
+ if(layer==='learn'&&learn.subject&&current.pending&&current.pending.serial!==learn.serial)resumeLesson(current.pending);
+ if(dialog.open&&layer)renderDialog();
+});
+if(state)enterGame();else startScreen();
