@@ -8,8 +8,25 @@ export function frontage(c,x,y,u,b,race,era){
  const timber=era<2?'#855c42':'#465b75',silk=cloth[race]||cloth.human;
  c.save();c.translate(x+u*.21*side,y+u*.085);c.scale(side*u,u);
  const box=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h);};
- if(['market','house','school','library','hall'].includes(b.type)){
-  if(n%3===0||b.type==='market'){
+ if(b.type==='market'){
+  // A raised counter and three shallow produce bins under the shop eave.
+  const rim=['#c48d53','#b87f58','#9fbab8','#92b5d5'][era]||'#c48d53';
+  box(-.16,-.09,.35,.09,timber);
+  patch(c,[[-.16,-.09],[-.115,-.138],[.23,-.138],[.19,-.09]],rim);
+  for(let i=0;i<3;i++){
+   const left=-.115+i*.102;
+   box(left,-.095,.09,.058,rim);
+   for(const [dx,dy] of [[0,0],[.052,-.005],[.03,-.027]]){
+    const px=left+dx,py=-.106+dy;
+    box(px,py,.032,.031,['#ee9551','#87b456','#ddc061'][i]);
+    box(px+.004,py,.017,.009,'#ffe2a2');
+   }
+  }
+  box(-.165,-.25,.014,.23,timber);
+  box(-.19,-.25,.09,.06,era<2?'#694e3c':'#325b70');
+  box(-.175,-.23,.052,.009,'#ffdfa2');
+ }else if(['house','school','library','hall'].includes(b.type)){
+  if(n%3===0){
    box(-.13,-.20,.018,.20,timber);box(.13,-.18,.018,.20,timber);
    for(let i=0;i<5;i++){const dx=i*.057-.14;patch(c,[[dx,-.23],[dx+.057,-.22],[dx+.12,-.15],[dx+.06,-.16]],i%2?'#fff1b8':silk);}
   }else if(n%3===1){

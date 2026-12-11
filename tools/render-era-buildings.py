@@ -182,20 +182,7 @@ def courtyard(kind,stage):
                 box(x,1,3,4,3,3,iris)
                 box(x+1,1,6,2,2,3,glow)
     elif kind=='plaza':
-        model['plaza']()
-        if stage==1:
-            box(7,7,3,6,6,12,brick)
-            box(8,13,12,4,1,4,cream)
-            box(9,14,13,2,1,1,navy)
-            box(7,7,15,6,6,2,copper)
-        elif stage==2:
-            for dx,dy,h in [(6,5,3),(10,7,4),(14,10,3)]:
-                box(dx,dy,3,3,3,h,sea)
-        else:
-            box(6,6,3,9,9,5,white)
-            box(7,7,8,7,7,2,blue)
-            for k in range(7):
-                box(8+abs(k-3)//2,8+abs(k-3)//2,13+k,5-abs(k-3),5-abs(k-3),1,glow)
+        model['plaza'](stage)
 
 sea='#42ccd0'
 
