@@ -267,6 +267,22 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
     return;
    }
    drawBuilding(c,sx,sy,u,b,this.race,this.era,questGarden);
+   if(b.type==='school'&&b.level>=2){
+    const colors=['#6b9981','#4185ab','#8665ad'];
+    c.fillStyle='#8a603c';c.fillRect(sx-u*.32,sy,u*.30,u*.05);
+    for(let i=0;i<4;i++){c.fillStyle=colors[((this.v.bookCover||0)+i)%3];c.fillRect(sx+u*(-.31+i*.07),sy-u*.09,u*.05,u*.10);}
+    if(b.track){c.fillStyle=b.track==='food'?'#70984a':'#496887';c.fillRect(sx-u*.12,sy-u*.18,u*.16,u*.08);}
+   }
+   if(b.type==='plaza'&&b.starter){
+    const chapter=this.v.shipments?.[3]||{};
+    const progress=['food','books','craft'].filter(k=>chapter[k]>0).length;
+    for(let i=0;i<progress;i++){c.fillStyle=['#c89154','#669297','#7b829c'][i];c.fillRect(sx+u*(.12+i*.09),sy-u*.13,u*.085,u*.11);}
+    if(this.v.stall||this.projectEra){
+     c.fillStyle='#694e38';c.fillRect(sx-u*.34,sy-u*.25,u*.025,u*.25);
+     c.fillStyle=({food:'#d58e49',books:'#569b96',craft:'#8474ad'})[this.v.stall]||['#e6c577','#81ad91','#8785b4'][this.v.marketSign||0];
+     c.fillRect(sx-u*.34,sy-u*.25,u*.22,u*.10);
+    }
+   }
    if(questGarden&&this.v.crop){const stage=cropStage(this.v);for(let i=0;i<5;i++){
     const xx=sx+(i-2)*u*.08,yy=sy+u*.08;c.fillStyle=stage===3?'#eac34e':'#78ab4d';c.fillRect(xx,yy-(stage+1)*u*.025,u*.025,(stage+1)*u*.025);
    }}
