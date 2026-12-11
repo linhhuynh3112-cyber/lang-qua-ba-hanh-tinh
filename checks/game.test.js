@@ -1013,3 +1013,33 @@ test('town activities provide retries, keep signs, shelf and menu, and send one 
  assert.ok(cartMove(s,s.active,trip(s).rev,'dispatch','food'));assert.equal(s.supplies.food,1);
  assert.ok(usable(s));
 });
+
+
+test('first-day trail connects cart, kitchen and garden without changing the save or gating free exploration',async()=>{
+ const {firstDay,firstDayPanel}=await import('../dist/first-day.js');
+ const {cartMove,trip}=await import('../dist/cart-journey.js');
+ const {applyField,plan}=await import('../dist/field.js');
+ const s=initial(),v=activeVillage(s);
+ const move=(op,val='')=>assert.equal(cartMove(s,s.active,trip(s).rev,op,val),'');
+ const view=(op,label,cls,value)=>op+':'+value+':'+label;
+ assert.equal(firstDay(s).current.id,'cart');
+ assert.match(firstDayPanel(s,view).body,/aria-current="step"/);
+ move('start');for(const [i,side] of [[0,-1],[1,-1],[2,1]])move('place',i+','+side);
+ move('depart');move('push','along');move('dish',0);
+ assert.equal(firstDay(s).current.id,'cake');
+ assert.match(firstDayPanel(s,view).body,/Canh cà rốt cong/);
+ applyField(s,'cake-path',0);applyField(s,'cake-answer',1);applyField(s,'cake-give');
+ assert.equal(firstDay(s).current.id,'garden');
+ const {a,b}=plan(s);applyField(s,'water',[a,b]);
+ const restored=JSON.parse(JSON.stringify(s));
+ assert.ok(usable(restored));assert.equal(firstDay(restored).count,3);
+ assert.equal(firstDay(restored).current,null);
+ const before=JSON.stringify(restored);
+ assert.match(firstDayPanel(restored,view).body,/Hai luống đã nhận đủ nước/);
+ assert.match(firstDayPanel(restored,view).body,/trail-view::Ghé sân chung/);
+ assert.equal(JSON.stringify(restored),before);
+ const outOfOrder=initial();const p=plan(outOfOrder);
+ applyField(outOfOrder,'water',[p.a,p.b]);assert.equal(firstDay(outOfOrder).current.id,'cart');
+ assert.equal(firstDay(outOfOrder).count,1);
+ s.worlds.moon=initial('moon').worlds.moon;s.active='moon';assert.equal(firstDay(s),null);
+});

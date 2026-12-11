@@ -1,5 +1,6 @@
 import {trip,weights,tilt,planets,dishes,loads,activities,targetDepth,orderSize,shelter,signTexts} from './cart-journey.js';
 import {cartArt,messengerArt} from './cart-art.js';
+import {firstDay,firstDayTitle} from './first-day.js';
 
 export const names={portions:'Chia bữa ở sân làng',water:'Dẫn nước vào luống',shelf:'Chêm chân kệ của Mực',message:'Gửi lời chỉ đường',sign:'Viết biển tới lớp',order:'Chuẩn bị túi cho khách'};
 const parts=['Hãy đến','nhà mái xanh','cạnh cây bàng','bên bờ ao'];
@@ -46,8 +47,9 @@ export function cartPanel(s,selected=-1){
   if(s.active==='mars')content='<h3>Đi giữa gió đỏ</h3><p>Tường chắn nằm trên '+(shelter(s)?'đường vòng':'đường thẳng')+'. Buồm mở giúp xe đi hai chặng ở phía khuất gió. Xây xưởng ở nửa đông của làng sẽ che đường thẳng.</p><p>'+btn('path','Đường thẳng',0,t.path===0)+btn('path','Đường vòng',1,t.path===1)+'</p><p>'+btn('sail','Hạ buồm',0,!t.sail)+btn('sail','Giương buồm',1,!!t.sail)+'</p>'+btn('push','Cho xe chạy');
   content+=btn('hint','Quan sát cùng Mầm');
  }else{
-  const cards=Object.values(s.worlds).filter(v=>v.cartTrip?.card);
-  content='<h3>'+((t.dish<0)?'Vừng mời em đặt tên món':dishes[t.dish])+'</h3><p>“Nhìn củ cà rốt cong này! Đúng là rau Mầm trồng.”</p>'+dishes.map((name,i)=>btn('dish',name,i,t.dish===i)).join('')+
+  const cards=Object.values(s.worlds).filter(v=>v.cartTrip?.card),day=firstDay(s),next=day?.current;
+  const handoff=next&&next.id!=='cart'?'<section class="first-day-footer"><h3>Việc tiếp theo</h3><p>'+next.person+' đang chờ em.</p><button type="button" class="cart-btn" data-act="'+next.act+'" data-value="'+next.value+'">'+next.label+'</button></section>':'';
+  content=handoff+'<h3>'+((t.dish<0)?'Vừng mời em đặt tên món':dishes[t.dish])+'</h3><p>“Nhìn củ cà rốt cong này! Đúng là rau Mầm trồng.”</p>'+dishes.map((name,i)=>btn('dish',name,i,t.dish===i)).join('')+
    '<h3>Hẹn buổi sau</h3>'+(t.promise?'<p>'+(t.promise==='basket'?'Mầm đang chờ em đan lại đáy giỏ.':'Vừng để sẵn mặt bàn và chân gỗ.')+'</p>'+btn('keep',t.promise==='basket'?'Đan quai vào đáy giỏ':'Lắp chân bàn',t.promise):['basket','table'].filter(k=>!t.keepsakes.includes(k)).map(k=>btn('promise',k==='basket'?'Hẹn sửa giỏ với Mầm':'Hẹn làm bàn với Vừng',k)).join(''))+
    '<h3>Việc quanh sân</h3>'+activities.map(k=>btn('activity',(t.done.includes(k)?'✓ ':'')+names[k],k)).join('')+
    (s.active===s.origin&&Object.values(s.worlds).some(v=>v.planet!==s.origin&&!v.cartTrip?.card)?'<h3>Kiện quà tới làng mới</h3>'+Object.entries(loads).map(([k,n])=>btn('dispatch','Gửi 1 kiện '+n,k)).join(''):'')+
