@@ -21,7 +21,7 @@ export const RACES={
  beast:{name:'Người Thú',style:'Hiên rộng, lối dốc',colour:'#b47d45',skin:'#c78d61',hair:'#623c2b',special:'dock',building:'Trạm vận chuyển bờ nước',feature:'Bến có thêm chỗ cho người chở hàng, ghe và thuyền.',bonus:4},
  tiny:{name:'Thợ Tí Hon',style:'Gian nhà lắp ghép',colour:'#688f9b',skin:'#e5a984',hair:'#48435d',special:'centre',building:'Xưởng học lắp ghép',feature:'Trung tâm có thêm bàn làm mô hình và đón nhiều nhóm học.',bonus:4}
 };
-export const ERAS=['Làng phong kiến','Thời cơ khí','Thời hiện đại','Kỷ nguyên liên hành tinh'];
+export const ERAS=['Làng thời trung đại','Thời công nghiệp','Thời thông tin','Kỷ nguyên liên hành tinh'];
 export const CURRENCIES={math:'Vàng',vi:'Năng lượng',en:'Điểm ngoại giao'};
 export const TIERS=chapters;
 const cost=(gold=0,energy=0,envoys=0)=>({math:gold,vi:energy,en:envoys});
@@ -101,7 +101,7 @@ export function makeVillage(planet,terrain,seed){
 }
 export function newGame(planet,terrain,race,gender,seed){
  if(!PLANETS[planet]||!TERRAINS[terrain]||!RACES[race]||!['female','male'].includes(gender))throw new Error('Em hãy kiểm tra các lựa chọn.');
- return {schema:1,seed,race,gender,origin:planet,active:planet,era:0,wallet:{math:28,vi:20,en:8},
+ return {schema:1,history:{floor:0,done:[]},seed,race,gender,origin:planet,active:planet,era:0,wallet:{math:28,vi:20,en:8},
   worlds:{[planet]:makeVillage(planet,terrain,hash(`${seed}|${planet}|${terrain}`))},
   progress:{math:{},vi:{},en:{}},counts:{math:0,vi:0,en:0},serial:0,pending:null,completed:{},dynamic:{index:0,start:0},awards:[],rev:0};
 }
@@ -188,9 +188,9 @@ export function upgrade(s,x,y,track){
 const phases=[
  {id:'first-study',name:'Việc nhỏ đầu tiên',description:'Trả lời đúng một câu hỏi ở môn em chọn.',icon:'book',done:s=>Object.values(s.counts).some(x=>x>0),reward:cost(10,8,4)},
  {id:'first-build',name:'Ngôi làng có thêm một nơi mới',description:'Xây một công trình mới tại làng đầu tiên.',icon:'hammer',done:s=>buildCount(s.worlds[s.origin])>0,reward:cost(12,8,4)},
- {id:'connect',name:'Kết nối các xóm',description:'Đạt Thời cơ khí bằng xây dựng và học tập.',icon:'bridge',done:s=>s.era>=1,reward:cost(22,16,8)},
+ {id:'connect',name:'Kết nối các xóm',description:'Đạt Thời công nghiệp bằng xây dựng và học tập.',icon:'bridge',done:s=>s.era>=1,reward:cost(22,16,8)},
  {id:'grow',name:'Một nơi dùng được nhiều hơn',description:'Nâng một công trình lên cấp 2.',icon:'spark',done:s=>Object.values(s.worlds).some(v=>Object.values(v.buildings).some(b=>b.level>=2)),reward:cost(22,12,6)},
- {id:'gather',name:'Ngày làng đón khách',description:'Đạt Thời hiện đại.',icon:'flag',done:s=>s.era>=2,reward:cost(30,18,14)},
+ {id:'gather',name:'Ngày làng đón khách',description:'Đạt Thời thông tin.',icon:'flag',done:s=>s.era>=2,reward:cost(30,18,14)},
  {id:'travel',name:'Một mái nhà trên hành tinh mới',description:'Lập làng thứ hai và dùng kho chung để bắt đầu.',icon:'rocket',done:s=>settlementCount(s)>=2,reward:cost(38,26,16)},
  {id:'all',name:'Ba hành tinh cùng sáng đèn',description:'Lập làng tại cả Trái Đất, Mặt Trăng và Sao Hỏa.',icon:'planet',done:s=>settlementCount(s)>=3,reward:cost(55,44,26)}
 ];

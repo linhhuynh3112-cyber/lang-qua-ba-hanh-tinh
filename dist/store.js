@@ -1,3 +1,4 @@
+import {validHistory} from './human-history.js';
 import {validTrip} from './cart-journey.js';
 import {validFair} from './flower-fair.js';
 import {validDays} from './village-history.js';
@@ -28,7 +29,7 @@ export function usable(s){
  if(Object.values(s.worlds).some(v=>v.planned!==undefined&&!Object.hasOwn(BUILDINGS,v.planned)))return false;
  if(Object.values(s.worlds).some(v=>v.crop!==undefined&&(!v.crop||!Number.isSafeInteger(v.crop.at)||v.crop.at<0)))return false;
  if(Object.values(s.worlds).some(v=>!validTrip(v.cartTrip)))return false;
- if(!validProjects(s))return false;
+ if(!validHistory(s.history)||!validProjects(s))return false;
  if(!validDays(s.villageDays))return false;
  if(!validEconomy(s)||!validField(s.fieldwork)||!validFair(s)||!validCup(s.cup)||!validCloset(s)||!validJournal(s))return false;
  return !s.pending||((s.pending.help===undefined||['step','ready','worked'].includes(s.pending.help))&&CURRENCIES[s.pending.subject]&&Number.isSafeInteger(s.pending.serial)&&s.pending.serial===s.serial&&Number.isInteger(s.pending.level)&&s.pending.level>=0&&s.pending.level<=3&&typeof s.pending.skill==='string'&&(s.pending.difficulty===undefined||validDifficulty(s.pending.difficulty)));

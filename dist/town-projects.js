@@ -36,7 +36,7 @@ export function sendCargo(s,era,kind,expected){
 }
 export const specialties={food:'Canh tác',books:'Học liệu',craft:'Chế tạo'};
 export function pickSpecialty(s,kind){
- if(s.era<1||!Object.hasOwn(specialties,kind))return 'Chuyên môn mở từ Thời cơ khí.';
+ if(s.era<1||!Object.hasOwn(specialties,kind))return 'Chuyên môn mở từ Thời công nghiệp.';
  s.worlds[s.active].specialty=kind;return '';
 }
 // One contribution per planet per expedition; a finished expedition opens another.
