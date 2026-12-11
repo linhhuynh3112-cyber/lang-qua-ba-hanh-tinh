@@ -15,7 +15,7 @@ RACES = {
 GOLD, CREAM, INK = '#ffcc58','#fff0c7','#322b42'
 TAN, WOOD, JADE = '#cc8546','#86462f','#329f89'
 
-def figure(race, role, era):
+def figure(race, role, era, period=None):
     skin,hair,accent,secondary=RACES[race]
     voxels={}
     def block(x,y,z,w,d,h,color):
@@ -27,6 +27,8 @@ def figure(race, role, era):
     female=role in ('female','courier','trader') or (role=='cook' and race in ('woodland','fairy'))
     shirt={'pupil':CREAM,'farmer':'#427e91','trader':'#ef9950','cook':'#eddfac',
            'courier':'#59aab8','musician':'#8864a7'}.get(role,secondary)
+    if period is not None and period<4:
+        shirt=('#bb946c','#d9bd88','#5c7d80','#e8d9b7')[period]
     if role=='musician': hair='#9da4a1'
     # Foot separation matches the pivot in the live two-part walk animation.
     for x in (-4,1):
@@ -42,7 +44,7 @@ def figure(race, role, era):
     block(-1,3,8,1,1,6,'#f4c974' if mayor else '#dfb582')
     block(-3,3,13,3,1,2,CREAM)
     block(1,3,13,2,1,2,CREAM)
-    if role=='pupil':
+    if role=='pupil' and (period is None or period>=4):
         block(-3,-5,7,6,3,6,'#369fac')
         block(-3,3,13,6,1,1,'#ce433c')
         block(-1,3,10,2,1,3,'#f44a38')
@@ -113,7 +115,11 @@ def figure(race, role, era):
             block(x,4,19,4,2,4,'#be7839')
             block(x+1,6,20,2,1,2,'#93d8da')
         block(-1,5,21,3,1,1,GOLD)
-    if role=='farmer':
+    if period is not None and period<4:
+        from period_clothing import dress
+        dress(block,period,accent,skin,role)
+        return voxels
+    if role=='farmer' and period in (None,4,7):
         # A stepped straw nón with a wide brim.
         for z,r,col in [(24,7,'#d99c53'),(25,5,'#f4c572'),(26,3,'#f6d38d'),(27,1,'#ecc27f')]:
             block(-r,-r+1,z,2*r,2*r,1,col)
@@ -238,6 +244,9 @@ def figure(race, role, era):
         if role in ('pupil','courier','trader'):
             block(4,3,8,4,2,4,shell)
             block(4,5,9,3,1,2,glow)
+    if period is not None:
+        from period_clothing import dress
+        dress(block,period,accent,skin,role)
     return voxels
 
 @lru_cache(None)

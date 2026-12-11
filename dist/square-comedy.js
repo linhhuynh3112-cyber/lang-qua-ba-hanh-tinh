@@ -41,7 +41,7 @@ export function paintSkit(scene,c,e,now){
  const [x,y]=scene.worldToScreen(-1,0),unit=scene.unit(),hop=(k=0)=>Math.abs(Math.sin(t*3+k));
  c.save();c.translate(x,y);c.scale(unit/76,unit/76);
  const sit=play.prop==='carrot'&&after?6*f:0;
- paintResident(c,{id:4,role:play.role,dx:1,dy:0,working:false,walking:false,phase:0,time:t},-13,sit,89,scene.residentArt);
+ paintResident(c,{id:4,period:scene.period,role:play.role,dx:1,dy:0,working:false,walking:false,phase:0,time:t},-13,sit,89,scene.residentArt,scene.strides);
  const draw=(name,px,py,size)=>stamp(c,name,px,py,size);
  switch(play.prop){
  case 'duck':if(after){c.fillStyle='#78503e';c.fillRect(-5,-31,2,17);c.fillStyle='#e36144';c.fillRect(-3,-31,9,6);}for(let i=0;i<3;i++)draw('duck',after?15-i*6:7+i*11,2+i*3-hop(i)*2,.72);break;

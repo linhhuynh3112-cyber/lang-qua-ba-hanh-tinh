@@ -1101,3 +1101,38 @@ test('historical customs improve the active economy without producing from a clo
  assert.equal(celebratePeriod(s,1),'');assert.equal(forecast(s).output.food,food+1);
  delete activeVillage(s).buildings['-1,-2'];assert.equal(forecast(s).output.food,0);
 });
+
+test('resident period cues cover three voices and two stationary gestures per era',async()=>{
+ const {eraGreeting,eraActivity,localWork}=await import('../dist/period-life.js');
+ const {activityNames}=await import('../dist/resident-life.js');
+ const voices=new Set(),activities=new Set();
+ for(let period=0;period<8;period++){
+  for(const role of ['farmer','pupil','trader']){
+   voices.add(eraGreeting(period,role));
+   const pose={role,id:0,time:0,working:true,walking:false,activity:'water'};
+   const active=localWork(pose,period);assert.equal(active.activity,eraActivity(period,role));
+   assert.ok(activityNames[active.activity]);activities.add(active.activity);
+   for(const change of [{walking:true},{working:false},{activity:'chat'},{id:-1}]){
+    const other={...pose,...change};assert.equal(localWork(other,period),other);
+   }
+  }
+ }
+ assert.equal(voices.size,24);assert.equal(activities.size,16);
+});
+
+test('historical walking frames and portraits select the same period and role row',async()=>{
+ const {paintResident}=await import('../dist/art.js');
+ const atlas={complete:true,naturalWidth:432,naturalHeight:3456},draws=[];
+ const c=new Proxy({globalAlpha:1,drawImage:(_img,...coords)=>draws.push(coords)},{
+  get:(obj,key)=>key in obj?obj[key]:()=>{}
+ });
+ for(let period=0;period<8;period++){
+  for(const [roleRow,role] of ['farmer','pupil','trader'].entries()){
+   const pose={id:1,role,period,dx:1,dy:0,time:0,phase:Math.PI/2};
+   for(const [back,walking,col] of [[false,false,0],[true,true,3],[false,true,2]]){
+    paintResident(c,{...pose,dx:back?-1:1,walking},10,10,72,null,atlas);
+    assert.deepEqual(draws.at(-1).slice(0,4),[col*72,(period*6+roleRow+3)*72,72,72]);
+   }
+  }
+ }
+});

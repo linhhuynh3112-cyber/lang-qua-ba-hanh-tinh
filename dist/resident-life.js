@@ -6,7 +6,12 @@ const workplaces={
  dock:['tie','pack'],hall:['draw','read'],plaza:['shuttle','tea']
 };
 const home=['sweep','tea','shuttle'];
-export const activityNames={look:'Đang dừng chân ngắm làng',water:'Đang tưới cây',harvest:'Đang hái rau vào giỏ',fish:'Đang buông câu',pack:'Đang xếp hàng vào sọt',read:'Đang lật sách',draw:'Đang phác hình trên bảng',repair:'Đang gõ búa',arrange:'Đang bày quýt',tie:'Đang cuộn dây neo',shuttle:'Đang tâng cầu',tea:'Đang nhấp trà',sweep:'Đang quét hiên',chat:'Đang trò chuyện'};
+export const activityNames={
+ berrySort:'Đang nhặt quả rừng',trackSketch:'Đang vẽ dấu chân thú',seedSow:'Đang gieo hạt giống',potCoil:'Đang cuộn đất làm vò',
+ ingotWeigh:'Đang cân thỏi đồng',claySeal:'Đang lăn dấu lên đất sét',olivePress:'Đang ép dầu',scrollRead:'Đang mở cuộn bản thảo',
+ weave:'Đang đưa thoi dệt vải',drumCall:'Đang đánh trống hội',turnWheel:'Đang quay guồng',caliper:'Đang đo trục máy',
+ probe:'Đang đo độ ẩm đất',record:'Đang ghi âm chuyện làng',dockCell:'Đang lắp khay pin',orbitPlot:'Đang vẽ đường tiếp vận',
+ look:'Đang dừng chân ngắm làng',water:'Đang tưới cây',harvest:'Đang hái rau vào giỏ',fish:'Đang buông câu',pack:'Đang xếp hàng vào sọt',read:'Đang lật sách',draw:'Đang phác hình trên bảng',repair:'Đang gõ búa',arrange:'Đang bày quýt',tie:'Đang cuộn dây neo',shuttle:'Đang tâng cầu',tea:'Đang nhấp trà',sweep:'Đang quét hiên',chat:'Đang trò chuyện'};
 export function chooseActivity(job,working,id,elapsed,cycle){
  const pool=working?(workplaces[job]||['pack','tea']):home;
  const beat=5.3+id%3*.8,segment=Math.floor(elapsed/beat);
@@ -53,6 +58,78 @@ export function paintActivity(c,p,x,y,h){
  };
 
  switch(p.activity){
+ case 'berrySort':
+  basket();
+  for(let i=0;i<4;i++)dot(.22+i*.06,-.235,.033,i%2?'#b54d55':'#873f57');
+  line(.13,-.44,.25+wave*.06,-.49+wave*.18,green,.025);
+  dot(.25+wave*.06,-.49+wave*.18,.043,'#c35c57');break;
+ case 'trackSketch':
+  block(.14,-.27,.36,.15,.05,'#d9b68f','#b28d71','#96745c');
+  for(let i=0;i<3;i++)dot(.23+i*.071,-.22-(i%2)*.045,.021,wood);
+  line(.20+wave*.16,-.24,.30+wave*.16,-.44,wood,.025);break;
+ case 'seedSow':
+  basket();
+  for(let i=0;i<4;i++){const t=(p.beat+i/5)%1;dot(.26+t*.39,-.41-.17*Math.sin(t*Math.PI)+t*.34,.018,gold);}
+  break;
+ case 'potCoil':
+  for(let i=0;i<4;i++){const r=.13-.018*Math.abs(i-1);c.fillStyle=i%2?'#dc9770':'#b37755';c.beginPath();c.ellipse(.35,-.14-i*.048,r,.052,0,0,Math.PI*2);c.fill();}
+  line(.16,-.43,.28+.09*wave,-.31,wood,.03);break;
+ case 'ingotWeigh':{
+  const tilt=.035*(wave-.5);line(.34,-.52,.34,-.17,wood);
+  line(.12,-.47+tilt,.55,-.47-tilt,gold);
+  for(const [xx,offset] of [[.15,tilt],[.52,-tilt]]){
+   line(xx,-.47+offset,xx-.07,-.30+offset,wood,.016);line(xx,-.47+offset,xx+.07,-.30+offset,wood,.016);
+   block(xx-.07,-.30+offset,.14,.035,.02,'#d7aa63','#9f6839','#664532');
+  }
+  break;
+ }
+ case 'claySeal':
+  block(.13,-.30,.38,.12,.06,'#e2a778','#bd815c','#946549');
+  for(let i=0;i<3;i++)line(.21+i*.065,-.26,.23+i*.065,-.22,wood,.017);
+  block(.22+wave*.14,-.39,.09,.10,.03,'#cbab7e','#886347','#67472e');break;
+ case 'olivePress':
+  block(.18,-.23,.36,.14,.06,'#e4bd86','#ae8059','#815c45');
+  line(.44,-.45,.44,-.20,wood,.054);
+  line(.14,-.49+wave*.13,.51,-.42,wood,.049);dot(.44,-.41,.032,gold);break;
+ case 'scrollRead':{
+  const width=.20+wave*.12;
+  rect(.12,-.53,width,.20,paper);
+  for(const xx of [.11,.12+width])block(xx,-.55,.04,.24,.02,'#f9e5ae','#d6b47c',wood);
+  for(let i=0;i<3;i++)rect(.18,-.50+i*.047,width-.09,.013,'#aa885d');break;
+ }
+ case 'weave':
+  block(.15,-.47,.04,.34,.025,'#d4ae7a',wood,'#694930');block(.48,-.47,.04,.34,.025,'#d4ae7a',wood,'#694930');
+  for(let i=0;i<5;i++)line(.18+i*.062,-.44,.18+i*.062,-.18,paper,.014);
+  rect(.18,-.25,.30,.08,'#557794');line(.17+wave*.23,-.31,.28+wave*.23,-.32,'#d78d53',.035);break;
+ case 'drumCall':
+  block(.22,-.35,.27,.21,.06,'#f1cc83','#b54e3b','#803e32');rect(.22,-.19,.27,.024,gold);
+  line(.17,-.51,.30,-.52+wave*.18,wood,.027);dot(.30,-.52+wave*.18,.032,gold);break;
+ case 'turnWheel':{
+  c.save();c.translate(.37,-.28);c.rotate(p.beat*Math.PI*2);
+  c.strokeStyle=wood;c.lineWidth=.046;c.beginPath();c.arc(0,0,.17,0,Math.PI*2);c.stroke();
+  for(let i=0;i<6;i++){c.rotate(Math.PI/3);line(0,0,.18,0,'#b88a55',.032);rect(.12,-.028,.075,.056,'#cfaa73');}
+  c.restore();break;
+ }
+ case 'caliper':
+  block(.23,-.29,.18,.10,.05,'#b2c3bc','#75888a','#52656c');
+  line(.15,-.38,.53,-.38,'#b4cdcd',.038);
+  line(.20,-.40,.20,-.28,'#597783',.035);line(.47-wave*.06,-.40,.47-wave*.06,-.28,'#597783',.035);break;
+ case 'probe':
+  block(.18,-.53,.17,.14,.024,'#b2ddd3','#386978','#294b58');rect(.20,-.51,.108,.069,'#86dfbb');
+  line(.32,-.41,.47,-.26+wave*.10,'#617c81',.021);
+  line(.47,-.26+wave*.10,.49,-.13+wave*.10,'#b2bfb9',.025);break;
+ case 'record':
+  block(.16,-.55,.30,.18,.035,'#a7dcd4','#426d81','#304d68');
+  for(let i=0;i<6;i++){const amp=.015+.044*Math.abs(Math.sin(i+wave*3));rect(.19+i*.039,-.46-amp,.014,2*amp,'#7ee3cb');}
+  dot(.44,-.51,.017,'#f69676');break;
+ case 'dockCell':
+  block(.30,-.25,.27,.15,.05,'#a8d9db','#537486','#374d70');
+  block(.15+wave*.15,-.33,.15,.095,.04,'#d1ebe8','#85abbd','#58749a');
+  rect(.33,-.21,.14,.023,wave>.7?'#94ffe3':'#e8ac67');break;
+ case 'orbitPlot':
+  block(.15,-.52,.34,.19,.04,'#84cbd4','#344567','#383758');
+  c.strokeStyle='#76d9df';c.lineWidth=.015;c.beginPath();c.ellipse(.33,-.43,.12,.052,-.35,0,Math.PI*2);c.stroke();
+  dot(.33,-.43,.032,gold);dot(.33+.105*Math.cos(p.beat*Math.PI*2),-.43+.046*Math.sin(p.beat*Math.PI*2),.023,'#c1fff0');break;
  case 'chat':
   if(p.speaker){c.fillStyle=paper;c.beginPath();c.roundRect(.11,-1.08,.42,.20,.08);c.fill();
    for(let i=0;i<3;i++)dot(.20+i*.105,-.98-.025*Math.sin(p.time*4-i),.023,wood);}

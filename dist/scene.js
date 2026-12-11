@@ -1,3 +1,4 @@
+import {localWork} from './period-life.js';
 import {cartLabel,cartResident,paintCartLandmarks} from './cart-map.js';
 import {tradeFor} from './villagers.js';
 import {paintTool} from './trade-art.js';
@@ -16,7 +17,7 @@ import {bridgeEnds,paintBridge,walkingHeight} from './bridge.js';
 import {paintVillageEffects,paintPlazaLights,paintFloatingLights} from './village-effects.js';
 import {BUILDINGS, RACES, noise, terrainAt, inVillage, key} from './world.js';
 import {findWalk,makeResidents,connectResidents,poseAt} from './residents.js';
-import {paintResident,residentSheet,residentHeight,characterSheet} from './art.js';
+import {paintResident,residentSheet,residentHeight,periodSheet} from './art.js';
 import {drawScenery,sceneryRevision} from './block-scenery.js';
 import {paintGround,streetMap} from './landscape.js';
 
@@ -137,7 +138,7 @@ export class Scene {
   this.period=period;
   this.era=era;
   if(!this.v)this.zoom=window.innerWidth<=360?1.18:window.innerWidth<580?1.35:1.65;
-  this.v=v;this.race=race;this.residentArt=residentSheet(race,era);this.strides=characterSheet('stride-'+race,era);
+  this.v=v;this.race=race;this.residentArt=residentSheet(race,era);this.strides=periodSheet(race);
   if(reset){this.visit=null;this.event=null;this.nextEvent=null;this.eventChanged?.(null);this.residentId=null;this.recenter();this.selected=null;this.hover=null;}
   const sig=[v.seed,v.planet,v.terrain,v.radius,race,era,period].join(':')+'|'+Object.values(v.buildings).map(b=>[b.type,b.x,b.y,b.level].join(':')).join('|');
   if(this.routeSig!==sig){this.routeSig=sig;
@@ -385,7 +386,7 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
    if(v.atWork&&v.arrival==null)v.arrival=elapsed;
    const workElapsed=v.atWork?elapsed-v.arrival:elapsed-w.travel;
    const t=workElapsed>=0?w.travel+.05+workElapsed%(w.workTime-.1):elapsed;
-   visitor={...poseAt(w,t),id:120};
+   visitor={...localWork(poseAt(w,t),this.period),id:120};
    this.cx=visitor.x;this.cy=visitor.y;
    if(visitor.working&&!v.announced){
     const note=document.querySelector('#work-caption');
@@ -426,7 +427,7 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
   }
   const label=document.getElementById(this.guestView?'neighbour-weather':'village-weather');
   if(label&&label.textContent!==this.weather.label)label.textContent=this.weather.label;
-  const actors=this.walkers.map(w=>poseAt(w,time/1000));
+  const actors=this.walkers.map(w=>localWork(poseAt(w,time/1000),this.period));
   if(visitor){if(this.visit.walker.id!==120){const i=actors.findIndex(a=>a.id===this.visit.walker.id);if(i>=0)actors.splice(i,1);}actors.push(visitor);}
   for(const job of this.jobs||[]){
    const progress=buildProgress(job.b);
@@ -480,11 +481,11 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
      c.fillStyle='#74503b';c.fillRect(-.066+stride,-.09,.026,.08);c.fillRect(.035-stride,-.09,.026,.08);
      c.fillStyle='#302a28';c.fillRect(.092,-.198,.012,.012);c.restore();continue;
     }
-    paintResident(c,p,x-shiftX,y-shiftY,u,this.residentArt,this.strides);
+    paintResident(c,{...p,period:this.period},x-shiftX,y-shiftY,u,this.residentArt,this.strides);
     if(p.cartIcon){cartLabel(c,x-shiftX+16,y-shiftY-16,p.cartIcon);continue;}
     if(p.crew||p.shipment){c.fillStyle=p.shipment?'#83aa51':'#bb803f';c.fillRect(x-shiftX-u*.07,y-shiftY-u*.21,u*.14,u*.09);continue;}
     const trade=tradeFor(p.job);
-    if(trade&&p.working&&p.activity!=='chat'&&Math.floor((p.time+p.id)/6)%2===0){
+    if(!p.historical&&trade&&p.working&&p.activity!=='chat'&&Math.floor((p.time+p.id)/6)%2===0){
      const h=residentHeight(p.role,u);
      paintTool(c,trade.prop,x-shiftX+(p.dx-p.dy<0?-1:1)*h*.27,y-shiftY-h*.40,h*.8,p.beat||0);
     }else paintActivity(c,p,x-shiftX,y-shiftY,residentHeight(p.role,u));
