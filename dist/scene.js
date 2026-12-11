@@ -1,4 +1,4 @@
-import {paintCartLandmarks} from './cart-map.js';
+import {cartLabel,cartResident,paintCartLandmarks} from './cart-map.js';
 import {tradeFor} from './villagers.js';
 import {paintTool} from './trade-art.js';
 import {buildProgress,carrier,cropStage,workLabels} from './village-work.js';
@@ -146,6 +146,9 @@ export class Scene {
   const sig=[v.seed,v.planet,v.terrain,v.radius,race,era].join(':')+'|'+Object.values(v.buildings).map(b=>[b.type,b.x,b.y,b.level].join(':')).join('|');
   if(this.routeSig!==sig){this.routeSig=sig;
    const depot=v.buildings['-1,0'];
+   const garden=v.buildings['-1,-2'];
+   this.cartWalk=depot&&garden?findWalk(v,depot,garden):[];
+   if(depot&&!this.cartWalk.length)this.cartWalk=[[depot.x,depot.y]];
    this.woodTrail=[];
    if(depot&&v.planet==='earth'){
     for(const [x,y] of [[-5,-2],[4,-3],[-3,5],[5,2]]){
@@ -428,6 +431,7 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
    meter.value=Math.round(p*100);const msg=p>=1?'Đã hoàn thiện':workLabels[p<.1?0:p<.48?1:p<.75?2:3];
    if(meter.nextElementSibling.textContent!==msg)meter.nextElementSibling.textContent=msg;}
   meetNeighbours(actors);actors.push(...this.guides);
+  const cart=cartResident(this,time);if(cart)actors.push(cart);
   if(!this.guestView&&!this.walkers.length)actors.push({id:mayorId,x:-1,y:0,dx:1,dy:0,walking:false,phase:0});
   const people=actors.sort((a,b)=>a.x+a.y-b.x-b.y);
   for(const p of people){
@@ -451,6 +455,7 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
      c.fillStyle='#302a28';c.fillRect(.092,-.198,.012,.012);c.restore();continue;
     }
     paintResident(c,p,x-shiftX,y-shiftY,u,this.residentArt,this.strides);
+    if(p.cartIcon){cartLabel(c,x-shiftX+16,y-shiftY-16,p.cartIcon);continue;}
     if(p.crew||p.shipment){c.fillStyle=p.shipment?'#83aa51':'#bb803f';c.fillRect(x-shiftX-u*.07,y-shiftY-u*.21,u*.14,u*.09);continue;}
     const trade=tradeFor(p.job);
     if(trade&&p.working&&p.activity!=='chat'&&Math.floor((p.time+p.id)/6)%2===0){
@@ -479,7 +484,7 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
   this.atmosphere(c,time,shiftX,shiftY);
   paintSky(this,c,time/1000,this.weather);
   overhead(this,c,time);
-  paintCartLandmarks(this,c,time);
+  paintCartLandmarks(this,c);
   stepEvent(this,this.eventTime||0);paintEvent(this,c,this.eventTime||0);
   this.mayorBadge=null;
   if(this.focusMayorUntil>performance.now()){
@@ -533,7 +538,6 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
  }
  pick(x,y){
   if(!this.v)return;
-  if(!this.placement&&this.cartHit&&Math.hypot(x-this.cartHit[0],y-this.cartHit[1]+12)<27){this.openCart?.();return;}
   if(!this.placement&&this.mayorBadge&&Math.abs(x-this.mayorBadge[0])<42&&Math.abs(y-this.mayorBadge[1])<12){this.openMayor?.();return;}
   if(!this.placement&&this.letterAnchor&&Math.hypot(x-this.letterAnchor[0],y-this.letterAnchor[1])<20){
    this.openLetter?.();return;
@@ -541,7 +545,14 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
   const o=this.placement?null:this.objectAt(x,y);
   if(!this.placement){
    const u=this.unit();
-   const actor=(this.peopleOnScreen||[]).slice().reverse().find(a=>Math.abs(a.x-x)<u*(a.p.id===mayorId?.22:a.p.guide!==undefined?.19:.12)&&y<a.y+2&&y>a.y-(a.p.id===mayorId?u*.62:a.p.guide!==undefined?u*.52:residentHeight(a.p.role,u))&&(!o||o.depth<=a.p.x+a.p.y));
+   const actor=(this.peopleOnScreen||[]).slice().reverse().find(a=>{
+    if(o&&o.depth>a.depth)return false;
+    if(a.p.cartIcon&&Math.abs(x-a.x-16)<=14&&Math.abs(y-a.y+16)<=14)return true;
+    const width=u*(a.p.id===mayorId?.22:a.p.guide!==undefined?.19:.12);
+    const height=a.p.id===mayorId?u*.62:a.p.guide!==undefined?u*.52:residentHeight(a.p.role,u);
+    return Math.abs(a.x-x)<width&&y<a.y+2&&y>a.y-height;
+   });
+   if(actor?.p.cartIcon){this.openCart?.();return;}
    if(actor?.p.id===mayorId){this.openMayor?.();return;}
    if(actor?.p.guide!==undefined){this.visitGuide?.(actor.p.guide);return;}
    if(actor?.p.animal||actor?.p.scout){this.onWildlife?.();return;}
