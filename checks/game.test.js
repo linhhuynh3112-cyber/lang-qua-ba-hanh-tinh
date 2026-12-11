@@ -1032,3 +1032,22 @@ test('town activities provide retries, keep signs, shelf and menu, and send one 
  assert.ok(cartMove(s,s.active,trip(s).rev,'dispatch','food'));assert.equal(s.supplies.food,1);
  assert.ok(usable(s));
 });
+
+test('cart resident turns on the garden approach and waits on a walkable tile',async()=>{
+ const {cartResident}=await import('../dist/cart-map.js');
+ const {findWalk}=await import('../dist/residents.js');
+ const v=activeVillage(initial()),plaza=v.buildings['-1,0'],garden=v.buildings['-1,-2'];
+ const route=findWalk(v,plaza,garden),scene={v,cartWalk:route};
+ assert.ok(route.length>=2);
+ for(let ms=0;ms<8000;ms+=100){
+  const a=cartResident(scene,ms),b=cartResident(scene,ms+1);
+  assert.ok((b.x-a.x)*a.dx+(b.y-a.y)*a.dy>0);
+  const building=v.buildings[[Math.round(a.x),Math.round(a.y)]];
+  assert.ok(!building||['plaza','bridge','path'].includes(building.type));
+ }
+ scene.reduce=true;
+ assert.deepEqual(cartResident(scene,0),cartResident(scene,6000));
+ scene.reduce=false;scene.cartWalk=[route[0]];
+ assert.equal(cartResident(scene,2000).walking,false);
+ v.cartTrip={stage:'load'};assert.equal(cartResident(scene,0),null);
+});
