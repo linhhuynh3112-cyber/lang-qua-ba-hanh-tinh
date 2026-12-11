@@ -6,8 +6,13 @@ export const buildingBonus={
 };
 export function bonusRates(s){
  const rates={math:0,vi:0,en:0};
- for(const b of Object.values(s.worlds[s.active].buildings)){
-  const [k,n]=buildingBonus[b.type];rates[k]+=n*b.level;
+ const levels={};
+ for(const b of Object.values(s.worlds[s.active].buildings))(levels[b.type]??=[]).push(b.level);
+ for(const [type,group] of Object.entries(levels)){
+  const [k,n]=buildingBonus[type];
+  group.sort((a,b)=>b-a);
+  // Best building is fully effective, then half, then one quarter. Production stays intact.
+  rates[k]+=Math.round(group.reduce((sum,level,i)=>sum+n*level/(2**i),0));
  }
  return rates;
 }

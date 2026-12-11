@@ -7,11 +7,14 @@ export function cropStage(v,now=Date.now()){
  if(!v.crop)return -1;
  return Math.min(3,Math.floor(Math.max(0,now-v.crop.at)/20000));
 }
+export function harvestSize(v){
+ return 1+Math.max(1,...Object.values(v.buildings||{}).filter(b=>b.type==='garden').map(b=>b.level));
+}
 export function tend(s,v,request,now=Date.now()){
  const stage=cropStage(v,now);
  if(request==='sow'&&stage===-1){v.crop={at:now};return;}
  if(request==='harvest'&&stage===3){
-  s.supplies??={food:0,books:0,craft:0};s.supplies.food+=2;delete v.crop;return;
+  s.supplies??={food:0,books:0,craft:0};s.supplies.food+=harvestSize(v);delete v.crop;return;
  }
  return 'Luống đã thay đổi. Hãy xem lại mùa vụ.';
 }

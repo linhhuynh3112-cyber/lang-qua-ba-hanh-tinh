@@ -15,7 +15,7 @@ const roles={
 };
 export function contribution(b,race,next=false){
  const [k,n]=buildingBonus[b.type],pct=n*b.level;
- return serviceDescription(b,race,next)+' · +'+pct+(next?' → '+(pct+n):'')+'% '+({math:'Vàng',vi:'Năng lượng',en:'Điểm ngoại giao'})[k]+' khi học hoặc làm nhiệm vụ';
+ return serviceDescription(b,race,next)+' · +'+pct+(next?' → '+(pct+n):'')+'% tối đa '+({math:'Vàng',vi:'Năng lượng',en:'Điểm ngoại giao'})[k]+' khi học hoặc làm nhiệm vụ';
 }
 function serviceDescription(b,race,next){
  if(b.type==='bridge')return 'Nối hai bờ để người và hàng tới công trình bên kia.';
@@ -39,6 +39,10 @@ export function forecast(s){
   else if(role==='dispatch')dispatch+=n;
   else {output[role]+=n;if(role==='food')farms++;}
  }
+ for(const b of Object.values(village.buildings)){
+  if(b.type==='school'&&b.track&&open.has(key(b.x,b.y)))output[b.track]+=2;
+ }
+ for(const k of [village.specialty,village.stall])if(k&&output[k])output[k]++;
  if(people&&served.food>=8)people+=2;
  if(served.books>=8)output.food+=farms;
  if(dispatch&&served.craft>=8)dispatch+=2;
@@ -61,4 +65,19 @@ const validGoods=o=>o&&Object.keys(goods).every(k=>Number.isSafeInteger(o[k])&&o
 export function validEconomy(s){
  if(s.supplies!==undefined&&!validGoods(s.supplies))return false;
  return Object.values(s.worlds).every(v=>v.service===undefined||v.service&&Number.isSafeInteger(v.service.runs)&&v.service.runs>0&&validGoods(v.service.served)&&Object.hasOwn(goods,v.service.last))&&availableTurns(s)>=0;
+}
+
+export function schoolOrder(s,kind){
+ const v=activeVillage(s);
+ if(!['garden','workshop'].includes(kind)||!Object.values(v.buildings).some(b=>b.type==='school'&&b.level>=2))return 'Hãy mở góc đọc ở trường trước.';
+ if(v.bookOrders?.includes(kind))return 'Đơn này đã được giao.';
+ if((s.supplies?.books||0)<3)return 'Em cần 3 bộ học liệu trong kho.';
+ s.supplies.books-=3;(v.bookOrders??=[]).push(kind);return '';
+}
+
+export function practicalOrder(s,track,expected){
+ const v=activeVillage(s),count=v.practicalOrders||0;
+ if(!['food','craft'].includes(track)||count!==expected||!Object.values(v.buildings).some(b=>b.type==='school'&&b.track===track))return 'Hãy mở đúng lớp thực hành.';
+ if((s.supplies?.[track]||0)<3)return 'Cần 3 kiện sản phẩm để hoàn thành bài thực hành.';
+ s.supplies[track]-=3;s.supplies.books+=2;v.practicalOrders=count+1;return '';
 }

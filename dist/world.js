@@ -1,4 +1,5 @@
 import {payReward,previewRewards} from './reward-bonus.js';
+import {chapters,projectGoals,mastered} from './town-projects.js';
 import {hash} from './questions.js';
 
 export const PLANETS = {
@@ -22,23 +23,19 @@ export const RACES={
 };
 export const ERAS=['Làng phong kiến','Thời cơ khí','Thời hiện đại','Kỷ nguyên liên hành tinh'];
 export const CURRENCIES={math:'Vàng',vi:'Năng lượng',en:'Điểm ngoại giao'};
-export const TIERS=[
- {build:3, skills:2},
- {build:8, skills:4},
- {build:14,skills:6}
-];
+export const TIERS=chapters;
 const cost=(gold=0,energy=0,envoys=0)=>({math:gold,vi:energy,en:envoys});
 export const BUILDINGS={
  house:{name:'Nhà ở',role:'Nhà ở',description:'Cư dân chuyển đến và đi lại giữa nhà với những nơi làm việc.',era:0,icon:'home',cost:cost(18,10),cap:3},
- garden:{name:'Vườn cây',role:'Trồng trọt',description:'Cư dân tưới cây và thu hoạch trong vườn.',era:0,icon:'leaf',cost:cost(14,8),cap:2},
+ garden:{name:'Vườn cây',role:'Trồng trọt',description:'Cư dân tưới cây và thu hoạch trong vườn.',era:0,icon:'leaf',cost:cost(18,6),cap:2},
  plaza:{name:'Sân chung',role:'Gặp gỡ',description:'Cư dân gặp nhau, nghỉ ngơi và trò chuyện.',era:0,icon:'people',cost:cost(18,12,4),cap:4},
  school:{name:'Trường làng',role:'Học tập',description:'Các em nhỏ đến lớp khi có đường đi đến trường.',era:0,icon:'book',cost:cost(28,20,6),cap:5},
  path:{name:'Lối lát gạch',role:'Đi lại',description:'Cư dân ưu tiên lối lát khi chọn đường đi.',era:0,icon:'path',cost:cost(8,4),cap:0,infra:true},
  bridge:{name:'Cầu gỗ',role:'Đi lại',description:'Cầu nối hai bờ để cư dân có đường qua suối.',era:0,icon:'bridge',cost:cost(26,16),cap:0,infra:true,needs:'water'},
  library:{name:'Nhà đọc sách',role:'Học tập',description:'Cư dân có thêm nơi đọc sách và gặp các nhóm học.',era:1,icon:'book',cost:cost(32,22,8),cap:5},
- market:{name:'Chợ ven sông',role:'Giao thương',description:'Những người trồng trọt và thợ thủ công đem đồ đến chợ.',era:1,icon:'market',cost:cost(36,22,12),cap:5},
+ market:{name:'Chợ ven sông',role:'Giao thương',description:'Những người trồng trọt và thợ thủ công đem đồ đến chợ.',era:1,icon:'market',cost:cost(26,16,32),cap:5},
  workshop:{name:'Xưởng thủ công',role:'Sản xuất',description:'Cư dân tập làm đồ gỗ, đồ gốm và sửa dụng cụ.',era:1,icon:'hammer',cost:cost(30,24,8),cap:4},
- dock:{name:'Bến thuyền',role:'Vận chuyển',description:'Thuyền ghé bến và cư dân tập kết hàng bên bờ.',era:1,icon:'boat',cost:cost(36,20,12),cap:4,needs:'shore'},
+ dock:{name:'Bến thuyền',role:'Vận chuyển',description:'Thuyền ghé bến và cư dân tập kết hàng bên bờ.',era:1,icon:'boat',cost:cost(28,14,34),cap:4,needs:'shore'},
  pond:{name:'Hồ do làng đào',role:'Cảnh quan',description:'Cư dân tạo vùng nước mới và chăm cây quanh bờ.',era:1,icon:'waves',cost:cost(34,30,6),cap:2},
  hall:{name:'Nhà đón khách',role:'Giao lưu',description:'Các nhóm cư dân và khách có nơi gặp gỡ.',era:2,icon:'flag',cost:cost(50,32,20),cap:7},
  centre:{name:'Trung tâm học tập',role:'Học tập',description:'Nhiều nhóm học có thể đọc sách và thực hành cùng lúc.',era:2,icon:'book',cost:cost(50,40,18),cap:8},
@@ -87,7 +84,9 @@ export function capacity(b,race){
  return d.cap+(d.cap?(b.level-1)*2:0)+(RACES[race]?.special===b.type?RACES[race].bonus:0);
 }
 export function getCost(type,level=1){
- const base=BUILDINGS[type].cost,m=level===1?1:level===2?1.45:1.9;
+ if(type==='school'&&level===2)return cost(42,36,12);
+ if(type==='school'&&level===3)return cost(80,70,24);
+ const base=BUILDINGS[type].cost,m=level===1?1:level===2?1.75:3.5;
  return Object.fromEntries(Object.entries(base).map(([k,n])=>[k,Math.round(n*m)]));
 }
 export const canAfford=(wallet,price)=>Object.entries(price).every(([subject,n])=>wallet[subject]>=n);
@@ -109,15 +108,11 @@ export function newGame(planet,terrain,race,gender,seed){
 export const settlementCount=s=>Object.keys(s.worlds).length;
 export const activeVillage=s=>s.worlds[s.active];
 export const buildCount=v=>Object.values(v.buildings).filter(b=>!b.starter&&!BUILDINGS[b.type].infra).length;
-export const studyCount=(s,subject)=>Object.keys(s.progress[subject]).length;
+export const studyCount=mastered;
 export function checkEra(s){
- const old=s.era;
- while(s.era<TIERS.length){
-  const rule=TIERS[s.era];
-  if(buildCount(s.worlds[s.origin])<rule.build||Object.keys(CURRENCIES).some(k=>studyCount(s,k)<rule.skills))break;
-  s.era++;
- }
- return old!==s.era;
+ const goals=projectGoals(s,s.era+1);
+ if(!goals.length||!goals.every(g=>g.value>=g.target))return false;
+ s.era++;return true;
 }
 export function expansionPrice(v){
  const levels=(v.radius-bounds)/8;
@@ -170,12 +165,25 @@ export function construct(s,type,x,y){
  v.buildings[key(x,y)]={type,x,y,level:1,starter:false,startedAt:Date.now(),...(type==='bridge'?{direction:bridgeDirection(v,x,y)}:{})};
  checkEra(s);return '';
 }
-export function upgrade(s,x,y){
+export function upgradeRequirement(s,b){
+ if(b.type!=='school')return '';
+ if(b.level===1&&(s.supplies?.books||0)<1)return 'Cần 1 bộ học liệu trong kho. Mở ca giao thực phẩm để dành học liệu.';
+ if(b.level===2&&(activeVillage(s).bookOrders?.length||0)<2)return 'Hoàn thành hai đơn học liệu ở mục Sinh hoạt & kinh tế.';
+ return '';
+}
+export function upgrade(s,x,y,track){
  const b=activeVillage(s).buildings[key(x,y)];
  if(!b||!upgrades(b))return 'Công trình này đã đạt cấp cao nhất hoặc không có cấp nâng.';
  const price=getCost(b.type,b.level+1);
  if(!canAfford(s.wallet,price))return 'Em cần thêm tài nguyên trong kho chung.';
- debit(s.wallet,price);b.level++;b.startedAt=Date.now();return '';
+ const requirement=upgradeRequirement(s,b);
+ if(requirement)return requirement;
+ if(b.type==='school'&&b.level===2&&!['food','craft'].includes(track))return 'Em hãy chọn lớp trồng trọt hoặc chế tạo.';
+ if(b.type==='school'&&b.level===1)s.supplies.books--;
+ if(b.type==='school'&&b.level===2)b.track=track;
+ debit(s.wallet,price);b.level++;
+ if(activeVillage(s).promise===key(x,y))delete activeVillage(s).promise;
+ checkEra(s);b.startedAt=Date.now();return '';
 }
 const phases=[
  {id:'first-study',name:'Việc nhỏ đầu tiên',description:'Trả lời đúng một câu hỏi ở môn em chọn.',icon:'book',done:s=>Object.values(s.counts).some(x=>x>0),reward:cost(10,8,4)},
