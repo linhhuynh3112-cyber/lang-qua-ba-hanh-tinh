@@ -77,3 +77,32 @@
 .history-tour summary::after{content:'⌄';margin-left:auto}
 .history-tour summary img{width:3.6rem;height:3rem;object-fit:contain}
 .history-tour summary small{display:block}
+
+.inside-room{height:220px;position:relative;overflow:hidden;background:linear-gradient(#0000 62%,#855337 62% 66%,#cea470 66%),repeating-linear-gradient(90deg,#e9c795 0 36px,#cc996e 36px 39px);border-radius:12px}
+.room-window{position:absolute;left:15%;top:12%;width:32%;height:41%;border:6px solid #864e36;background:linear-gradient(90deg,transparent 46%,#864e36 46% 52%,transparent 52%),linear-gradient(#83c7d8 47%,#864e36 47% 53%,#99c780 53%)}
+.room-table{position:absolute;bottom:18%;left:20%;width:63%;height:14%;background:#c1814e;border-bottom:10px solid #784332;box-shadow:0 26px 0 -8px #72432d}
+.room-table img{position:absolute;bottom:18%;right:10%;height:100px;max-width:85%;object-fit:contain}
+
+.village-book .panel-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:12px;background:#faf3df;align-content:start}
+.village-book .dev-hero{grid-column:1/-1}
+.village-book section{padding:14px;border-radius:14px;background:#fffdf6;border:1px solid #decfab;color:#253d39}
+.village-book h3{margin:0 0 .4rem;font:700 1.2rem Georgia,serif}
+.village-book p{font-size:.94rem;line-height:1.5;margin:.5rem 0}
+.village-book .button{min-height:44px;margin:4px 3px 0 0}
+.village-book .dev-hero img{height:92px}
+@media(max-width:600px){.map-info{overflow-x:auto;flex-wrap:nowrap}.map-info>*{flex-shrink:0}.map-info>span{display:none}}
+
+@media print{
+ body:has(dialog[open]) #app>*:not(dialog){display:none!important}
+ dialog[open],dialog[open] .panel-inner,dialog[open] .panel-body{position:static!important;display:block!important;max-height:none!important;height:auto!important;overflow:visible!important;width:100%!important}
+ dialog button{display:none!important}
+}
+
+.town-model{display:block;width:100%;max-height:55vh;object-fit:contain;background:radial-gradient(ellipse,#fff8df,#c4e2d9);border-radius:16px}
+.model-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.model-actions button{min-height:44px}
+
+.room-school .room-window,.room-library .room-window{background:repeating-linear-gradient(0deg,#305845 0 12px,#8da98c 12px 13px)}
+.room-garden .room-window,.room-greenhouse .room-window{background:radial-gradient(circle at 75% 22%,#ffe293 9%,transparent 10%),linear-gradient(#8ed4e8 58%,#79ab51 58%)}
+.room-market .room-window,.room-plaza .room-window{background:repeating-linear-gradient(90deg,#ce6443 0 15px,#fff5cf 15px 30px)}
+.room-house .room-table:before{content:'';position:absolute;bottom:100%;left:15%;background:#e4ae50;width:15%;height:50%;border-radius:0 0 50% 50%}

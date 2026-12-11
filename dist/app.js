@@ -38,7 +38,11 @@ import {
  settlementCount,planetAvailability,foundingPrice,found,expand,expansionPrice,newGame,claim
 } from './world.js';
 import {guidedStep} from './guided-step.js';
-import {lessonHelp,usable,readSave,save,STORAGE_KEY,nextQuestion,questionFrom,answerReward,grade} from './store.js';
+import {epoch,community} from './inventions.js';
+import {model} from './model.js';
+let turn=0;
+import {survey,routine,household,changeVillage,villageBook} from './commons.js';
+import {previousSave,lessonHelp,usable,readSave,save,STORAGE_KEY,nextQuestion,questionFrom,answerReward,grade} from './store.js';
 import {storyAt,villageStory,workshopPrompt} from './stories.js';
 import {mathModel} from './models.js';
 import {attachPad} from './scratchpad.js';
@@ -180,16 +184,17 @@ async function transact(change,onDone=()=>{}){
     checkEra(draft);
     recordDay(current,draft);
     draft.rev=current.rev+1;
+    if(!usable(draft))throw new Error('Dữ liệu chưa hợp lệ. Làng vẫn giữ lượt trước.');
     save(draft);
    }
-   const newEra=periodIndex(draft)>periodIndex(state);
+   const newEra=epoch(draft)!==epoch(state);
    state=draft;syncGame(false);
    return {result,newEra};
   };
   try{
    const {result,newEra}=await (navigator.locks?navigator.locks.request(STORAGE_KEY,perform):perform());
    onDone(result);
-   if(newEra)toast(`Làng đã bước vào thời kỳ ${periods[periodIndex(state)].name}!`,'success');
+   if(newEra)toast(`Làng đã bước vào thời kỳ ${epoch(state)}!`,'success');
   }catch(e){showError(e.message||'Trò chơi chưa lưu được thay đổi. Em hãy thử lại.');}
   finally{busy=false;}
 }
@@ -214,7 +219,7 @@ function startScreen(action,value){
  const steps=p? `<ol class="steps"><li class="${p===1?'current':'done'}">Thế giới</li><li class="${p===2?'current':''}">Thị trưởng</li></ol>`:'';
  const content=p===0?
   `<div class="welcome-content"><span class="crest"><img src="./assets/blocks/hall.webp" alt=""></span><h1>Làng Qua<br><span>Ba Hành Tinh</span></h1><p>Em làm bài, xây làng và cùng cư dân khám phá ba hành tinh.</p>
-   ${button('step','Bắt đầu xây làng','button primary large','1')}
+   ${button('step','Bắt đầu xây làng','button primary large','1')}${previousSave()?button('restorePrevious','Khôi phục lượt trước','button secondary'):''}
    <div class="preview-subjects"><span>${icon('coin')} Toán lớp 4</span><span>${icon('energy')} Tiếng Việt lớp 4</span><span>${icon('flag')} A1 Movers</span></div></div>`:
   p===1?
    `${steps}<h2>Tạo thế giới</h2><p>Em muốn đặt ngôi làng đầu tiên ở đâu?</p><div class="planet-choices">${Object.entries(PLANETS).map(([k,x])=>`<button type="button" class="choice planet-choice${setup.planet===k?' active':''}" data-act="planet" data-value="${k}"${selected(setup.planet===k)}>${sphere(k)}<span>${x.name}</span></button>`).join('')}</div>
@@ -281,7 +286,7 @@ function syncGame(reset){
  scene.projectEra=state.active===state.origin?state.era:0;
  scene.mayorLook={gender:state.gender,items:closet(state).worn.filter(id=>id!==null).map(id=>itemAt(state.seed,id))};
  syncFullscreen();
- document.querySelector('.village-head').innerHTML=`<div class="title-tile"><button data-act="journal" class="mayor-open" aria-label="Nhật ký phiêu lưu" title="Nhật ký phiêu lưu">${mayorPortrait()}</button><div><h1>${villageName(v)}</h1><p>${PLANETS[v.planet].name} <span>·</span> ${periods[periodIndex(state)].name}</p><small id="village-weather"></small></div></div>`;
+ document.querySelector('.village-head').innerHTML=`<div class="title-tile"><button data-act="journal" class="mayor-open" aria-label="Nhật ký phiêu lưu" title="Nhật ký phiêu lưu">${mayorPortrait()}</button><div><h1>${villageName(v)}</h1><p>${PLANETS[v.planet].name} <span>·</span> ${epoch(state)}</p><small id="village-weather"></small></div></div>`;
  document.querySelector('#wallet').innerHTML=balance(state.wallet);
  const story=villageStory(state);
  scene.storyIndex=story.index;scene.storyProgress=story.task.progress;scene.storyReady=story.task.done;
@@ -302,7 +307,7 @@ function syncGame(reset){
  scene.duoLights=state.active===state.origin&&state.duoWins?duoRound(state.seed,state.duoWins-1).order:null;
  scene.fairColour=state.active===state.origin&&state.flowerFair?.step===3?flowers[field(state).beds[state.flowerFair.bed]][2]:null;scene.festivalSeed=state.seed;scene.festivalLights=state.active===state.origin?(state.puzzleStage||0):0;
  const residents=Object.values(v.buildings).filter(b=>b.type==='house').reduce((n,b)=>n+capacity(b,state.race),0);
- document.querySelector('#scene-footer').innerHTML=`<div class="map-info">${button('villagers',icon('people')+' Cư dân','text-button')}<span>${residents} chỗ ở</span><span>${icon('home')} ${Object.keys(v.buildings).length} công trình</span>${button('development',icon('flag')+' Phát triển làng','dev-open')}${button('coordinates','Chọn tọa độ','text-button')}</div>`;
+ document.querySelector('#scene-footer').innerHTML=`<div class="map-info">${button('commons','Sổ làng','dev-open')}${button('villagers',icon('people')+' Cư dân','text-button')}<span>${residents} chỗ ở</span><span>${icon('home')} ${Object.keys(v.buildings).length} công trình</span>${button('development',icon('flag')+' Phát triển làng','dev-open')}${button('coordinates','Chọn tọa độ','text-button')}</div>`;
  if(reset){
   buildType='';picked=null;
   const promised=v.buildings[v.promise];
@@ -315,6 +320,7 @@ function highlightDock(){
  document.querySelectorAll('.dock-button').forEach(el=>el.classList.toggle('current',el.dataset.act===layer||(el.dataset.act==='build'&&!!buildType)));
 }
 function show(name){
+ relocating=null;
  if(scene?.visit){stopWorkVisit();renderCallout();}
  guestVoice?.pause();
  document.querySelector('#reveal')?.replaceChildren();
@@ -335,6 +341,18 @@ function renderDialog(){
  const former=dialog.querySelector('.panel-body')?.scrollTop??0;
  const returnKey=focused?.dataset.act?{act:focused.dataset.act,value:focused.dataset.value}:null;
  const views={
+  room:()=>{
+   const b=activeVillage(state).buildings[key(picked.x,picked.y)];
+   if(!b)return villageBook(state,button);
+   const title=getBuildName(b.type,state.race);
+   const [action,label]=({school:['learn','Ngồi vào bàn học'],library:['archive','Mở truyện làng'],house:['villagers','Thăm cư dân'],garden:['field-go','Ghé luống hoa'],plaza:['commons','Mở bếp bánh'],market:['commons','Xem đơn hàng']})[b.type]||['economy','Xem ca sản xuất'];
+   return {title,glyph:BUILDINGS[b.type].icon,body:`<div class="inside-room room-${b.type}"><div class="room-window"></div><div class="room-table"><img src="${buildingSrc(b.type,state.era,periodIndex(state))}" alt=""></div></div>
+    <p>${contribution(b,state.race)}</p>${button(action,label,'button primary',b.type==='garden'?'garden':'')}`};
+  },
+  model:()=>({title:'Sa bàn 3D',glyph:'home',style:'wide',body:`
+   <canvas class="town-model" width="1000" height="680" aria-label="Mô hình địa hình và nhà quanh ô đã chọn"></canvas>
+   <div class="model-actions">${button('turn-model','Xoay trái','button secondary','3')}${button('commons','Sổ làng','button secondary')}${button('turn-model','Xoay phải','button secondary','1')}</div>`}),
+  commons:()=>villageBook(state,button),
   cart:()=>cartPanel(state,cartSelected),
   villagers:residentList,resident:residentPanel,
   development:()=>developmentPanel(state,villageName(activeVillage(state)),inspectedEra),flowerFair:()=>fairPanel(state,button),parent:parentPanel,duo:duoPanel,adviser:adviserPanel,trail:trailPanel,economy:economyPanel,cake:()=>kitchen(state),garden:()=>garden(state,valveDraft()),archive:archivePanel,neighbours:scorePanel,neighbour:neighbourPanel,journal:journalPanel,visit:visitPanel,tailor:tailorPanel,build:buildPanel,learn:learningPanel,quest:questPanel,world:worldPanel,settle:settlementPanel,
@@ -342,7 +360,7 @@ function renderDialog(){
  };
  const {title,caption='',glyph='spark',body,style=''}=views[layer]();
  dialog.className=`panel ${style}`;
- dialog.innerHTML=`<div class="panel-inner"><div class="panel-heading"><span class="panel-icon">${icon(glyph)}</span><div><h2 id="panel-title" tabindex="-1">${title}</h2>${caption?`<p>${caption}</p>`:''}</div>${round('close','close','Đóng')}</div><p class="panel-toast" role="status"></p><div class="panel-body">${body}</div></div>`;
+ dialog.innerHTML=`<div class="panel-inner"><div class="panel-heading"><span class="panel-icon">${icon(glyph)}</span><div><h2 id="panel-title" tabindex="-1">${title}</h2>${caption?`<p>${caption}</p>`:''}</div>${round('close','close','Đóng')}</div><p class="panel-toast" role="status"></p><div class="panel-body">${layer==='learn'&&!learn.subject?reviewList():''}${body}</div></div>`;
  scene.paused=true;scene.eventsPaused=true;
  if(layer==='neighbour'){
   const canvas=dialog.querySelector('.visiting-map');
@@ -355,6 +373,7 @@ function renderDialog(){
   });
  }else neighbourScene=null;
  dialog.querySelector('.panel-body').scrollTop=former;
+ if(layer==='model')model(dialog.querySelector('.town-model'),activeVillage(state),turn,picked||{x:0,y:0});
  if(layer==='resident')drawPortrait();
  if(dialog.open)attachPad(dialog,learn);
  if(returnKey&&dialog.open){
@@ -379,18 +398,19 @@ function openResident(id){
 function residentList(){
  const people=localPeople();
  return {title:'Cư dân trong làng',glyph:'people',body:`<div class="folk-list">${people.map(w=>{
-  const t=identity(w);return `<button class="folk-person" data-act="talk-resident" data-value="${w.id}" style="--trade:${t.colour}"><strong>${t.name}</strong><span>${t.title}</span><small>${getBuildName(w.job.type,state.race)} · (${w.job.x}, ${w.job.y})</small></button>`;
+  const t=identity(w);return `<button class="folk-person" data-act="talk-resident" data-value="${w.id}" style="--trade:${t.colour}"><strong>${t.name}</strong><span>${t.title}</span><small>${getBuildName(w.job.type,state.race)} · ${routine(w,activeVillage(state),scene.weather?.hour)} · (${w.job.x}, ${w.job.y})</small></button>`;
  }).join('')||'<p>Hãy nối nhà ở với một công trình để cư dân có thể đến làm việc.</p>'}</div>`};
 }
 function residentPanel(){
  const w=currentSpeaker();if(!w)return residentList();
  const t=identity(w),task=encounter(state,w),story=conversation.topic==='story';
  const route=conversation.topic==='route',history=conversation.topic==='history';
- const line=conversation.reply||(history?periods[periodIndex(state)].voice:route?neighbourStory(state,w):story?t.story:task.line);
+ const thanks=activeVillage(state).friends?.[w.id]?'Mình vẫn nhớ giỏ rau bạn đem sang! ':'';
+ const line=conversation.reply||thanks+(history?community(state).voice:route?neighbourStory(state,w):story?t.story:task.line);
  const memory=cartMemory(trip(state),t.prop);
  return {title:t.name+' · '+t.title,glyph:'people',body:`<article class="folk-talk" style="--trade:${t.colour}">
   <div class="folk-intro"><canvas width="144" height="144" aria-hidden="true"></canvas><div><strong>${getBuildName(w.job.type,state.race)} · cấp ${w.job.level}</strong><p>${eraGreeting(periodIndex(state),w.role)}${memory?' '+escape(memory):''}</p></div></div>
-  <blockquote role="status">${escape(line)}</blockquote>
+  ${household(state,w,localPeople(),button)}<blockquote role="status">${escape(line)}</blockquote>
   <div class="actions">${!history&&!story&&!route&&!conversation.reply&&task.action?button('help-resident',task.action.label,'button primary',actionKey(task.action)):''}
   ${button('resident-topic',story||route||conversation.reply?'Hôm nay cần gì?':'Kể mình nghe một chuyện','button secondary',story||route||conversation.reply?'work':'story')}
   ${!history?button('resident-topic','Đời sống thời này ra sao?','text-button','history'):''}
@@ -454,11 +474,11 @@ function economyPanel(){
  const f=forecast(state),v=activeVillage(state),r=v.service,turns=availableTurns(state);
  const period=periodIndex(state),guide=periods[period];
  return {title:'Sinh hoạt & kinh tế',glyph:'market',style:'wide town-economy',body:`
- <header class="era-banner"><img src="${buildingSrc('school',state.era,period)}" alt=""><div><small>${periods[periodIndex(state)].name}</small><h3>${guide.activity}</h3><p>${guide.economy}</p></div></header>
+ <header class="era-banner"><img src="${buildingSrc('school',state.era,period)}" alt=""><div><small>${epoch(state)}</small><h3>${guide.activity}</h3><p>${guide.economy}</p></div></header>
  ${projectBoard(state,button)}<section class="shift-status"><h3>Luống rau của làng</h3><p>${['Đất đã xới. Gieo một luống rau để bổ sung thực phẩm cho phiên chợ.','Hạt đang nảy mầm.','Rau non đã lên lá.','Rau đang lớn.','Rau đã đủ lớn. Thu hoạch được '+harvestSize(v)+' giỏ thực phẩm.'][cropStage(v)+1]}</p>${cropStage(v)<0?button('crop','Gieo rau','button primary','sow'):cropStage(v)===3?button('crop','Thu '+harvestSize(v)+' giỏ rau','button primary','harvest'):button('economy','Xem lại luống rau','button secondary')}<small>Một vụ kéo dài một phút. Rau chín chờ em thu hoạch.</small></section>
  <section class="shift-status"><strong>Quầy đổi hàng của cư dân</strong><p>Người làm vườn mang 3 giỏ thực phẩm đến chợ. Người thợ nhận rau và gửi lại 1 kiện dụng cụ.</p>${Object.values(v.buildings).some(b=>b.type==='market')?button('barter','Đổi 3 giỏ lấy 1 kiện','button secondary'):button('build-pick','Xem vị trí xây chợ','button secondary','market')}</section>
  ${v.planet==='earth'&&scene.woodTrail?.length?button('wild-view','Theo dấu hoẵng ở bìa rừng','button secondary'):''}
- <details class="town-record"><summary>Hành trình qua tám thời kỳ</summary><p>${guide.society} ${guide.culture}</p>${button('development','Xem dòng thời gian và hoạt động','button secondary')}${milestone()}</details>
+ <details class="town-record"><summary>Hành trình qua 12 thời kỳ</summary><p>${guide.society} ${guide.culture}</p>${button('development','Xem dòng thời gian và hoạt động','button secondary')}${milestone()}</details>
  <section class="shift-status"><strong>Thưởng học tập của làng</strong><p>${Object.entries(bonusRates(state)).map(([k,n])=>'+'+n+'% '+CURRENCIES[k]).join(' · ')}</p><small>Phần thưởng lẻ được cộng dồn cho lần nhận tiếp theo.</small></section>
  <p>Một ngày trong làng kéo dài 20 phút, mỗi mùa gồm 4 ngày. Ánh sáng và thời tiết tự chuyển dần trong một phút.</p><h3>Ca làm việc của làng</h3><p>Chọn việc cho sân chung. Trong một ca, các nơi có lối đi từ nhà dân đều đưa sản phẩm vào kho chung. Làng giao mặt hàng em chọn và để dành hàng còn lại.</p>
  <p class="shift-status"><strong>${turns} lượt mở ca</strong> · Làng có một lượt đầu tiên. Mỗi câu đúng thêm một lượt.</p>
@@ -531,6 +551,9 @@ function renderCallout(){
   const b=BUILDINGS[existing.type],cap=capacity(existing,state.race),available=upgrades(existing);
   el.innerHTML=`<section class="build-inspector"><header><span class="tile-icon ${existing.type}">${icon(b.icon)}</span><div><h2>${getBuildName(existing.type,state.race)}</h2><p>Cấp ${existing.level}</p></div>${round('cancel-build','close','Đóng chi tiết')}</header>
    ${buildProgress(existing)<1?`<section class="site-clock"><strong>Nhật trình thi công</strong><progress max="100" value="${Math.round(buildProgress(existing)*100)}" data-build-clock="${key(existing.x,existing.y)}"></progress><small>Đang chuẩn bị</small></section>`:''}
+   ${!b.infra?button('room','Vào trong','button secondary'):''}
+   ${!b.infra?button('plot-flip','Đổi hướng','text-button',key(existing.x,existing.y)):''}
+   ${!existing.starter&&!b.infra?button('plot-move','Chuyển vị trí','text-button',key(existing.x,existing.y)):''}
    ${journey.delivered&&taskAt?button('cart-work',cartActivities[taskAt],'button secondary',taskAt):''}${journey.delivered&&existing.type==='plaza'&&journey.dish>=0?'<p>Hôm nay bếp nấu '+dishes[journey.dish]+'.</p>':''}
    ${existing.type==='house'&&journey.card?'<p>Bưu thiếp treo trước cửa · '+loads[journey.card]+'</p>':''}
    ${existing.type==='school'&&journey.sign===1?'<p>Biển em viết · Qua nhà mái xanh, rẽ ở cây bàng.</p>':''}
@@ -546,7 +569,13 @@ function renderCallout(){
  }
  highlightDock();
 }
+let relocating=null;
 function tileClick(tile){
+ if(relocating&&tile){
+  const token=relocating;relocating=null;
+  transact(s=>changeVillage(s,token+':'+key(tile.x,tile.y)),()=>{picked=tile;renderCallout();});
+  return;
+ }
  compactPlot=false;
  stopWorkVisit();
  picked=tile;
@@ -565,6 +594,11 @@ function storyCard(story){
  return `<article class="letter">${artBand(story,story.book.title+' · Chặng '+(story.part+1)+' / 3',story.name)}
  <div class="letter-body"><p class="speaker">${story.who} nhắn em</p><p class="dialogue">“${story.line}”</p>
  <div class="letter-footer">${storyTrack(story)}${task.done?button('claim','Hoàn thành và nhận thưởng','button primary',task.id):button('story-start',task.progress?'Tiếp tục giúp '+story.who[0].toLocaleLowerCase('vi')+story.who.slice(1):story.verb,'button primary')}</div></div></article>`;
+}
+function reviewList(){
+ const items=subjects.flatMap(k=>SKILLS[k].filter(skill=>state.reviews?.[skill.id]?.due<=Date.now())
+  .map(skill=>button('review-skill','Ôn '+escape(skill.name),'button secondary',k+'/'+skill.id)));
+ return items.length?'<h3>Đã đến lúc ôn</h3>'+items.slice(0,3).join(''):'';
 }
 function learningPanel(){
  const subject=learn.subject,sub=SUBJECTS[subject],story=villageStory(state);
@@ -845,18 +879,23 @@ function weeklyPanel(){
 function parentPanel(){
  const f=field(state);
  const rows=subjects.flatMap(k=>SKILLS[k].filter(t=>state.practiceLog?.[t.id]).map(t=>'<li>'+escape(t.name)+' · '+({first:'đúng ngay',hint:'đúng sau gợi ý',retry:'tự sửa đúng',sample:'đã học mẫu'}[state.practiceLog[t.id].outcome])+'</li>'));
- return {title:'Góc phụ huynh',glyph:'book',body:`${weeklyPanel()}<h3>Con đã làm được gì?</h3>${fieldReport(state)}${rows.length?'<ul>'+rows.join('')+'</ul>':''}<h3>Cùng con kể chuyện làng</h3><p>${f.garden===4?'Con đã trồng hoa gì ở mỗi luống? Nếu khách muốn đến luống còn lại, con sẽ nghe được từ chỉ màu nào?':f.cake===3?'Chiếc bánh cuối cùng thuộc về ai? Chi tiết nào trong bếp giúp con biết điều đó?':'Con có thể chỉ cho bố mẹ cư dân đang cần giúp và nói xem mình sẽ thử cách nào trước không?'}</p>${button('duo','Cùng con chơi Thuyền đèn','button primary')}`};
+ const history=Object.values(state.practiceLog||{});
+ const total=history.length,independent=history.filter(r=>r.outcome==='first').length;
+ const due=Object.values(state.reviews||{}).filter(r=>r.due<=Date.now()).length;
+ return {title:'Góc phụ huynh',glyph:'book',body:`<section class="shift-status"><strong>Lần làm gần nhất của từng kỹ năng</strong>
+ <p>${independent}/${total} kỹ năng đúng ngay · ${history.filter(r=>r.outcome==='hint').length} dùng gợi ý · ${due} đến hạn ôn.</p>
+ ${button('report-print','In hoặc lưu PDF','button secondary')}</section>${weeklyPanel()}<h3>Con đã làm được gì?</h3>${fieldReport(state)}${rows.length?'<ul>'+rows.join('')+'</ul>':''}<h3>Cùng con kể chuyện làng</h3><p>${f.garden===4?'Con đã trồng hoa gì ở mỗi luống? Nếu khách muốn đến luống còn lại, con sẽ nghe được từ chỉ màu nào?':f.cake===3?'Chiếc bánh cuối cùng thuộc về ai? Chi tiết nào trong bếp giúp con biết điều đó?':'Con có thể chỉ cho bố mẹ cư dân đang cần giúp và nói xem mình sẽ thử cách nào trước không?'}</p>${button('duo','Cùng con chơi Thuyền đèn','button primary')}`};
 }
 function frameReport(){
  const samples=Array.from(scene.frameTimes.slice(0,Math.min(120,scene.frameCount))).sort((a,b)=>a-b);
  if(samples.length<20)return 'Dạo làng vài giây rồi mở lại mục này để có đủ mẫu.';
  const median=samples[Math.floor(samples.length*.5)],p95=samples[Math.ceil(samples.length*.95)-1];
- return `${samples.length} khoảng giữa hai khung hình gần nhất · trung vị ${median.toFixed(1)} ms (khoảng ${Math.round(1000/median)} hình/giây) · phân vị 95: ${p95.toFixed(1)} ms. Đo trên thiết bị đang chơi khi bản đồ hoạt động.`;
+ return `Thời gian vẽ trung bình gần đây ${scene.drawMs.toFixed(1)} ms · ${scene.slowFrames} khung vẽ trên 50 ms từ khi mở bản đồ. ${samples.length} khoảng giữa hai khung hình gần nhất · trung vị ${median.toFixed(1)} ms (khoảng ${Math.round(1000/median)} hình/giây) · phân vị 95: ${p95.toFixed(1)} ms. Đo trên thiết bị đang chơi khi bản đồ hoạt động.`;
 }
 function settingsPanel(){
  return {title:'Cài đặt',glyph:'settings',body:`<div class="settings"><details><summary>Độ mượt bản đồ</summary><p>${frameReport()}</p></details>${button('parent','Góc phụ huynh · Xem kỹ năng của con','button secondary')}<details><summary>Âm lượng và chuyển động</summary>${[['voice','Lời nói'],['env','Môi trường'],['feedback','Phản hồi']].map(([k,t])=>`<label class="volume-row">${t}<input type="range" min="0" max="100" value="${Math.round(volume(k)*100)}" data-volume="${k}"></label>`).join('')}<label><input type="checkbox" id="reduce-field" ${localStorage.getItem('lang-motion')==='reduce'?'checked':''}> Giảm chuyển động</label></details><div class="setting-row"><div><strong>Âm thanh làng</strong><p>Nghe thời tiết, bước chân và sinh hoạt khi dạo làng.</p></div>${button('ambience',ambience.enabled?'Tắt âm thanh làng':'Bật âm thanh làng','button secondary')}</div><div class="setting-row"><div><strong>Âm thanh phản hồi</strong><p>Phát âm thanh khi em kiểm tra đáp án hoặc hoàn thành công trình.</p></div>${button('sound',quiet?'Bật âm thanh':'Tắt âm thanh','button secondary')}</div>
   <label class="setting-row"><span><strong>Bầu trời trong làng</strong><br>Tự đổi theo ngày và mùa trong game.</span><select id="sky-preset"><option value="">Tự nhiên</option>${skies[state.active].map(([v,n])=>`<option value="${v}" ${scene.skyPreset===v?'selected':''}>${n}</option>`).join('')}</select></label>
-  <div class="setting-row"><div><strong>Bản lưu</strong><p>Tiến trình được lưu trong trình duyệt đang dùng. Em có thể tải một bản sao.</p></div><div class="settings-actions">${button('export','Tải bản lưu','button secondary')}${button('import','Mở bản lưu','button secondary')}<input id="import-file" type="file" accept="application/json,.json" hidden></div></div>
+  <div class="setting-row"><div><strong>Bản lưu · 2.0</strong><p>Tiến trình được lưu trong trình duyệt đang dùng. Em có thể tải một bản sao.</p></div><div class="settings-actions">${button('export','Tải bản lưu','button secondary')}${previousSave()?button('restorePrevious','Khôi phục lượt trước','button secondary'):''}${button('import','Mở bản lưu','button secondary')}<input id="import-file" type="file" accept="application/json,.json" hidden></div></div>
   <div class="setting-row"><div><strong>Thông tin học tập</strong><p>Xem nguồn kỹ năng Toán, Tiếng Việt và Tiếng Anh.</p></div>${button('about','Xem nguồn','button secondary')}</div>
   <div class="setting-row"><div><strong>Thế giới mới</strong><p>Em có thể tải bản sao của thế giới đang chơi trước khi tạo thế giới mới.</p></div>${button('reset','Tạo thế giới mới','button secondary warning')}</div></div>`};
 }
@@ -922,6 +961,28 @@ function saveDownload(){
  setTimeout(()=>URL.revokeObjectURL(href),1000);
 }
 const menuActions={
+ 'report-print':()=>window.print(),
+ model:()=>show('model'),
+ 'turn-model':v=>{turn=(turn+Number(v))%4;renderDialog();},
+ room:()=>show('room'),
+ 'review-skill':value=>{const [subject,id]=value.split('/');ask(subject,id,true);},
+ survey:value=>{
+  const i=Number(value);
+  transact(s=>{
+   const v=activeVillage(s),site=survey(v)[i];if(!site)return 'Vùng này chưa mở.';
+   const found=v.foundSites??=[];if(!found.includes(i))found.push(i);return site;
+  },site=>{close();scene.cx=site.x;scene.cy=site.y;scene.zoom=1.65;toast(site.label+' · Đã ghi vào sổ.');});
+ },
+ 'plot-move':v=>{relocating=state.rev+'/move/'+v;toast('Chọn ô đất trống để chuyển công trình.');},
+ 'plot-flip':v=>transact(s=>changeVillage(s,s.rev+'/rotate/'+v),renderCallout),
+ commons:()=>show('commons'),
+ 'village-action':v=>transact(s=>changeVillage(s,v),()=>{renderDialog();sound('good');toast('Đã ghi vào sổ làng.','success');}),
+ restorePrevious:()=>{
+  const prior=previousSave();
+  if(prior&&confirm('Khôi phục bản lưu trước? Làng hiện tại sẽ chuyển sang ô dự phòng.')){
+   try{save(prior);location.reload();}catch(e){toast(e.message,'error');}
+  }
+ },
  flowerFair:()=>show('flowerFair'),
  'fair-choice':v=>{const [step,choice]=v.split('/').map(Number);transact(s=>fairDecision(s,step,choice),r=>{if(r.message){toast(r.message);return;}show('flowerFair');sound(step===2?'festival':'good');});},
  'toggle-plot':()=>{compactPlot=!compactPlot;renderCallout();document.querySelector('.plot-toggle')?.focus({preventScroll:true});},
@@ -1219,4 +1280,7 @@ window.addEventListener('storage',e=>{
  if(layer==='learn'&&learn.subject&&current.pending&&current.pending.serial!==learn.serial)resumeLesson(current.pending);
  if(dialog.open&&layer)renderDialog();
 });
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.register('./offline.js').catch(()=>console.info('Trình duyệt chưa hỗ trợ chơi ngoại tuyến.'));
+}
 if(state)enterGame();else startScreen();

@@ -21,10 +21,10 @@ export function meetNeighbours(people){
  const paired=new Set();
  for(let i=0;i<people.length;i++){
   const a=people[i];
-  if(a.id<0||a.walking||paired.has(a.id))continue;
+  if(a.activity==="sleep"||a.id<0||a.walking||paired.has(a.id))continue;
   for(let j=i+1;j<people.length;j++){
    const b=people[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
-   if(b.id<0||b.walking||paired.has(b.id)||d<.12||d>.92||(a.time+a.id+b.id)%17>4)continue;
+   if(b.activity==="sleep"||b.id<0||b.walking||paired.has(b.id)||d<.12||d>.92||(a.time+a.id+b.id)%17>4)continue;
    Object.assign(a,{dx,dy,activity:'chat',speaker:true});
    Object.assign(b,{dx:-dx,dy:-dy,activity:'chat',speaker:false});
    paired.add(a.id);paired.add(b.id);break;
@@ -130,6 +130,11 @@ export function paintActivity(c,p,x,y,h){
   block(.15,-.52,.34,.19,.04,'#84cbd4','#344567','#383758');
   c.strokeStyle='#76d9df';c.lineWidth=.015;c.beginPath();c.ellipse(.33,-.43,.12,.052,-.35,0,Math.PI*2);c.stroke();
   dot(.33,-.43,.032,gold);dot(.33+.105*Math.cos(p.beat*Math.PI*2),-.43+.046*Math.sin(p.beat*Math.PI*2),.023,'#c1fff0');break;
+ case 'sleep':
+  c.fillStyle=paper;c.font='.18px sans-serif';c.fillText('z',.19,-.96-wave*.09);break;
+ case 'meal':
+  block(.12,-.39,.24,.13,.04,paper,'#de9447',wood);
+  line(.17,-.43,.33,-.57+wave*.12,wood);break;
  case 'chat':
   if(p.speaker){c.fillStyle=paper;c.beginPath();c.roundRect(.11,-1.08,.42,.20,.08);c.fill();
    for(let i=0;i<3;i++)dot(.20+i*.105,-.98-.025*Math.sin(p.time*4-i),.023,wood);}
