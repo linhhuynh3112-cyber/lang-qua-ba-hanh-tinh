@@ -1,3 +1,4 @@
+import {validTrip} from './cart-journey.js';
 import {validFair} from './flower-fair.js';
 import {validDays} from './village-history.js';
 import {payReward} from './reward-bonus.js';
@@ -26,6 +27,7 @@ export function usable(s){
  if(s.duoWins!==undefined&&(!Number.isSafeInteger(s.duoWins)||s.duoWins<0))return false;
  if(Object.values(s.worlds).some(v=>v.planned!==undefined&&!Object.hasOwn(BUILDINGS,v.planned)))return false;
  if(Object.values(s.worlds).some(v=>v.crop!==undefined&&(!v.crop||!Number.isSafeInteger(v.crop.at)||v.crop.at<0)))return false;
+ if(Object.values(s.worlds).some(v=>!validTrip(v.cartTrip)))return false;
  if(!validProjects(s))return false;
  if(!validDays(s.villageDays))return false;
  if(!validEconomy(s)||!validField(s.fieldwork)||!validFair(s)||!validCup(s.cup)||!validCloset(s)||!validJournal(s))return false;

@@ -7,7 +7,7 @@ function totals(s){return [Object.values(s.counts).reduce((a,b)=>a+b,0),building
 export function recordDay(before,after,date=new Date()){
  const previous=totals(before),delta=totals(after).map((v,i)=>Math.max(0,v-previous[i]));
  // Filling a project crate or finishing a school order is also an active visit.
- const work=s=>Object.values(s.worlds).reduce((sum,v)=>sum+(v.bookOrders?.length||0)+(v.practicalOrders||0)+(v.lastExpedition||0)+Object.values(v.shipments||{}).reduce((n,row)=>n+Object.values(row).reduce((a,b)=>a+b,0),0),0);
+ const work=s=>Object.values(s.worlds).reduce((sum,v)=>sum+Number(!!v.cartTrip?.delivered)+(v.cartTrip?.done.length||0)+(v.cartTrip?.keepsakes.length||0)+(v.bookOrders?.length||0)+(v.practicalOrders||0)+(v.lastExpedition||0)+Object.values(v.shipments||{}).reduce((n,row)=>n+Object.values(row).reduce((a,b)=>a+b,0),0),0);
  const projects=Number(work(after)>work(before));
  if(!delta.some(Boolean)&&!projects)return;
  const key=dayKey(date),history=after.villageDays??={};

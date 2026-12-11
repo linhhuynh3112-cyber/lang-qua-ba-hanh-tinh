@@ -969,3 +969,47 @@ test('villagers use actual workplaces, harvests, orders and project stock',async
  assert.equal(cargo,'cargo:1/0');assert.equal(helpResident(s,host,cargo),'');assert.equal(s.supplies.food,0);
  assert.ok(helpResident(s,host,cargo));assert.equal(v.shipments[1].food,2);
 });
+
+test('cart trips restore every step, apply different transport rules, and pay only once',async()=>{
+ const {trip,cartMove,weights,tilt,shelter}=await import('../dist/cart-journey.js');
+ for(const planet of ['earth','moon','mars']){
+  let s=initial(planet);
+  assert.ok(usable(s));const move=(op,v='')=>{const result=cartMove(s,planet,trip(s).rev,op,v);assert.equal(result,'');assert.ok(usable(s));};
+  move('start');move('place','0,-1');s=JSON.parse(JSON.stringify(s));
+  assert.deepEqual(trip(s).slots,[-1,0,0]);assert.deepEqual(weights(s,trip(s)),[1,2,3]);
+  move('depart');assert.equal(trip(s).stage,'load');
+  move('place','1,1');move('place','2,1');move('depart');assert.equal(trip(s).stage,'load');
+  move('place','1,-1');assert.equal(tilt(s,trip(s)),0);move('depart');
+  if(planet==='moon'){move('push');assert.equal(trip(s).steps,0);move('force',3);move('push');assert.match(trip(s).feedback,/cột 3/);move('catcher',3);}
+  if(planet==='mars'){move('sail',1);move('path',1-shelter(s));move('push');assert.equal(trip(s).steps,0);move('path',shelter(s));move('push');assert.equal(trip(s).steps,2);}
+  const old=trip(s).rev;
+  while(!trip(s).delivered)move('push');
+  const wallet={...s.wallet},load=s.worlds[planet].shipments[1].food;
+  assert.equal(load,1);assert.ok(cartMove(s,planet,old,'push',''));move('dish',1);
+  move('promise','table');s=JSON.parse(JSON.stringify(s));move('keep','table');assert.deepEqual(trip(s).keepsakes,['table']);
+  move('replay');assert.notDeepEqual(weights(s,trip(s)),[1,2,3]);for(const [i,side] of [[0,1],[1,1],[2,-1]])move('place',i+','+side);move('depart');
+  if(planet==='moon'){move('force',2);move('catcher',2);}
+  while(trip(s).stage==='road')move('push');
+  assert.equal(s.worlds[planet].shipments[1].food,load);assert.deepEqual(wallet,s.wallet);
+  const malformed=structuredClone(s);malformed.worlds[planet].cartTrip.slots=[8];assert.equal(usable(malformed),false);
+ }
+});
+
+test('town activities provide retries, keep signs, shelf and menu, and send one actual parcel per destination',async()=>{
+ const {cartMove,initialTrip,trip,targetDepth,cartMemory,activities}=await import('../dist/cart-journey.js');
+ const s=initial(),v=activeVillage(s);v.cartTrip={...initialTrip(),delivered:true,stage:'arrived',steps:3};
+ const act=(op,val='')=>assert.equal(cartMove(s,s.active,trip(s).rev,op,val),'');
+ const keys={shelf:[targetDepth(s)],message:[0,1,2],sign:[0,1],order:[0,0],water:[0,0,1,1,1],portions:[0,0,0,1,1]};
+ for(const task of activities){
+  act('activity',task);act('check');assert.equal(trip(s).task,task);assert.ok(trip(s).feedback);
+  act('hint');for(const n of keys[task])act('piece',n);
+  assert.ok(usable(JSON.parse(JSON.stringify(s))));act('check');assert.ok(trip(s).done.includes(task));
+ }
+ assert.equal(trip(s).sign,1);assert.match(cartMemory(trip(s),'stamp'),/kệ/);
+ act('dish',2);assert.match(cartMemory(trip(s),'ladle'),/Canh vườn/);
+ s.worlds.moon=initial('moon').worlds.moon;s.supplies={food:1,books:1,craft:0};
+ const old=trip(s).rev;act('dispatch','books');assert.equal(s.supplies.books,0);
+ assert.equal(s.worlds.moon.cartTrip.card,'books');assert.ok(cartMove(s,s.active,old,'dispatch','books'));
+ assert.ok(cartMove(s,s.active,trip(s).rev,'dispatch','food'));assert.equal(s.supplies.food,1);
+ assert.ok(usable(s));
+});
