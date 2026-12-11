@@ -3,6 +3,7 @@
 export let sceneryRevision=0;
 const sprites=new Map();
 const dimensions={
+ banyan:[1.04,.06],'moon-geode':[1,.09],'sandstone-arch':[1.12,.10],
  fruit:[.97,.03],'flame-tree':[1.02,.03],bamboo:[.79,.03],
  paddy:[.99,.23],buffalo:[.66,.13],'flower-cart':[.70,.13],sampan:[.82,.13],
  lotus:[.38,.23],fence:[.70,.13],rocks:[.88,.13]

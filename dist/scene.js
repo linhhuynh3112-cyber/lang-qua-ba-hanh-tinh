@@ -295,11 +295,11 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
   const variant=o.variation,width=u*(.57+.29*variant);
   if(!earth){
    const moon=this.v.planet==='moon',i=Math.min(2,Math.floor(variant*3));
-   const name=(moon?['lunar-basalt','lunar-crater','lunar-split']:['mars-mesa','mars-fins','mars-shale'])[i];
+   const name=variant>.77?(moon?'moon-geode':'sandstone-arch'):(moon?['lunar-basalt','lunar-crater','lunar-split']:['mars-mesa','mars-fins','mars-shale'])[i];
    drawScenery(c,name,sx,sy,width*(.76+variant*.48),0,t.y%2===0);
    return;
   }
-  const species=stone?'rocks':detail>.92?'flame-tree':detail>.848?'bamboo':'fruit';
+  const species=stone?'rocks':variant>.78?'banyan':detail>.92?'flame-tree':detail>.848?'bamboo':'fruit';
   c.save();
   if(!stone&&!this.reduce&&time){
    const phase=time*.00125+t.x*.8+t.y*.45,wind=this.weather?.sky==='wind'?1.7:1;
