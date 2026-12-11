@@ -1,6 +1,7 @@
 // A single quiet soundscape follows the visible village and its inhabitants.
 export function villageSound(current){
  let context,timer,noise,master,enabled=localStorage.getItem('lang-village-audio')==='on';
+ let phrase=0;
  const tone=(from,to,offset,length,volume,wave='sine')=>{
   const o=context.createOscillator(),g=context.createGain(),at=context.currentTime+offset;
   o.type=wave;o.frequency.setValueAtTime(from,at);o.frequency.exponentialRampToValueAtTime(to,at+length);
@@ -20,6 +21,12 @@ export function villageSound(current){
   if(scene?.weather){
    master.gain.value=.58*Number(localStorage.getItem('lang-volume-env')??1);
    const {sky,hour}=scene.weather,earth=scene.v.planet==='earth',r=Math.random();
+   const root=[196,220,247,262,294,330,349,392][scene.period]||262;
+   const phraseNotes=[[1,1.25,1.5,2],[1.5,1.25,1,1.125],[1,1.5,1.125,1.25],[1.5,1.125,1,1]];
+   if(!scene.paused){
+    const notes=phraseNotes[phrase++%phraseNotes.length];
+    notes.forEach((ratio,i)=>tone(root*ratio,root*ratio,i*.51,.64,.019,scene.era===1?'triangle':'sine'));
+   }
    if(sky==='rain'||sky==='wind'||sky==='dust')rustle(sky==='rain'?2100:440,.13);
    else if(scene.ripples?.length)rustle(870,.055);
    if(earth&&r<.53&&sky!=='rain'){

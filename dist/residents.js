@@ -221,3 +221,26 @@ export function workVisit(v,building,walkers,race){
  }
  return null;
 }
+
+// Keep a short lateral separation inside the walkable square; never change route time.
+export function passingLanes(actors,world){
+ const lanes=new Map();
+ for(const person of actors){
+  if(!person.walking||person.id<0||person.id>=120)continue;
+  const x=Math.round(person.x),y=Math.round(person.y),cell=key(x,y);
+  if(world.buildings[cell]?.type==='bridge')continue;
+  const others=lanes.get(cell)||[];
+  for(const other of others){
+   const distance=Math.hypot(person.x-other.x,person.y-other.y);
+   if(distance>=.32)continue;
+   const push=Math.min(.10,(.32-distance)/2);
+   const axis=Math.abs(person.dx)>Math.abs(person.dy)?'y':'x';
+   const center=axis==='x'?x:y;
+   const sign=person[axis]>=other[axis]?1:-1;
+   for(const [who,delta] of [[person,push*sign],[other,-push*sign]]){
+    if(Math.abs(who[axis]+delta-center)<.36)who[axis]+=delta;
+   }
+  }
+  others.push(person);lanes.set(cell,others);
+ }
+}

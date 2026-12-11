@@ -14,6 +14,19 @@ import {CURRENCIES, PLANETS, TERRAINS, RACES, BUILDINGS, checkEra, dailyQuest, k
 
 export const STORAGE_KEY='lang-ba-hanh-tinh-save-v1';
 const validDifficulty=value=>['standard','advanced'].includes(value);
+const amount=n=>Number.isSafeInteger(n)&&n>=0;
+const record=o=>o&&typeof o==='object'&&!Array.isArray(o);
+function validAdditions(s){
+ if(s.reviews!==undefined&&(!record(s.reviews)||!Object.values(s.reviews).every(r=>r&&amount(r.step)&&r.step<4&&amount(r.due)&&Object.hasOwn(CURRENCIES,r.subject))))return false;
+ const islands=s.seedIslands===undefined?[]:s.seedIslands;
+ if(!Array.isArray(islands)||new Set(islands).size!==islands.length||!islands.every(p=>Object.hasOwn(s.worlds,p))||(s.seedStory??0)!==islands.length)return false;
+ return Object.values(s.worlds).every(v=>{
+  if(v.pantry!==undefined&&(!record(v.pantry)||!Object.values(v.pantry).every(amount)))return false;
+  if(v.friends!==undefined&&(!record(v.friends)||!Object.values(v.friends).every(amount)))return false;
+  if(v.foundSites!==undefined&&(!Array.isArray(v.foundSites)||!v.foundSites.every(i=>amount(i)&&i<3)))return false;
+  return [v.orders,v.fairDay,v.receivedAt,v.exchangedAt].every(n=>n===undefined||amount(n));
+ });
+}
 export function usable(s){
  if(!(s&&s.schema===1&&Number.isSafeInteger(s.rev)&&s.rev>=0&&Number.isSafeInteger(s.seed)&&s.seed>=0&&RACES[s.race]&&['male','female'].includes(s.gender)&&s.worlds?.[s.active]&&s.worlds?.[s.origin]&&s.completed&&s.dynamic&&Number.isSafeInteger(s.serial)&&s.serial>=0&&Number.isInteger(s.era)&&s.era>=0&&s.era<=3))return false;
  if(s.dynamic.advanced!==undefined&&(!Number.isInteger(s.dynamic.advanced)||s.dynamic.advanced<0||s.dynamic.advanced>4))return false;
@@ -29,6 +42,7 @@ export function usable(s){
  if(Object.values(s.worlds).some(v=>v.planned!==undefined&&!Object.hasOwn(BUILDINGS,v.planned)))return false;
  if(Object.values(s.worlds).some(v=>v.crop!==undefined&&(!v.crop||!Number.isSafeInteger(v.crop.at)||v.crop.at<0)))return false;
  if(Object.values(s.worlds).some(v=>!validTrip(v.cartTrip)))return false;
+ if(!validAdditions(s))return false;
  if(!validHistory(s.history)||!validProjects(s))return false;
  if(!validDays(s.villageDays))return false;
  if(!validEconomy(s)||!validField(s.fieldwork)||!validFair(s)||!validCup(s.cup)||!validCloset(s)||!validJournal(s))return false;
@@ -37,7 +51,18 @@ export function usable(s){
 export function readSave(storage=localStorage) {
  try{const raw=storage.getItem(STORAGE_KEY);if(!raw)return null;const s=JSON.parse(raw);return usable(s)?s:null;}catch{return null;}
 }
-export function save(s,storage=localStorage){storage.setItem(STORAGE_KEY,JSON.stringify(s));}
+export const backupKey=STORAGE_KEY+'-previous';
+export function previousSave(storage=localStorage){
+ return readSave({getItem:()=>storage.getItem(backupKey)});
+}
+export function save(s,storage=localStorage){
+
+ const raw=JSON.stringify(s),prior=readSave(storage);
+ if(prior){
+  try{storage.setItem(backupKey,JSON.stringify(prior));}catch{/* Prefer the active slot when space is low. */}
+ }
+ storage.setItem(STORAGE_KEY,raw);
+}
 export function nextQuestion(state,subject,skill,level,difficulty='standard'){
  if(!CURRENCIES[subject])return 'Em hãy chọn môn học.';
  const prev=state.pending;
@@ -96,6 +121,9 @@ export function grade(state,id,answer,awards,constructed=false){
  noteExample(state,q,true);
  state.counts[q.subject]++;
  state.progress[q.subject][q.skill]=(state.progress[q.subject][q.skill]??0)+1;
+ const reviews=state.reviews??={};
+ const step=state.pending.usedHint||state.pending.retried?0:Math.min(3,(reviews[q.skill]?.step??-1)+1);
+ reviews[q.skill]={subject:q.subject,step,due:Date.now()+[1,7,14,30][step]*86400000};
  state.pending=null;
  const promoted=checkEra(state);
  return {correct:true,amount,q,promoted};

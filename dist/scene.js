@@ -16,7 +16,7 @@ import {climate,groundLight,paintSky,villageLife} from './climate.js';
 import {bridgeEnds,paintBridge,walkingHeight} from './bridge.js';
 import {paintVillageEffects,paintPlazaLights,paintFloatingLights} from './village-effects.js';
 import {BUILDINGS, RACES, noise, terrainAt, inVillage, key} from './world.js';
-import {findWalk,makeResidents,connectResidents,poseAt} from './residents.js';
+import {passingLanes,findWalk,makeResidents,connectResidents,poseAt} from './residents.js';
 import {paintResident,residentSheet,residentHeight,periodSheet} from './art.js';
 import {drawScenery,sceneryRevision} from './block-scenery.js';
 import {paintGround,streetMap} from './landscape.js';
@@ -42,7 +42,9 @@ function drawBuilding(c,x,y,u,b,race,era,questGarden=false,period=4){
  if(!img?.naturalWidth)return;
  const width=({school:1.17,hall:1.06,centre:1.06,garden:.90,'garden-beds':.90,pond:.90,plaza:.90,house:.92,'wood-house':.92}[name]??.94)*u*(1+.087*(b.level-1));
  const height=width*img.naturalHeight/img.naturalWidth;
- c.drawImage(img,x-width*.5,y-height+width*.23,width,height);
+ c.save();
+ if(b.flipped){c.translate(2*x,0);c.scale(-1,1);}
+ c.drawImage(img,x-width*.5,y-height+width*.23,width,height);c.restore();
  if(period>=4)frontage(c,x,y,width,b,race,era);
  if(period>=4&&race!=='human'&&['school','hall','market','workshop','house'].includes(b.type)){
   const xx=x+width*.31,yy=y+width*.075;
@@ -95,13 +97,17 @@ export class Scene {
   canvas.addEventListener('wheel',e=>{e.preventDefault();this.changeZoom(e.deltaY<0?1:-1);},{passive:false});
   let last=0,clock=0;
   this.renderScale=1;this.frameWindow=[];
-  this.frameTimes=new Float32Array(120);this.frameCount=0;
+  this.frameTimes=new Float32Array(120);this.frameCount=0;this.slowFrames=0;this.drawMs=0;
   const tick=time=>{
    if(!this.canvas.isConnected){this.resize.disconnect();return;}
    if(document.hidden||this.paused||this.guestView&&!this.canvas.closest('dialog')?.open){last=0;this.frameWindow.length=0;}
    else if(this.v&&this.width&&(!last||time-last>=1000/40-1)){
     if(last){const dt=Math.min(time-last,80);if(!this.eventsPaused)this.eventTime=(this.eventTime||0)+dt;if(!this.reduce)clock+=dt;}
+    const start=performance.now();
     this.draw(clock);
+    const elapsed=performance.now()-start;
+    this.drawMs=this.drawMs*.9+elapsed*.1;
+    if(elapsed>50)this.slowFrames++;
     if(last){this.frameTimes[this.frameCount%120]=time-last;this.frameCount++;
      if(time-last<500)this.frameWindow.push(time-last);
      if(this.frameWindow.length===24){
@@ -140,7 +146,7 @@ export class Scene {
   if(!this.v)this.zoom=window.innerWidth<=360?1.18:window.innerWidth<580?1.35:1.65;
   this.v=v;this.race=race;this.residentArt=residentSheet(race,era);this.strides=periodSheet(race);
   if(reset){this.visit=null;this.event=null;this.nextEvent=null;this.eventChanged?.(null);this.residentId=null;this.recenter();this.selected=null;this.hover=null;}
-  const sig=[v.seed,v.planet,v.terrain,v.radius,race,era,period].join(':')+'|'+Object.values(v.buildings).map(b=>[b.type,b.x,b.y,b.level].join(':')).join('|');
+  const sig=[v.seed,v.planet,v.terrain,v.radius,race,era,period].join(':')+'|'+Object.values(v.buildings).map(b=>[b.type,b.x,b.y,b.level,b.flipped].join(':')).join('|');
   if(this.routeSig!==sig){this.routeSig=sig;
    const depot=v.buildings['-1,0'];
    const garden=v.buildings['-1,-2'];
@@ -355,6 +361,14 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
    c.moveTo(t.sx+shiftX-u*.18+beat*u*.06,t.sy+shiftY+u*.065);c.quadraticCurveTo(t.sx+shiftX-u*.12,t.sy+shiftY+u*.044,t.sx+shiftX-u*.06+beat*u*.06,t.sy+shiftY+u*.062);
    c.lineWidth=Math.max(.65,u*.0085);c.strokeStyle='rgba(225,253,229,'+(.49*Math.sin(Math.PI*beat))+')';c.stroke();
   }
+  if(!this.reduce)for(const tile of this.ripples){
+   const f=(time/3400+tile.detail*39)%1;
+   const x=tile.sx+shiftX+u*(f-.5)*.42,y=tile.sy+shiftY;
+   const size=Math.sin(f*Math.PI)**6*u*.046;
+   if(size<.6)continue;
+   line(c,[[x-size,y],[x+size,y]],'#e2fff1ce',1.4);
+   line(c,[[x,y-size*.7],[x,y+size*.7]],'#fffac7dc',1.3);
+  }
   paintFloatingLights(this,c,time);c.restore();
    this.waterDirty=false;this.waterPhase=phase;this.waterX=shiftX;this.waterY=shiftY;this.waterStory=this.storyIndex;
   }
@@ -452,6 +466,12 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
   if(meter&&!this.guestView){const b=this.v.buildings[meter.dataset.buildClock],p=buildProgress(b);
    meter.value=Math.round(p*100);const msg=p>=1?'Đã hoàn thiện':workLabels[p<.1?0:p<.48?1:p<.75?2:3];
    if(meter.nextElementSibling.textContent!==msg)meter.nextElementSibling.textContent=msg;}
+  passingLanes(actors,this.v);
+  for(const p of actors){
+   if(p.walking||p.working||p.id<0||!p.activity)continue;
+   if(this.weather.hour===3)p.activity='sleep';
+   else if(this.weather.hour===1&&this.v.service?.served.food)p.activity='meal';
+  }
   meetNeighbours(actors);actors.push(...this.guides);
   const cart=cartResident(this,time);if(cart)actors.push(cart);
   if(!this.guestView&&!this.walkers.length)actors.push({id:mayorId,x:-1,y:0,dx:1,dy:0,walking:false,phase:0});
@@ -507,9 +527,41 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
   }
   drawPeopleBefore(Infinity);c.restore();
   this.clock=time/1000;
+  if(!this.reduce&&this.v.service?.deliveredAt){
+   const age=(Date.now()-this.v.service.deliveredAt)/1000;
+   if(age>=0&&age<8)for(const {b,t} of this.objects){
+    if(!b||!['workshop','greenhouse','school','garden'].includes(b.type))continue;
+    for(let i=0;i<3;i++){
+     const f=(age*.58+i/3)%1;
+     const x=t.sx+shiftX+u*.12*Math.sin(f*5+i),y=t.sy+shiftY-u*(.4+f*.45);
+     c.save();c.globalAlpha=Math.sin(f*Math.PI);
+     oval(c,x,y,u*.038,u*.032,b.type==='workshop'?'#f4e6cc':'#f8d275');c.restore();
+    }
+   }
+  }
   paintVillageEffects(this,c,time);
   this.atmosphere(c,time,shiftX,shiftY);
   paintSky(this,c,time/1000,this.weather);
+  if(this.weather.hour===3){
+   c.save();c.globalCompositeOperation='screen';
+   for(const {t,b,lights} of this.objects){
+    if(lights||!['house','school','market','workshop'].includes(b?.type)||buildProgress(b)<1)continue;
+    const x=t.sx+shiftX,y=t.sy+shiftY-u*.12;
+    const glow=c.createRadialGradient(x,y,0,x,y,u*.42);
+    glow.addColorStop(0,'#ffd27596');glow.addColorStop(1,'#e88c3300');
+    oval(c,x,y,u*.42,u*.35,glow);
+   }
+   c.restore();
+  }
+  if(this.v.planet==='earth'){
+   for(const t of this.ripples.slice(0,12)){
+    const phase=time*.001+t.detail*41;
+    const x=t.sx+shiftX+u*.19*Math.sin(phase),y=t.sy+shiftY+u*.04*Math.cos(phase);
+    oval(c,x,y,u*.041,u*.016,'#f9a258cc');
+    const tail=Math.cos(phase)>0?-1:1;
+    polygon(c,[[x,y],[x+u*.069*tail,y-u*.022],[x+u*.069*tail,y+u*.022]],'#ee874388');
+   }
+  }
   overhead(this,c,time);
   paintCartLandmarks(this,c);
   stepEvent(this,this.eventTime||0);paintEvent(this,c,this.eventTime||0);

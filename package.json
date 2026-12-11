@@ -3,5 +3,5 @@
   "type": "module",
   "private": true,
   "version": "0.1.0",
-  "scripts": {"test":"node --test checks/game.test.js"}
+  "scripts": {"test":"node --test checks/*.test.js"}
 }

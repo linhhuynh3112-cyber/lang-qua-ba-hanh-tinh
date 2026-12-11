@@ -1,3 +1,4 @@
+import {timeline,epoch,community} from './inventions.js';
 import {periods,periodIndex} from './human-history.js';
 import {chapters,projectGoals,cargoNames} from './town-projects.js';
 import {ERAS, BUILDINGS, PLANETS, TERRAINS, CURRENCIES, activeVillage, capacity} from './world.js';
@@ -65,8 +66,9 @@ export function developmentPanel(state, villageName, selected) {
  const max=Math.max(1,...Object.values(rates));
  const stats=[[buildings.length,'Công trình','home'],[housing,'Chỗ ở','people'],[v.service?.runs||0,'Ca đã làm','hammer']];
  return {title:'Phát triển làng',glyph:'flag',style:'wide development',body:`
-  <section class="dev-hero"><div><small>${PLANETS[v.planet].name} · ${TERRAINS[v.terrain].name}</small><h3>${villageName}</h3><strong>${icon('flag')} ${periods[periodIndex(state)].name}</strong></div><img src="${buildingSrc(landmarks[state.era],state.era,periodIndex(state))}" alt=""></section>
+  <section class="dev-hero"><div><small>${PLANETS[v.planet].name} · ${TERRAINS[v.terrain].name}</small><h3>${villageName}</h3><strong>${icon('flag')} ${epoch(state)}</strong></div><img src="${buildingSrc(landmarks[state.era],state.era,periodIndex(state))}" alt=""></section>
   <div class="dev-stats">${stats.map(([n,label,glyph])=>`<div>${icon(glyph)}<b>${format(n)}</b><small>${label}</small></div>`).join('')}</div>
+  <h3>12 chặng văn minh</h3><p>${community(state).society} ${community(state).culture}</p><ol>${timeline(state).map(t=>`<li>${t.open?'✓ ':''}${t.name}${t.invention?' · '+t.invention+' +'+t.bonus+' · '+t.lessons+' bài tích lũy':''}</li>`).join('')}</ol>
   ${historyPanel(state)}<h3 class="dev-heading">Các dự án mở công nghệ</h3>${path(state,selected)}${detail(state,selected)}
   <section class="dev-economy"><h3>Thưởng thêm từ công trình</h3><p>Khi làm nhiệm vụ hoặc luyện tập ở ${villageName}, em nhận thêm tài nguyên theo các mức sau.</p>
   ${subjects.map((k,i)=>`<div class="dev-rate" style="--ink:${colours[[0,2,3][i]]}">${icon(SUBJECTS[k].icon)}<strong>${CURRENCIES[k]}</strong><div class="dev-track" aria-hidden="true"><i style="width:${rates[k]/max*100}%"></i></div><b>+${rates[k]}%</b></div>`).join('')}
