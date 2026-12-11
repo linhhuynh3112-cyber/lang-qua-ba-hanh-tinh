@@ -1,3 +1,4 @@
+import {periodIndex,periods} from './human-history.js';
 import {buildingBonus} from './reward-bonus.js';
 import {activeVillage,capacity,key} from './world.js';
 import {connectedWorkplaces} from './residents.js';
@@ -46,6 +47,12 @@ export function forecast(s){
  if(people&&served.food>=8)people+=2;
  if(served.books>=8)output.food+=farms;
  if(dispatch&&served.craft>=8)dispatch+=2;
+ const period=periodIndex(s);
+ if(s.history?.done.includes(period)){
+  const bonus=periods[period].bonus;
+  if(bonus==='dispatch'){if(dispatch>0)dispatch++;}
+  else if(output[bonus]>0)output[bonus]++;
+ }
  const stock=s.supplies||empty(),limit=Math.min(people,dispatch),delivery=empty();
  for(const g of Object.keys(goods))delivery[g]=Math.min(stock[g]+output[g],limit);
  return {stock,output,people,dispatch,delivery,idle};

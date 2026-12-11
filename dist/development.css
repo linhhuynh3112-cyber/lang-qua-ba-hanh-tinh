@@ -71,3 +71,9 @@
 .cart-mini{width:100%;height:auto;border-radius:.5rem}.cart-advance{animation:cart-forward .55s ease-out both}
 @keyframes cart-forward{from{translate:-38px 0}70%{translate:-6px -2px}to{translate:0 0}}
 .cart-actions small{display:block;margin:.35rem .25rem;color:#536052}
+
+.history-tour details{margin:.5rem 0;padding:.65rem .85rem;border:1px solid #c7bca3;border-radius:12px}
+.history-tour summary{cursor:pointer;display:flex;align-items:center;gap:.75rem}
+.history-tour summary::after{content:'⌄';margin-left:auto}
+.history-tour summary img{width:3.6rem;height:3rem;object-fit:contain}
+.history-tour summary small{display:block}

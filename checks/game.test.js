@@ -1062,3 +1062,42 @@ test('ground shadows reverse in the afternoon and soften in poor light',async()=
  const midpoint=groundLight({...afternoon,previous:morning,blend:.5});
  assert.ok(Math.abs(midpoint.dx-(a.dx+b.dx)/2)<1e-8);
 });
+
+test('history follows lesson milestones, preserves old villages and pays once',async()=>{
+ const {periodIndex,celebratePeriod,periods}=await import('../dist/human-history.js');
+ const {buildingSrc}=await import('../dist/era-buildings.js');
+ const {existsSync}=await import('node:fs');
+ const s=initial();assert.equal(celebratePeriod(s,2).length>0,true);
+ for(const [i,n] of [0,4,10,17,24].entries()){
+  s.counts.math=n;assert.equal(periodIndex(s),i);
+ }
+ for(let i=0;i<8;i++){
+  s.era=Math.max(0,i-4);
+  for(const kind of ['school','house','garden','plaza']){
+   assert.ok(existsSync(new URL('../dist/'+buildingSrc(kind,s.era,i),import.meta.url)));
+  }
+ }
+ for(const era of [0,1,2,3]){
+  const old=structuredClone(s);delete old.history;old.era=era;old.counts.math=0;
+  assert.equal(periodIndex(old),4+era);
+  old.supplies={food:30,books:30,craft:30};
+  const p=periods[4+era],cash=old.wallet[p.reward];
+  assert.equal(celebratePeriod(old,4+era),'');
+  assert.equal(old.wallet[p.reward],cash+p.gain);
+  assert.equal(old.supplies[p.input],30-p.cost);
+  assert.ok(celebratePeriod(old,4+era));assert.ok(usable(old));
+  assert.equal(periodIndex(old),4+era);
+ }
+});
+
+test('historical customs improve the active economy without producing from a closed site',async()=>{
+ const {forecast}=await import('../dist/village-economy.js');
+ const {celebratePeriod}=await import('../dist/human-history.js');
+ const s=initial();s.supplies={food:4,books:0,craft:0};
+ const dispatch=forecast(s).dispatch;
+ assert.equal(celebratePeriod(s,0),'');assert.equal(forecast(s).dispatch,dispatch+1);
+ s.counts.math=4;const food=forecast(s).output.food;
+ assert.equal(forecast(s).dispatch,dispatch);
+ assert.equal(celebratePeriod(s,1),'');assert.equal(forecast(s).output.food,food+1);
+ delete activeVillage(s).buildings['-1,-2'];assert.equal(forecast(s).output.food,0);
+});

@@ -30,20 +30,20 @@ function line(c,points,color,width=1){
 function oval(c,x,y,rx,ry,color){
  c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=color;c.fill();
 }
-function drawBuilding(c,x,y,u,b,race,era,questGarden=false){
+function drawBuilding(c,x,y,u,b,race,era,questGarden=false,period=4){
  if(b.type==='path'){
   polygon(c,[[x,y-u*.16],[x+u*.32,y],[x,y+u*.16],[x-u*.32,y]],'#efbf72');
   return;
  }
  if(b.type==='bridge'){paintBridge(c,x,y,u,b,[0,0],false,era);paintBridge(c,x,y,u,b,[0,0],true,era);return;}
  const name=questGarden?'garden-beds':b.type==='house'&&['fairy','woodland'].includes(race)?'wood-house':b.type;
- const img=buildingImage(name,era);
+ const img=buildingImage(name,era,period);
  if(!img?.naturalWidth)return;
  const width=({school:1.17,hall:1.06,centre:1.06,garden:.90,'garden-beds':.90,pond:.90,plaza:.90,house:.92,'wood-house':.92}[name]??.94)*u*(1+.087*(b.level-1));
  const height=width*img.naturalHeight/img.naturalWidth;
  c.drawImage(img,x-width*.5,y-height+width*.23,width,height);
- frontage(c,x,y,width,b,race,era);
- if(race!=='human'&&['school','hall','market','workshop','house'].includes(b.type)){
+ if(period>=4)frontage(c,x,y,width,b,race,era);
+ if(period>=4&&race!=='human'&&['school','hall','market','workshop','house'].includes(b.type)){
   const xx=x+width*.31,yy=y+width*.075;
   line(c,[[xx,yy],[xx,yy-width*.29]],'#58413d',Math.max(1,width*.014));
   polygon(c,[[xx,yy-width*.29],[xx+width*.11,yy-width*.25],[xx+width*.11,yy-width*.16],[xx,yy-width*.20]],RACES[race].colour);
@@ -133,12 +133,13 @@ export class Scene {
   if(!this.v)return;
   this.cx+=dx;this.cy+=dy;this.limit();
  }
- use(v,race,reset,era=0){
+ use(v,race,reset,era=0,period=era+4){
+  this.period=period;
   this.era=era;
   if(!this.v)this.zoom=window.innerWidth<=360?1.18:window.innerWidth<580?1.35:1.65;
   this.v=v;this.race=race;this.residentArt=residentSheet(race,era);this.strides=characterSheet('stride-'+race,era);
   if(reset){this.visit=null;this.event=null;this.nextEvent=null;this.eventChanged?.(null);this.residentId=null;this.recenter();this.selected=null;this.hover=null;}
-  const sig=[v.seed,v.planet,v.terrain,v.radius,race,era].join(':')+'|'+Object.values(v.buildings).map(b=>[b.type,b.x,b.y,b.level].join(':')).join('|');
+  const sig=[v.seed,v.planet,v.terrain,v.radius,race,era,period].join(':')+'|'+Object.values(v.buildings).map(b=>[b.type,b.x,b.y,b.level].join(':')).join('|');
   if(this.routeSig!==sig){this.routeSig=sig;
    const depot=v.buildings['-1,0'];
    const garden=v.buildings['-1,-2'];
@@ -257,7 +258,7 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
    const questGarden=Boolean(this.fieldwork)&&b.type==='garden'&&b.x===-1&&b.y===-2;
    const progress=buildProgress(b);
    if(progress<1){
-    if(b.level>1)drawBuilding(c,sx,sy,u,{...b,level:b.level-1},this.race,this.era,questGarden);
+    if(b.level>1)drawBuilding(c,sx,sy,u,{...b,level:b.level-1},this.race,this.era,questGarden,this.period);
     c.save();c.translate(sx,sy);c.scale(u,u);
     polygon(c,[[-.42,0],[0,-.2],[.42,0],[0,.2]],'#b98f5b');
     for(let i=0;i<3;i++){c.fillStyle='#906041';c.fillRect(-.31+i*.09,-.03,.075,.07);}
@@ -265,10 +266,10 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
      for(const [x,y] of [[-.32,0],[0,.14],[.32,0]]){c.moveTo(x,y);c.lineTo(x,y-.35);}
      c.stroke();line(c,[[-.32,-.35],[0,-.21],[.32,-.35]],'#ba824d',.045);}
     c.restore();
-    if(progress>.65){c.save();c.beginPath();c.rect(sx-u,sy-u*(progress-.65)*4,2*u,2*u);c.clip();drawBuilding(c,sx,sy,u,b,this.race,this.era,questGarden);c.restore();}
+    if(progress>.65){c.save();c.beginPath();c.rect(sx-u,sy-u*(progress-.65)*4,2*u,2*u);c.clip();drawBuilding(c,sx,sy,u,b,this.race,this.era,questGarden,this.period);c.restore();}
     return;
    }
-   drawBuilding(c,sx,sy,u,b,this.race,this.era,questGarden);
+   drawBuilding(c,sx,sy,u,b,this.race,this.era,questGarden,this.period);
    if(b.type==='school'&&b.level>=2){
     const colors=['#6b9981','#4185ab','#8665ad'];
     c.fillStyle='#8a603c';c.fillRect(sx-u*.32,sy,u*.30,u*.05);
@@ -421,7 +422,7 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
   if(this.placement&&this.ghostType&&this.selected){
    c.save();const plot=this.selected;
    if(this.ghostRoute?.length){c.beginPath();for(const [i,cell] of this.ghostRoute.entries()){const [x,y]=this.worldToScreen(...cell);if(i)c.lineTo(x,y);else c.moveTo(x,y);}c.setLineDash([4,4]);c.lineWidth=3;c.strokeStyle='#fff3a8';c.stroke();c.setLineDash([]);}
-   const [x,y]=this.worldToScreen(plot.x,plot.y);c.globalAlpha=.57;drawBuilding(c,x,y,u,{type:this.ghostType,level:1,...plot},this.race,this.era);c.restore();
+   const [x,y]=this.worldToScreen(plot.x,plot.y);c.globalAlpha=.57;drawBuilding(c,x,y,u,{type:this.ghostType,level:1,...plot},this.race,this.era,false,this.period);c.restore();
   }
   const label=document.getElementById(this.guestView?'neighbour-weather':'village-weather');
   if(label&&label.textContent!==this.weather.label)label.textContent=this.weather.label;
@@ -543,7 +544,7 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
   this.cx=p.x;this.cy=p.y;this.zoom=Math.max(1.5,this.zoom);this.focusMayorUntil=performance.now()+6500;
  }
  objectAt(x,y){
-  const u=this.unit(),dprKey=this.race+'|'+buildingRevision+'|'+sceneryRevision;
+  const u=this.unit(),dprKey=this.period+'|'+this.race+'|'+buildingRevision+'|'+sceneryRevision;
   if(this.maskKey!==dprKey){this.masks=new Map();this.maskKey=dprKey;}
   for(let i=(this.objects?.length||0)-1;i>=0;i--){
    const o=this.objects[i];if(o.lights)continue;
