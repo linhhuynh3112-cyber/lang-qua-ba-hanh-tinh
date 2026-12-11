@@ -2,8 +2,9 @@ import {periods,periodIndex,periodBuildingName,celebratePeriod} from './human-hi
 import {trip,cartMove,cartMemory,dishes,loads,tilt} from './cart-journey.js';
 import {cartPanel,english,names as cartActivities} from './cart-view.js';
 import {identity,neighbourStory,encounter,helpResident,actionKey} from './villagers.js';
-import {paintTool} from './trade-art.js';
-import {paintResident,residentSheet} from './art.js';
+import {eraGreeting,eraActivity} from './period-life.js';
+import {paintActivity,activityNames} from './resident-life.js';
+import {paintResident,residentSheet,residentHeight,periodSheet} from './art.js';
 import {chapters,projectGoals,decorate,sendCargo,pickSpecialty,chooseStall,jointDelivery} from './town-projects.js';
 import {projectBoard,walletGap} from './project-board.js';
 import {schoolOrder,practicalOrder} from './village-economy.js';
@@ -388,7 +389,7 @@ function residentPanel(){
  const line=conversation.reply||(history?periods[periodIndex(state)].voice:route?neighbourStory(state,w):story?t.story:task.line);
  const memory=cartMemory(trip(state),t.prop);
  return {title:t.name+' · '+t.title,glyph:'people',body:`<article class="folk-talk" style="--trade:${t.colour}">
-  <div class="folk-intro"><canvas width="144" height="144" aria-hidden="true"></canvas><div><strong>${getBuildName(w.job.type,state.race)} · cấp ${w.job.level}</strong><p>${memory||t.hello}</p></div></div>
+  <div class="folk-intro"><canvas width="144" height="144" aria-hidden="true"></canvas><div><strong>${getBuildName(w.job.type,state.race)} · cấp ${w.job.level}</strong><p>${eraGreeting(periodIndex(state),w.role)}${memory?' '+escape(memory):''}</p></div></div>
   <blockquote role="status">${escape(line)}</blockquote>
   <div class="actions">${!history&&!story&&!route&&!conversation.reply&&task.action?button('help-resident',task.action.label,'button primary',actionKey(task.action)):''}
   ${button('resident-topic',story||route||conversation.reply?'Hôm nay cần gì?':'Kể mình nghe một chuyện','button secondary',story||route||conversation.reply?'work':'story')}
@@ -400,14 +401,16 @@ function residentPanel(){
 function drawPortrait(){
  const w=currentSpeaker(),canvas=dialog.querySelector('.folk-talk canvas');
  if(!w||!canvas)return;
- const c=canvas.getContext('2d'),t=identity(w),sheet=residentSheet(state.race,state.era);
+ const c=canvas.getContext('2d'),period=periodIndex(state),sheet=residentSheet(state.race,state.era),strides=periodSheet(state.race);
+ const pose={id:w.id,role:w.role,dx:1,dy:0,time:0,phase:0,period,activity:eraActivity(period,w.role),beat:.25};
+ canvas.setAttribute('aria-label',activityNames[pose.activity]);
  function paint(){
   if(!canvas.isConnected)return;
   c.clearRect(0,0,144,144);c.imageSmoothingEnabled=false;
-  paintResident(c,{id:w.id,role:w.role,dx:1,dy:0,time:0,phase:0},68,133,235,sheet);
-  paintTool(c,t.prop,102,94,68);
+  paintResident(c,pose,63,133,227,sheet,strides);
+  paintActivity(c,pose,63,133,residentHeight(w.role,227));
  }
- paint();if(!sheet.complete)sheet.addEventListener('load',paint,{once:true});
+ paint();for(const img of [sheet,strides])if(!img.complete)img.addEventListener('load',paint,{once:true});
 }
 function assistSpeaker(token){
  const w=currentSpeaker();if(!w)return show('villagers');
