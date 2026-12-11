@@ -723,7 +723,10 @@ test('flower fair resumes between the two chapters and opens exactly one stall i
  const {field,flowers}=await import('../dist/field.js');
  for(const bed of [0,1]){
   let s=initial();s.fieldwork={...field(s),cake:3};const o=fairOrder(s),wallet={...s.wallet};
-  assert.ok(fairDecision(s,0,o.total-1).message);assert.equal(s.flowerFair,undefined);
+  assert.match(fairDecision(s,0,o.total-1).message,/Còn thiếu một chiếc cho bác chèo ghe/);
+  assert.equal(s.flowerFair,undefined);
+  assert.match(fairDecision(s,0,o.total+o.perGroup).message,/dư bánh/);
+  assert.equal(s.flowerFair,undefined);
   fairDecision(s,0,o.total);assert.ok(fairDecision(s,1,bed).error);
   s=JSON.parse(JSON.stringify(s));assert.ok(usable(s));
   Object.assign(s.fieldwork,{garden:4,beds:[2,0]});
