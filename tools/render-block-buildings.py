@@ -223,23 +223,71 @@ def pond():
         box(16+x,16+(x%2),2,1,1,5+x,leaf)
 
 
-def plaza():
+def plaza(stage=0):
+    stonework = [('#be9270','#f5cc92'),('#9e817c','#e0b797'),
+                 ('#8ca9ad','#dddfbb'),('#535b83','#9fa7bf')]
+    grout, paving = stonework[stage]
     ground(0,0,22,21)
-    for i in range(1,21,4):
-        for j in range(1,20,4):
-            box(i,j,2,3,3,1,'#edc993' if (i+j)%8==2 else '#dba977')
-    for x in (2,16):
-        for y in (2,5):
-            box(x,y,2,2,2,2,mahogany)
-        box(x-1,2,4,4,6,1,oak)
-        post(x,1,3,8)
-        box(x-2,0,11,5,4,1,teal)
-        box(x,2,8,2,2,3,amber)
-    box(7,7,3,6,6,1,stone)
-    box(8,8,4,4,4,4,'#c85b40')
-    foliage(10,10,8,7,(green,leaf,lime))
-    for x,y in ((8,11),(11,9),(11,12)):
-        box(x,y,11,2,2,2,ember)
+    box(0,0,1,22,21,1,grout)
+    for x in range(1,21,4):
+        for y in range(1,20,4):
+            box(x,y,2,3,3,1,paving)
+    # Place the landmark on the far half, leaving the near edge for villagers.
+    cx,cy=8,7
+    if stage==0:
+        # Lotus pond with cupped pink petals, lily pads and two benches.
+        for x in range(-7,8):
+            for y in range(-6,7):
+                r=(x/7)**2+(y/6)**2
+                if r<=1:
+                    box(cx+x,cy+y,3,1,1,2,'#d29868' if r>.69 else '#49ada3')
+        for x,y in [(-3,2),(3,-2),(4,1)]:
+            box(cx+x,cy+y,5,3,2,1,'#629451')
+        for dx,dy in [(1,0),(-1,0),(0,1),(0,-1)]:
+            for n in range(1,4):
+                box(cx+dx*n-1,cy+dy*n-1,5+n,3,3,2,'#f08c9f' if n<3 else '#ffc1ba')
+        box(cx-1,cy-1,8,3,3,2,gold)
+    elif stage==1:
+        box(cx-4,cy-4,3,9,9,2,mahogany)
+        box(cx-3,cy-3,5,7,7,12,'#b76c50')
+        for z in (6,12,17):
+            box(cx-4,cy-4,z,9,9,1,'#e3b387')
+        for i in range(-2,3):
+            for j in range(-2,3):
+                if i*i+j*j<=5:
+                    box(cx+i,cy+4,14+j,1,1,1,cream)
+                    box(cx+4,cy+i,14+j,1,1,1,cream)
+        box(cx,cy+5,14,1,1,2,night)
+        box(cx+1,cy+5,14,1,1,1,night)
+        box(cx+5,cy,14,1,1,2,night)
+        for k in range(4):
+            box(cx-4+k,cy-4+k,18+k,9-2*k,9-2*k,1,teal)
+    elif stage==2:
+        for r,z in [(7,3),(4,7),(2,11)]:
+            for x in range(-r,r+1):
+                for y in range(-r,r+1):
+                    d=x*x+y*y
+                    if d<=r*r:
+                        box(cx+x,cy+y,z,1,1,2,cream if d>(r-1)**2 else sea)
+            box(cx-1,cy-1,z+2,3,3,2,'#80d7ca')
+        for dx,dy in [(4,0),(-4,0),(0,4),(0,-4)]:
+            box(cx+dx,cy+dy,5,1,1,3,sky)
+    else:
+        box(cx-5,cy-5,3,11,11,2,'#434c75')
+        box(cx-3,cy-3,5,7,7,2,teal)
+        # Two tilted orbital rings enclose the warm core.
+        for direction,col in [(-1,'#86e5e6'),(1,'#b49ae7')]:
+            for n in range(80):
+                angle=math.tau*n/80
+                x=round(6*math.cos(angle))
+                y=direction*round(3*math.cos(angle))
+                z=round(7*math.sin(angle))
+                box(cx+x,cy+y,13+z,2,2,2,col)
+        box(cx-1,cy-1,12,4,4,4,gold)
+    for x in (3,15):
+        box(x,16,3,1,2,2,wood)
+        box(x+3,16,3,1,2,2,wood)
+        box(x-1,16,5,6,2,1,oak if stage<2 else paving)
 
 
 def dock():
