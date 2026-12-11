@@ -11,7 +11,7 @@ import {paintService,paintCargo} from './service-scene.js';
 import {stepEvent,paintEvent} from './life-events.js';
 import {addMayor,mayorId,mayorSheet,paintMayor} from './mayor-map.js';
 import {mapGuides,paintGuide} from './guide-map.js';
-import {climate,paintSky,villageLife} from './climate.js';
+import {climate,groundLight,paintSky,villageLife} from './climate.js';
 import {bridgeEnds,paintBridge,walkingHeight} from './bridge.js';
 import {paintVillageEffects,paintPlazaLights,paintFloatingLights} from './village-effects.js';
 import {BUILDINGS, RACES, noise, terrainAt, inVillage, key} from './world.js';
@@ -30,10 +30,6 @@ function line(c,points,color,width=1){
 function oval(c,x,y,rx,ry,color){
  c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=color;c.fill();
 }
-function castShadow(c,x,y,u){
- const pts=[[-.34,-.03],[-.1,-.20],[.32,-.11],[.60,.04],[.55,.15],[.25,.24],[-.10,.15]];
- polygon(c,pts.map(([dx,dy])=>[x+dx*u,y+dy*u]),'#27394a35');
-}
 function drawBuilding(c,x,y,u,b,race,era,questGarden=false){
  if(b.type==='path'){
   polygon(c,[[x,y-u*.16],[x+u*.32,y],[x,y+u*.16],[x-u*.32,y]],'#efbf72');
@@ -45,7 +41,6 @@ function drawBuilding(c,x,y,u,b,race,era,questGarden=false){
  if(!img?.naturalWidth)return;
  const width=({school:1.17,hall:1.06,centre:1.06,garden:.90,'garden-beds':.90,pond:.90,plaza:.90,house:.92,'wood-house':.92}[name]??.94)*u*(1+.087*(b.level-1));
  const height=width*img.naturalHeight/img.naturalWidth;
- castShadow(c,x,y,width);
  c.drawImage(img,x-width*.5,y-height+width*.23,width,height);
  frontage(c,x,y,width,b,race,era);
  if(race!=='human'&&['school','hall','market','workshop','house'].includes(b.type)){
@@ -187,6 +182,7 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
   const ctx=layer.getContext('2d');
   ctx.setTransform(this.dpr,0,0,this.dpr,pad*this.dpr,pad*this.dpr);ctx.imageSmoothingQuality='high';
   paintGround(this,ctx);
+  this.shadowKey=null;
   this.objects=[];this.ripples=[];
   for(const t of this.visible){
    const b=this.v.buildings[key(t.x,t.y)],drawTree=t.vegetation&&(!inVillage(this.v,t.x,t.y)||Math.abs(t.x)+Math.abs(t.y)>5);
@@ -304,7 +300,6 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
    return;
   }
   const species=stone?'rocks':detail>.92?'flame-tree':detail>.848?'bamboo':'fruit';
-  castShadow(c,sx+width*.10,sy,width*.87);
   c.save();
   if(!stone&&!this.reduce&&time){
    const phase=time*.00125+t.x*.8+t.y*.45,wind=this.weather?.sky==='wind'?1.7:1;
@@ -313,6 +308,29 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
   }
   drawScenery(c,species,sx,sy,width*(species==='rocks'?.8:1.22),Math.min(3,Math.floor(variant*4)),t.x%2===0);
   c.restore();
+ }
+ drawGroundShadows(target,light,time,shiftX,shiftY){
+  const {pad,width,height}=this;
+  // One silhouette layer keeps overlapping shadows from darkening each other.
+  const key=[light.dx.toFixed(2),light.dy.toFixed(2),
+   this.jobs?.some(j=>buildProgress(j.b)<1)?Math.floor(Date.now()/1000):'ready'].join('|');
+  if(this.shadowKey!==key){
+   const layer=this.shadowLayer??=document.createElement('canvas');
+   layer.width=Math.ceil(width+2*pad);layer.height=Math.ceil(height+2*pad);
+   const c=layer.getContext('2d');
+   for(const o of this.objects){
+    if(o.lights)continue;
+    const {sx,sy}=o.t;
+    c.setTransform(1,0,-light.dx,-light.dy,sx+pad,sy+pad);
+    c.translate(-sx,-sy);
+    this.paintItem(c,o,time);
+   }
+   c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-in';
+   c.fillStyle='#253344';c.fillRect(0,0,layer.width,layer.height);
+   c.globalCompositeOperation='source-over';this.shadowKey=key;
+  }
+  target.save();target.globalAlpha*=light.alpha;
+  target.drawImage(this.shadowLayer,shiftX-pad,shiftY-pad);target.restore();
  }
  drawWater(target,time,shiftX,shiftY){
   if(!this.ripples.length)return;
@@ -387,6 +405,12 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
   c.drawImage(this.layer,Math.round((shiftX-this.pad)*d),Math.round((shiftY-this.pad)*d));
   c.setTransform(d,0,0,d,0,0);c.imageSmoothingQuality=this.renderScale<1?'low':'high';
   this.drawWater(c,time,shiftX,shiftY);
+  const stamp=Math.floor(Date.now()/1000),weatherKey=[stamp,this.v.planet,this.v.seed,this.skyPreset].join('|');
+  if(this.weatherKey!==weatherKey){
+   this.weatherKey=weatherKey;this.weather=climate(this.v,stamp,this.skyPreset);
+  }
+  const light=groundLight(this.weather);
+  this.drawGroundShadows(c,light,time,shiftX,shiftY);
   const mark=this.placement?this.hover||this.selected:this.selected;
   if(mark){
    const [x,y]=this.worldToScreen(mark.x,mark.y);
@@ -398,10 +422,6 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
    c.save();const plot=this.selected;
    if(this.ghostRoute?.length){c.beginPath();for(const [i,cell] of this.ghostRoute.entries()){const [x,y]=this.worldToScreen(...cell);if(i)c.lineTo(x,y);else c.moveTo(x,y);}c.setLineDash([4,4]);c.lineWidth=3;c.strokeStyle='#fff3a8';c.stroke();c.setLineDash([]);}
    const [x,y]=this.worldToScreen(plot.x,plot.y);c.globalAlpha=.57;drawBuilding(c,x,y,u,{type:this.ghostType,level:1,...plot},this.race,this.era);c.restore();
-  }
-  const stamp=Math.floor(Date.now()/1000),weatherKey=[stamp,this.v.planet,this.v.seed,this.skyPreset].join('|');
-  if(this.weatherKey!==weatherKey){
-   this.weatherKey=weatherKey;this.weather=climate(this.v,stamp,this.skyPreset);
   }
   const label=document.getElementById(this.guestView?'neighbour-weather':'village-weather');
   if(label&&label.textContent!==this.weather.label)label.textContent=this.weather.label;
@@ -438,6 +458,11 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
    const [x,y]=this.project(p.x,p.y,walkingHeight(this,p.x,p.y));
    if(x< -u||y< -u||x>this.width+u||y>this.height+u)continue;
    this.peopleOnScreen.push({p,x,y,depth:p.x+p.y});
+   const height=p.animal?u*.22:p.id===mayorId?u*.55:residentHeight(p.role,u);
+   const dx=light.dx*height,dy=light.dy*height;
+   c.save();c.globalAlpha*=light.alpha*(p.opacity??1);c.fillStyle='#253344';
+   c.beginPath();c.ellipse(x+dx/2,y+dy/2,Math.hypot(dx,dy)/2+height*.10,
+    height*.105,Math.atan2(dy,dx),0,Math.PI*2);c.fill();c.restore();
   }
   let person=0;
   c.save();c.translate(shiftX,shiftY);

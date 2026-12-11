@@ -30,6 +30,19 @@ export function climate(v,seconds,preset){
  }
  return current;
 }
+// Screen-space projection of a vertical unit onto the ground plane.
+export function groundLight(weather){
+ const sample=({hour,sky})=>{
+  const diffuse=['rain','snow','dust'].includes(sky);
+  return {dx:[.68,.12,-.78,.23][hour],dy:[.23,.12,.28,.14][hour],
+   alpha:(hour===3?.13:.29)*(diffuse?.50:1)};
+ };
+ const current=sample(weather);
+ if(!weather.previous)return current;
+ const previous=sample(weather.previous);
+ for(const k of ['dx','dy','alpha'])current[k]=previous[k]+(current[k]-previous[k])*weather.blend;
+ return current;
+}
 export function paintSky(scene,c,t,weather){
  if(weather.previous){
   c.save();c.globalAlpha*=1-weather.blend;paintConditions(scene,c,t,weather.previous);c.restore();
@@ -39,7 +52,7 @@ export function paintSky(scene,c,t,weather){
 function paintConditions(scene,c,t,weather){
  const {width:w,height:h}=scene,{sky,hour,season}=weather;
  c.save();
- const grad=c.createLinearGradient(0,0,w,h);
+ const grad=c.createLinearGradient(hour===2?w:0,0,hour===2?0:w,h);
  const light=['#ffcc701b','#fff1af08','#f98c492e','#192c6090'][hour];
  grad.addColorStop(0,light);grad.addColorStop(1,hour===3?'#28254f68':season===3?'#92b8d411':'#143d550a');
  c.fillStyle=grad;c.fillRect(0,0,w,h);

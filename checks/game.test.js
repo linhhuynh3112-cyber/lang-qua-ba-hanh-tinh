@@ -1051,3 +1051,14 @@ test('cart resident turns on the garden approach and waits on a walkable tile',a
  assert.equal(cartResident(scene,2000).walking,false);
  v.cartTrip={stage:'load'};assert.equal(cartResident(scene,0),null);
 });
+
+test('ground shadows reverse in the afternoon and soften in poor light',async()=>{
+ const {groundLight}=await import('../dist/climate.js');
+ const morning={hour:0,sky:'sun'},afternoon={hour:2,sky:'sun'},a=groundLight(morning),b=groundLight(afternoon);
+ assert.ok(a.dx>0&&b.dx<0);
+ assert.ok(Math.abs(groundLight({hour:1,sky:'sun'}).dx)<a.dx);
+ for(const sky of ['rain','dust','snow'])assert.ok(groundLight({hour:0,sky}).alpha<a.alpha);
+ assert.ok(groundLight({hour:3,sky:'night'}).alpha<a.alpha);
+ const midpoint=groundLight({...afternoon,previous:morning,blend:.5});
+ assert.ok(Math.abs(midpoint.dx-(a.dx+b.dx)/2)<1e-8);
+});
