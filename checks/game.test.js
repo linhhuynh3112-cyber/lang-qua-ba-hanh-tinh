@@ -843,3 +843,45 @@ test('village work persists across reload and harvest and barter conserve goods'
  assert.equal(buildProgress({level:2}),1);
  assert.equal(carrier([[0,0],[1,0],[1,1]],.75,500).y,.5);
 });
+
+test('guided examples, saved help and one reward per worked-example turn across skills', async()=>{
+ const {lessonHelp}=await import('../dist/store.js');
+ const {guidedStep}=await import('../dist/guided-step.js');
+ for(const [subject,skills] of Object.entries(SKILLS)){
+  for(const skill of skills)for(const difficulty of ['standard','advanced']){
+   let s=initial();
+   nextQuestion(s,subject,skill.id,1,difficulty);
+   const q=questionFrom(s),step=guidedStep(q);
+   assert.equal(new Set(step.options).size,2);
+   const wallet={...s.wallet};
+   const help=(action,value)=>lessonHelp(s,q.id,action,value);
+   assert.ok(help('solution'));
+   assert.equal(grade(s,q.id,q.options.find(v=>v!==q.answer),awards).correct,false);
+   assert.equal(s.pending.usedHint,undefined);
+   assert.equal(help('hint'),'');
+   assert.equal(help('hint'),'');
+   assert.equal(help('step'),'');
+   assert.ok(help('try',step.options.find(v=>v!==step.right)));
+   assert.ok(help('solution'));
+   assert.equal(help('try',step.right),'');
+   assert.equal(help('solution'),'');
+   const raw=JSON.stringify(s);
+   s=readSave({getItem:()=>raw});
+   assert.equal(s.pending.help,'worked');
+   assert.equal(s.practiceLog[q.skill].outcome,'sample');
+   assert.ok(grade(s,q.id,q.answer,awards).error);
+   assert.equal(help('replace'),'');
+   assert.ok(help('replace'));
+   const other=questionFrom(s);
+   assert.notDeepEqual([q.prompt,q.passage,q.answer],[other.prompt,other.passage,other.answer]);
+   assert.equal(other.skill,q.skill);
+   assert.equal(other.difficulty,q.difficulty);
+   assert.equal(s.counts[subject],0);
+   assert.deepEqual(s.wallet,wallet);
+   assert.equal(grade(s,other.id,other.answer,awards).correct,true);
+   assert.ok(grade(s,other.id,other.answer,awards).error);
+   assert.equal(s.counts[subject],1);
+   assert.equal(s.progress[subject][q.skill],1);
+  }
+ }
+});

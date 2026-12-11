@@ -26,7 +26,8 @@ import {
  getBuildName,getCost,capacity,placement,construct,upgrades,upgrade,canAfford,key,terrainWater,terrainAt,
  settlementCount,planetAvailability,foundingPrice,found,expand,expansionPrice,newGame,claim
 } from './world.js';
-import {usable,readSave,save,STORAGE_KEY,nextQuestion,questionFrom,answerReward,grade} from './store.js';
+import {guidedStep} from './guided-step.js';
+import {lessonHelp,usable,readSave,save,STORAGE_KEY,nextQuestion,questionFrom,answerReward,grade} from './store.js';
 import {storyAt,villageStory,workshopPrompt} from './stories.js';
 import {mathModel} from './models.js';
 import {attachPad} from './scratchpad.js';
@@ -51,7 +52,7 @@ const tag=(text,css='')=>`<span class="tag ${css}">${text}</span>`;
 let inspectedEra=0;
 let state=readSave();
 let scene,mode='',dialog,layer=null,filter='all',buildType='',picked=null;
-let learn={subject:'',skill:'',level:0,chosen:'',result:null,hint:false};
+let learn={subject:'',skill:'',level:0,chosen:'',result:null};
 let worldForm={planet:'',terrain:'valley'};
 let setup={phase:0,planet:'earth',terrain:'valley',race:'woodland',gender:'female'};
 let quiet=localStorage.getItem('lang-quiet')!=='false',toneContext,toastTimer;
@@ -463,6 +464,13 @@ function learningPanel(){
  if(!q)return {title:sub.name,body:button('next-question','Mở câu hỏi','button primary')};
  const chapter=storyAt(story.index-story.part+subjects.indexOf(subject)),inStory=story.task.subject===subject;
  const done=learn.result?.correct===true,wrong=learn.result?.correct===false;
+ const pending=state.pending;
+ if(!done&&pending?.help==='worked'){
+  return {title:'Đã học mẫu · '+q.skillName,glyph:sub.icon,body:`<div class="question">
+   ${q.passage?'<blockquote>'+escape(q.passage)+'</blockquote>':''}<h3>${escape(q.prompt)}</h3>
+   <strong>Lời giải</strong><p>${escape(q.explain)}</p><p>Em hãy vận dụng cách làm vào một câu mới cùng kỹ năng để nhận thưởng.</p>
+   ${button('lesson-replace','Làm câu cùng kỹ năng','button primary')}</div>`};
+ }
  const earned=done&&inStory&&learn.advanced;
  let guide='';
  if(done||wrong){
@@ -472,9 +480,24 @@ function learningPanel(){
   guide=`<section class="feedback reaction ${done?'good':'try'}" tabindex="-1" aria-label="${title} ${line}">
    <div class="reaction-strip">${reactionStage(prop,mayorPortrait())}
     <div class="reaction-speech"><small>${title}</small><strong>${line}</strong></div></div>
-   <div class="reaction-detail"><p>${escape(detail+(done?q.explain:q.hint))}</p>${done?price({[subject]:learn.result.amount}):''}</div></section>`;
- }else if(learn.hint){
-  guide=`<div class="feedback try" role="status"><strong>Gợi ý</strong><p>${escape(q.hint)}</p></div>`;
+   <div class="reaction-detail"><p>${escape(detail+(done?q.explain:'Em hãy đọc lại yêu cầu và kiểm tra phần em vừa chọn.'))}</p>${done?price({[subject]:learn.result.amount}):''}</div></section>`;
+ }
+ if(!done&&pending?.usedHint){
+  guide+=`<div class="feedback try" role="status"><strong>Gợi ý</strong><p>${escape(q.hint)}</p></div>`;
+ }
+ let helpAction=button('hint','Gợi ý miễn phí','button secondary');
+ if(!done&&pending?.usedHint){
+  helpAction='';
+  if(!pending.help)helpAction=button('lesson-step','Cùng làm bước đầu','button secondary');
+  if(pending.help==='step'){
+   const step=guidedStep(q);
+   guide+=`<section class="feedback"><strong>Cùng làm bước đầu</strong><p>${escape(step.prompt)}</p>
+    <div class="actions">${step.options.map((v,i)=>button('lesson-try',escape(v),'button secondary',i)).join('')}</div></section>`;
+  }
+  if(pending.help==='ready'){
+   guide+='<p role="status">Em đã làm đúng bước đầu. Giờ em hãy thử lại câu chính.</p>';
+   helpAction=button('lesson-solution','Xem lời giải và đổi câu nhận thưởng','text-button');
+  }
  }
  const kind=learn.choice?'choice':challenge(q);
  const model=subject==='math'?mathModel(q,learn.modelValue):'';
@@ -525,7 +548,7 @@ function learningPanel(){
  ${tools?`<div class="lesson-tool">${tools}</div>`:''}
  ${subject==='math'&&learn.pad?`<div class="scratchpad"><canvas aria-label="Giấy nháp để vẽ hoặc viết phép tính"></canvas>${button('erase-pad','Xóa nét','text-button')}</div>`:''}
  ${response}</div>
- ${guide}${done&&learn.result.cupChanged?cupFeedback():''}${done?guides.map((_,i)=>readyToReturn(state,i)&&guides[i].paths[state.journal[i].path][1]===subject?button('visit-guide','Báo tin cho '+guideName(state.race,i),'button secondary',i):'').join(''):''}<div class="actions learn-actions">${done?`${button('close','Về làng','button secondary')}${inStory&&story.task.done?button('next-question','Luyện tiếp','button secondary')+button('claim','Hoàn thành và nhận thưởng','button primary',story.task.id):button('next-question','Tiếp tục','button primary')}`: `${button('hint','Gợi ý','button secondary')}<button type="button" data-act="check-answer" class="button primary"${learn.chosen?'':' disabled'}>Kiểm tra</button>`}</div></div>`};
+ ${guide}${done&&learn.result.cupChanged?cupFeedback():''}${done?guides.map((_,i)=>readyToReturn(state,i)&&guides[i].paths[state.journal[i].path][1]===subject?button('visit-guide','Báo tin cho '+guideName(state.race,i),'button secondary',i):'').join(''):''}<div class="actions learn-actions">${done?`${button('close','Về làng','button secondary')}${inStory&&story.task.done?button('next-question','Luyện tiếp','button secondary')+button('claim','Hoàn thành và nhận thưởng','button primary',story.task.id):button('next-question','Tiếp tục','button primary')}`: `${helpAction}<button type="button" data-act="check-answer" class="button primary"${learn.chosen?'':' disabled'}>Kiểm tra</button>`}</div></div>`};
 }
 const meter=(now,total)=>`<span class="meter" role="progressbar" aria-valuenow="${Math.min(now,total)}" aria-valuemin="0" aria-valuemax="${total}"><i style="--fill:${Math.min(now/total,1)*100}%"></i></span>`;
 function milestone(){
@@ -548,7 +571,7 @@ function journalPanel(){
  return {title:'Nhật ký phiêu lưu',glyph:'journal',style:'wide field-journal',body:`
  <div class="rpg-id">${mayorPortrait()}<div><small>Danh hiệu thị trưởng</small><h3>${rank(state)}</h3><p>${finished} / 3 kỷ vật của làng</p></div>${button('tailor','Tiệm may & tủ đồ','button secondary')}</div>
  <div class="rpg-entry">${button('locate-mayor','Tìm thị trưởng trên bản đồ','button secondary')}</div>
- <details class="town-record"><summary>Nhật ký khu vườn và nhận xét cho phụ huynh</summary>${fieldReport(state)}${subjects.flatMap(k=>SKILLS[k].filter(t=>state.practiceLog?.[t.id]).map(t=>'<p>'+escape(t.name)+' · '+({first:'đúng ngay',hint:'đúng sau gợi ý',retry:'đúng sau khi tự sửa'}[state.practiceLog[t.id].outcome]||'đã luyện')+'.</p>')).join('')}${button('field-go','Thăm lại khu vườn','button secondary','garden')}</details><div class="rpg-guides">${guides.map((g,i)=>`<button data-act="visit-guide" data-value="${i}">${guidePic(i)}<span><small>${g.role} · ${guideName(state.race,i)}</small><strong>${g.title}</strong><em>${records[i]?.done?'Đã nhận '+g.item:readyToReturn(state,i)?'Quay lại báo tin':records[i]?'Đang giúp':'Gặp và trò chuyện'}</em></span></button>`).join('')}</div>`};
+ <details class="town-record"><summary>Nhật ký khu vườn và nhận xét cho phụ huynh</summary>${fieldReport(state)}${subjects.flatMap(k=>SKILLS[k].filter(t=>state.practiceLog?.[t.id]).map(t=>'<p>'+escape(t.name)+' · '+({first:'đúng ngay',hint:'đúng sau gợi ý',retry:'đúng sau khi tự sửa',sample:'đã học mẫu'}[state.practiceLog[t.id].outcome]||'đã luyện')+'.</p>')).join('')}${button('field-go','Thăm lại khu vườn','button secondary','garden')}</details><div class="rpg-guides">${guides.map((g,i)=>`<button data-act="visit-guide" data-value="${i}">${guidePic(i)}<span><small>${g.role} · ${guideName(state.race,i)}</small><strong>${g.title}</strong><em>${records[i]?.done?'Đã nhận '+g.item:readyToReturn(state,i)?'Quay lại báo tin':records[i]?'Đang giúp':'Gặp và trò chuyện'}</em></span></button>`).join('')}</div>`};
 }
 function visitPanel(){
  const i=visiting,g=guides[i],r=state.journal?.[i],route=r&&g.paths[r.path],ready=readyToReturn(state,i);
@@ -714,7 +737,7 @@ function weeklyPanel(){
 }
 function parentPanel(){
  const f=field(state);
- const rows=subjects.flatMap(k=>SKILLS[k].filter(t=>state.practiceLog?.[t.id]).map(t=>'<li>'+escape(t.name)+' · '+({first:'đúng ngay',hint:'đúng sau gợi ý',retry:'tự sửa đúng'}[state.practiceLog[t.id].outcome])+'</li>'));
+ const rows=subjects.flatMap(k=>SKILLS[k].filter(t=>state.practiceLog?.[t.id]).map(t=>'<li>'+escape(t.name)+' · '+({first:'đúng ngay',hint:'đúng sau gợi ý',retry:'tự sửa đúng',sample:'đã học mẫu'}[state.practiceLog[t.id].outcome])+'</li>'));
  return {title:'Góc phụ huynh',glyph:'book',body:`${weeklyPanel()}<h3>Con đã làm được gì?</h3>${fieldReport(state)}${rows.length?'<ul>'+rows.join('')+'</ul>':''}<h3>Cùng con kể chuyện làng</h3><p>${f.garden===4?'Con đã trồng hoa gì ở mỗi luống? Nếu khách muốn đến luống còn lại, con sẽ nghe được từ chỉ màu nào?':f.cake===3?'Chiếc bánh cuối cùng thuộc về ai? Chi tiết nào trong bếp giúp con biết điều đó?':'Con có thể chỉ cho bố mẹ cư dân đang cần giúp và nói xem mình sẽ thử cách nào trước không?'}</p>${button('duo','Cùng con chơi Thuyền đèn','button primary')}`};
 }
 function frameReport(){
@@ -744,8 +767,22 @@ function coordinatesPanel(){
  <div class="coordinates"><label>Ngang (X)<input id="coord-x" type="number" inputmode="numeric" value="${picked?.x??0}"></label><label>Dọc (Y)<input id="coord-y" type="number" inputmode="numeric" value="${picked?.y??0}"></label></div>
  <p class="details">Hiện tại làng có các ô từ −${activeVillage(state).radius} đến ${activeVillage(state).radius} theo mỗi chiều.</p>${button('coordinate-confirm','Chọn ô','button primary')}`};
 }
+function useLessonHelp(action,index){
+ const q=questionFrom(state);
+ if(!q||learn.result?.correct||q.id!==learn.subject+'-'+learn.serial)return;
+ const value=action==='try'?guidedStep(q).options[Number(index)]:undefined;
+ transact(s=>lessonHelp(s,q.id,action,value),()=>{
+  if(action==='replace'){
+   const guide=learn.guide;
+   resumeLesson(state.pending);
+   learn.guide=guide;
+  }
+  learn.result=null;
+  renderDialog();
+ });
+}
 function resumeLesson(pending){
- learn={subject:pending.subject,skill:pending.auto?'':pending.skill,level:pending.level,serial:pending.serial,settingsOpen:learn.settingsOpen??false,chosen:'',result:null,hint:false};
+ learn={subject:pending.subject,skill:pending.auto?'':pending.skill,level:pending.level,serial:pending.serial,settingsOpen:learn.settingsOpen??false,chosen:'',result:null};
 }
 function ask(subject,skill='',fresh=false,selection,guide){
  const level=Math.min(2,state.era);
@@ -922,7 +959,11 @@ const menuActions={
   if(!q||learn.result?.correct)return;
   learn.chosen=q.options[Number(v)];learn.result=null;renderDialog();
  },
- hint:()=>{const q=questionFrom(state);if(!q)return;transact(s=>{if(questionFrom(s)?.id!==q.id)return 'Câu hỏi đã thay đổi.';s.pending.usedHint=true;},()=>{learn.hint=true;renderDialog();});},
+ hint:()=>useLessonHelp('hint'),
+ 'lesson-step':()=>useLessonHelp('step'),
+ 'lesson-try':v=>useLessonHelp('try',v),
+ 'lesson-solution':()=>useLessonHelp('solution'),
+ 'lesson-replace':()=>useLessonHelp('replace'),
  'check-answer':()=>{
   const q=questionFrom(state),option=learn.chosen,lesson=learn;
   if(!q||!option)return;
@@ -941,7 +982,7 @@ const menuActions={
    if(layer!=='learn'||learn!==lesson||learn.subject!==q.subject)return;
    learn.reaction=nextReaction(result.correct,learn.retried);
    if(!result.correct)learn.retried=true;
-   learn.result=result;learn.advanced=result.advanced;learn.hint=false;renderDialog();
+   learn.result=result;learn.advanced=result.advanced;renderDialog();
    const card=dialog.querySelector('.reaction');
    card.classList.add('react-now');
    card.focus({preventScroll:true});

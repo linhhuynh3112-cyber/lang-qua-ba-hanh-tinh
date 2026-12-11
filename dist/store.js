@@ -5,6 +5,7 @@ import {validEconomy} from './village-economy.js';
 import {validField} from './field.js';
 import {validCup} from './neighbours.js';
 import {validCloset,validJournal} from './adventure.js';
+import {guidedStep} from './guided-step.js';
 import {generate} from './questions.js';
 import {CURRENCIES, PLANETS, TERRAINS, RACES, BUILDINGS, checkEra, dailyQuest, key} from './world.js';
 
@@ -20,13 +21,13 @@ export function usable(s){
  if(s.bonusCarry!==undefined&&(!s.bonusCarry||typeof s.bonusCarry!=='object'||Array.isArray(s.bonusCarry)||!Object.entries(s.bonusCarry).every(([k,v])=>Object.hasOwn(CURRENCIES,k)&&Number.isInteger(v)&&v>=0&&v<100)))return false;
  if(s.puzzleStage!==undefined&&(!Number.isInteger(s.puzzleStage)||s.puzzleStage<0||s.puzzleStage>3))return false;
  if(!Object.entries(s.worlds).every(([p,v])=>PLANETS[p]&&p===v.planet&&TERRAINS[v.terrain]&&Number.isInteger(v.radius)&&v.radius>=12&&Number.isSafeInteger(v.seed)&&v.buildings&&Object.entries(v.buildings).every(([k,b])=>BUILDINGS[b.type]&&Number.isInteger(b.x)&&Number.isInteger(b.y)&&Math.abs(b.x)<=v.radius&&Math.abs(b.y)<=v.radius&&k===key(b.x,b.y)&&Number.isInteger(b.level)&&b.level>=1&&b.level<=3)))return false;
- if(s.practiceLog!==undefined&&(!s.practiceLog||typeof s.practiceLog!=='object'||Array.isArray(s.practiceLog)||!Object.values(s.practiceLog).every(r=>r&&Object.hasOwn(CURRENCIES,r.subject)&&Number.isSafeInteger(r.serial)&&['first','hint','retry'].includes(r.outcome))))return false;
+ if(s.practiceLog!==undefined&&(!s.practiceLog||typeof s.practiceLog!=='object'||Array.isArray(s.practiceLog)||!Object.values(s.practiceLog).every(r=>r&&Object.hasOwn(CURRENCIES,r.subject)&&Number.isSafeInteger(r.serial)&&['first','hint','retry','sample'].includes(r.outcome))))return false;
  if(s.duoWins!==undefined&&(!Number.isSafeInteger(s.duoWins)||s.duoWins<0))return false;
  if(Object.values(s.worlds).some(v=>v.planned!==undefined&&!Object.hasOwn(BUILDINGS,v.planned)))return false;
  if(Object.values(s.worlds).some(v=>v.crop!==undefined&&(!v.crop||!Number.isSafeInteger(v.crop.at)||v.crop.at<0)))return false;
  if(!validDays(s.villageDays))return false;
  if(!validEconomy(s)||!validField(s.fieldwork)||!validFair(s)||!validCup(s.cup)||!validCloset(s)||!validJournal(s))return false;
- return !s.pending||(CURRENCIES[s.pending.subject]&&Number.isSafeInteger(s.pending.serial)&&s.pending.serial===s.serial&&Number.isInteger(s.pending.level)&&s.pending.level>=0&&s.pending.level<=3&&typeof s.pending.skill==='string'&&(s.pending.difficulty===undefined||validDifficulty(s.pending.difficulty)));
+ return !s.pending||((s.pending.help===undefined||['step','ready','worked'].includes(s.pending.help))&&CURRENCIES[s.pending.subject]&&Number.isSafeInteger(s.pending.serial)&&s.pending.serial===s.serial&&Number.isInteger(s.pending.level)&&s.pending.level>=0&&s.pending.level<=3&&typeof s.pending.skill==='string'&&(s.pending.difficulty===undefined||validDifficulty(s.pending.difficulty)));
 }
 export function readSave(storage=localStorage) {
  try{const raw=storage.getItem(STORAGE_KEY);if(!raw)return null;const s=JSON.parse(raw);return usable(s)?s:null;}catch{return null;}
@@ -44,12 +45,40 @@ export function questionFrom(state){
  const p=state.pending;
  return p?generate(p.subject,state.seed,p.serial,p.level,p.skill,p.difficulty):null;
 }
+// Transitions are bound to the visible question, including after a reload or a tab switch.
+export function lessonHelp(state,id,action,value){
+ const q=questionFrom(state),p=state.pending;
+ if(!q||q.id!==id)return 'Câu hỏi đã thay đổi. Em hãy mở lại bài.';
+ if(action==='hint'&&!p.help){p.usedHint=true;return '';}
+ if(action==='step'&&p.usedHint&&!p.help){p.help='step';return '';}
+ if(action==='try'&&p.help==='step'){
+  if(value!==guidedStep(q).right)return 'Em thử lại bước nhỏ này nhé.';
+  p.help='ready';return '';
+ }
+ if(action==='solution'&&p.help==='ready'){
+  p.help='worked';
+  (state.practiceLog??={})[q.skill]={subject:q.subject,serial:p.serial,outcome:'sample'};
+  return '';
+ }
+ if(action==='replace'&&p.help==='worked'){
+  for(let serial=p.serial+1;serial<=p.serial+128;serial++){
+   const other=generate(q.subject,state.seed,serial,p.level,q.skill,p.difficulty);
+   if(other.prompt===q.prompt&&other.passage===q.passage&&other.answer===q.answer)continue;
+   state.serial=serial;
+   state.pending={subject:q.subject,skill:q.skill,level:p.level,serial,difficulty:p.difficulty,auto:p.auto};
+   return '';
+  }
+  return 'Chưa tạo được câu mới cùng kỹ năng.';
+ }
+ return 'Bước hỗ trợ này đã thay đổi. Em hãy mở lại bài.';
+}
 export function answerReward(base,difficulty){
  return difficulty==='advanced'?Math.round(base*1.5):base;
 }
 export function grade(state,id,answer,awards,constructed=false){
  const q=questionFrom(state);
  if(!q||q.id!==id)return {error:'Câu này đã được xử lý. Em hãy mở câu tiếp theo.'};
+ if(state.pending.help==='worked')return {error:'Em hãy làm câu mới cùng kỹ năng để nhận thưởng.'};
  if(constructed&&/^\d+$/.test(q.answer)&&/^\d{1,12}$/.test(answer))answer=String(Number(answer));
  if(!constructed&&!q.options.includes(answer))return {error:'Em hãy chọn một phương án.'};
  if(answer!==q.answer)return {correct:false,q};
