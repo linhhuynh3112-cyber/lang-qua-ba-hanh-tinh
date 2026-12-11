@@ -114,7 +114,7 @@ export function cartMove(s,planet,revision,op,value){
   if(!feedback){
    if(!t.done.includes(t.task))t.done.push(t.task);
    if(t.task==='sign')t.sign=t.pieces[1];
-   feedback=({sign:'Khách đã đến lớp. Tấm biển của em được gắn cạnh trường.',shelf:'Kệ đã đứng thẳng. Mực xếp tập mẫu lên kệ mới.',sign:'Nếu chỉ thấy màu mái, người đi đường có phân biệt được hai ngôi nhà không?',message:'Người giao thư đã tìm đúng nhà của Mực.',order:'Khách kiểm túi rồi gật đầu: “Thank you!”',water:'Hai luống đã đủ nước. Mầm khóa van.',portions:'Năm người đã có phần ăn. Vừng mời cả bàn ngồi xuống.'})[t.task];
+   feedback=({sign:'Khách đã đến lớp. Tấm biển của em được gắn cạnh trường.',shelf:'Kệ đã đứng thẳng. Mực xếp tập mẫu lên kệ mới.',message:'Người giao thư đã tìm đúng nhà của Mực.',order:'Khách kiểm túi rồi gật đầu: “Thank you!”',water:'Hai luống đã đủ nước. Mầm khóa van.',portions:'Năm người đã có phần ăn. Vừng mời cả bàn ngồi xuống.'})[t.task];
    t.task='';t.pieces=[];
   }
  }else if(op==='dispatch'&&t.delivered&&Object.hasOwn(loads,value)&&s.active===s.origin){

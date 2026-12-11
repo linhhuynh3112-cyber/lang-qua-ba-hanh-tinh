@@ -995,6 +995,22 @@ test('cart trips restore every step, apply different transport rules, and pay on
  }
 });
 
+test('school sign gives route-specific feedback and persists completion after a retry',async()=>{
+ const {cartMove,initialTrip,trip}=await import('../dist/cart-journey.js');
+ const s=initial(),v=activeVillage(s);v.cartTrip={...initialTrip(),delivered:true,stage:'arrived',steps:3};
+ const act=(op,val='')=>assert.equal(cartMove(s,s.active,trip(s).rev,op,val),'');
+ act('activity','sign');act('hint');assert.match(trip(s).feedback,/màu mái/);
+ act('piece',0);act('piece',2);act('check');
+ assert.match(trip(s).feedback,/Khách đang đứng cạnh ao/);
+ assert.equal(trip(s).task,'sign');assert.ok(!trip(s).done.includes('sign'));
+ act('undo');act('piece',1);act('check');
+ assert.equal(trip(s).feedback,'Khách đã đến lớp. Tấm biển của em được gắn cạnh trường.');
+ assert.equal(trip(s).task,'');
+ const restored=JSON.parse(JSON.stringify(s));
+ assert.ok(usable(restored));assert.equal(trip(restored).sign,1);
+ assert.equal(trip(restored).done.filter(task=>task==='sign').length,1);
+});
+
 test('town activities provide retries, keep signs, shelf and menu, and send one actual parcel per destination',async()=>{
  const {cartMove,initialTrip,trip,targetDepth,cartMemory,activities}=await import('../dist/cart-journey.js');
  const s=initial(),v=activeVillage(s);v.cartTrip={...initialTrip(),delivered:true,stage:'arrived',steps:3};
