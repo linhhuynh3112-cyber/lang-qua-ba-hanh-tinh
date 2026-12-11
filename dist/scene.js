@@ -1,3 +1,4 @@
+import {paintCartLandmarks} from './cart-map.js';
 import {tradeFor} from './villagers.js';
 import {paintTool} from './trade-art.js';
 import {buildProgress,carrier,cropStage,workLabels} from './village-work.js';
@@ -478,6 +479,7 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
   this.atmosphere(c,time,shiftX,shiftY);
   paintSky(this,c,time/1000,this.weather);
   overhead(this,c,time);
+  paintCartLandmarks(this,c,time);
   stepEvent(this,this.eventTime||0);paintEvent(this,c,this.eventTime||0);
   this.mayorBadge=null;
   if(this.focusMayorUntil>performance.now()){
@@ -531,6 +533,7 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
  }
  pick(x,y){
   if(!this.v)return;
+  if(!this.placement&&this.cartHit&&Math.hypot(x-this.cartHit[0],y-this.cartHit[1]+12)<27){this.openCart?.();return;}
   if(!this.placement&&this.mayorBadge&&Math.abs(x-this.mayorBadge[0])<42&&Math.abs(y-this.mayorBadge[1])<12){this.openMayor?.();return;}
   if(!this.placement&&this.letterAnchor&&Math.hypot(x-this.letterAnchor[0],y-this.letterAnchor[1])<20){
    this.openLetter?.();return;
