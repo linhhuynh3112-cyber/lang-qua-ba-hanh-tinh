@@ -250,6 +250,46 @@ def geological(kind):
         clump(-5,0,4,3,2,1,'#78a15c')
 
 
+def banyan():
+    bark='#916149'
+    for x,y in [(-9,2),(7,4),(1,-7),(-1,8)]:
+        twig((x,y,0),(0,0,10),3,bark)
+    twig((0,0,1),(-2,0,19),5,'#956446')
+    for x,y,z in [(-11,-2,19),(8,-6,22),(0,5,26),(12,3,17),(-5,8,18)]:
+        twig((-1,0,13),(x,y,z),3,bark)
+        twig((x,y,z),(x-1,y,z//3),1,'#af8251')
+        clump(x,y,z,8,6,4,'#266c57')
+        clump(x-1,y,z+3,7,5,3,'#479765')
+        clump(x-3,y,z+5,4,4,2,'#90be70')
+        for dx,dy in [(4,2),(-2,4)]:
+            box(x+dx,y+dy,z+2,2,1,2,'#eab983')
+
+
+def moon_geode():
+    clump(0,0,2,12,7,2,'#625978')
+    for x,y,r,h in [(-7,-2,4,12),(-1,-3,5,19),(6,1,4,11),(-1,5,3,7)]:
+        for z in range(h):
+            width=min(r,h-z)
+            for dx in range(-width,width+1):
+                depth=width-abs(dx)
+                box(x+dx,y-depth,z+3,1,2*depth+1,1,
+                    '#b2dffa' if dx<0 else '#8886ce' if dx>0 else '#dbf8ef')
+
+
+def sandstone_arch():
+    bands=['#98523e','#bc6441','#d5804e','#b76246','#ebaa6b']
+    for x in range(-12,13):
+        for z in range(18):
+            # Preserve daylight under the thin central span.
+            opening=(x/8.2)**2+(z/12.0)**2<1
+            crest=16+round(2*math.cos(x*.26))
+            if opening or z>crest:continue
+            depth=max(2,5-z//5)
+            box(x,-depth+(x//7),z,1,depth*2+1,1,bands[min(4,z//4)])
+    clump(-11,1,1,5,6,2,bands[0])
+    clump(11,1,1,4,6,2,bands[1])
+
+
 def bridge():
     for i in range(-14,15):
         h=5-(abs(i)//4)
@@ -288,7 +328,8 @@ for kind in ('fruit','flame-tree','bamboo'):
         if kind=='bamboo':bamboo(variant)
         else:tree(kind,variant)
         raster(f'{kind}-{variant}')
-for name,make in [('paddy',rice),('buffalo',buffalo),('flower-cart',cart),('sampan',sampan),
+for name,make in [('banyan',banyan),('moon-geode',moon_geode),('sandstone-arch',sandstone_arch),
+                  ('paddy',rice),('buffalo',buffalo),('flower-cart',cart),('sampan',sampan),
                   ('lotus',lotus),('fence',fence),('bridge',bridge),('path',path),('garden-beds',garden_beds)]:
     blocks.clear()
     make()
