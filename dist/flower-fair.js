@@ -15,7 +15,11 @@ export function fairDecision(s,step,choice){
  const story=field(s),order=fairOrder(s);
  if(step!==(s.flowerFair?.step||0)||step>=3)return {error:'Mở lại gian hội để xem việc đang làm.'};
  if(story.cake!==3||step>0&&story.garden!==4)return {error:'Cư dân cần hoàn thành việc chuẩn bị trước.'};
- if(step===0&&choice!==order.total)return {message:choice===order.total-1?'Các đội đã đủ bánh. Bác chèo ghe cũng có một phần.':'Tính bánh cho các đội trước, rồi thêm phần của bác chèo ghe.'};
+ if(step===0&&choice!==order.total){
+  if(choice===order.total-1)return {message:'Các đội đã đủ bánh rồi. Còn thiếu một chiếc cho bác chèo ghe.'};
+  if(choice>order.total)return {message:'Khay này dư bánh. Thử chọn khay vừa đủ cho các đội và bác chèo ghe nhé.'};
+  return {message:'Tính bánh cho các đội trước, rồi thêm phần của bác chèo ghe.'};
+ }
  if(step===1&&![0,1].includes(choice))return {error:'Chọn một luống trong vườn.'};
  if(step===2&&choice!==s.flowerFair.bed)return {message:'Biển này dẫn đến luống '+flowers[story.beds[choice===1?1:0]][0]+'. Đối chiếu màu trên lời mời nhé.'};
  s.flowerFair={...s.flowerFair,step:step+1,...(step===1?{bed:choice}:{})};
