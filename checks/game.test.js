@@ -1036,10 +1036,28 @@ test('first-day trail connects cart, kitchen and garden without changing the sav
  assert.equal(firstDay(restored).current,null);
  const before=JSON.stringify(restored);
  assert.match(firstDayPanel(restored,view).body,/Hai luống đã nhận đủ nước/);
- assert.match(firstDayPanel(restored,view).body,/trail-view::Ghé sân chung/);
+ assert.match(firstDayPanel(restored,view).body,/first-day-visit:cart:Ghé sân chung/);
  assert.equal(JSON.stringify(restored),before);
  const outOfOrder=initial();const p=plan(outOfOrder);
  applyField(outOfOrder,'water',[p.a,p.b]);assert.equal(firstDay(outOfOrder).current.id,'cart');
  assert.equal(firstDay(outOfOrder).count,1);
  s.worlds.moon=initial('moon').worlds.moon;s.active='moon';assert.equal(firstDay(s),null);
+});
+
+test('the first-day map points only to completed, existing landmarks in the origin village',async()=>{
+ const {firstDayTarget,harvestSpot}=await import('../dist/first-day.js');
+ const {initialTrip}=await import('../dist/cart-journey.js');
+ const {field}=await import('../dist/field.js');
+ const s=initial(),v=activeVillage(s),guide={guide:0,x:4,y:3};
+ assert.equal(firstDayTarget(s,'cart'),null);
+ assert.equal(firstDayTarget(s,'cake',[guide]),null);
+ v.cartTrip={...initialTrip(),stage:'arrived',delivered:true,steps:3};
+ s.fieldwork={...field(s),cake:3,garden:1};
+ const at=firstDayTarget(s,'cart');assert.deepEqual([at.x,at.y],[harvestSpot.x,harvestSpot.y]);
+ assert.equal(firstDayTarget(s,'cake'),null);
+ assert.deepEqual([firstDayTarget(s,'cake',[guide]).x,firstDayTarget(s,'cake',[guide]).y],[4,3]);
+ assert.equal(firstDayTarget(s,'garden').marker,'💧');
+ delete v.buildings['-1,-2'];assert.equal(firstDayTarget(s,'garden'),null);
+ s.worlds.moon=initial('moon').worlds.moon;s.active='moon';
+ assert.equal(firstDayTarget(s,'cart'),null);
 });

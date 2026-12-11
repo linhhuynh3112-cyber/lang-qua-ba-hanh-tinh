@@ -17,3 +17,9 @@ Chuyến rau đến sân chung mở nhiều việc cùng lúc. Rời cảnh xe t
 - Dùng bản lưu mới riêng và không lấy số đo trình duyệt mô phỏng làm số đo Safari thật. Thử chặng xe trên Mặt Trăng và Sao Hỏa để chắc tuyến không làm thay đổi điều khiển. Trên làng phụ, không chiếm gợi ý nhiệm vụ bằng tiến độ làng gốc.
 - Dùng phiếu [Chơi thử Chuyến xe của Mầm](choi-thu-chuyen-xe.md) nếu có người tham gia được phép. Mục tiêu 4/5 học sinh lớp 4 tự giao chuyến đầu trong 10 phút, sau đó tự tìm được một việc tiếp theo hoặc chỉ ra một thay đổi ở làng. Chưa có số liệu học sinh.
 - Nhịp tiếp theo: đo lại kéo/thu phóng trên cùng cảnh trước khi sửa phần dựng bản đồ. Không coi nhật ký mới là thay đổi mỹ thuật toàn game.
+
+## Mốc tiếp theo: nhận ra kết quả trên bản đồ
+
+- Sau mỗi chặng, nút **Xem ở…** đưa về làng, đánh dấu đúng địa điểm trên bản đồ và mở lời nhắn về thay đổi. Có thể tiếp tục chặng sau, về nhật ký hoặc đóng. Khi sang làng phụ, không hiển thị mốc của làng gốc.
+- Kiện rau có hình thùng hàng ở sân thay cho đốm màu. Các dấu đánh dấu bếp/vườn chỉ xuất hiện khi có kết quả và còn đúng địa điểm. Nếu công trình không còn ở đó, mở hoạt động thay vì gắn dấu sai.
+- Dấu đứng yên, không rung camera, không lặp hiệu ứng hoặc ghi thêm vào bản lưu.

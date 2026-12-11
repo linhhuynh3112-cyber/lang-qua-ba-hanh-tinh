@@ -603,3 +603,17 @@ a{color:var(--forest-dark);text-underline-offset:.17em}
 .first-day-footer,.first-day-quest{margin:.65rem 0;padding:.7rem .85rem;border:1px solid #8fa98b;border-radius:.9rem;background:#edf7e8;color:#234437}
 .first-day-footer h3,.first-day-quest h3{margin:0 0 .25rem}
 .first-day-footer p,.first-day-quest p{margin:.25rem 0;line-height:1.45}
+
+.first-day-reveal>div{flex:1;min-width:0}
+.first-day-reveal h2{font-size:1rem;margin:0;color:#fff7df}
+.first-day-reveal p{margin:.3rem 0;font-size:.91rem;line-height:1.35;overflow-wrap:anywhere}
+.first-day-reveal-icon{display:grid;place-items:center;flex:none;border-radius:.65rem;background:#e8d09d;color:#244b3e;width:2.25rem;height:2.25rem}
+.first-day-reveal-actions{display:flex;flex-wrap:wrap;gap:.35rem}
+.first-day-reveal-actions .button,.first-day-reveal .round-button{min-height:44px;white-space:normal}
+.first-day-reveal .round-button{flex:none;align-self:flex-start;min-width:44px}
+@media(max-width:480px){
+ .first-day-reveal{bottom:calc(max(.45rem,env(safe-area-inset-bottom)) + 4rem);gap:.45rem;align-items:flex-start}
+ .first-day-reveal-icon{width:1.8rem;height:1.8rem;font-size:.93rem}
+ .first-day-reveal-actions .button{padding-inline:.52rem}
+}
+@media(prefers-reduced-motion:reduce){.first-day-reveal{animation:none}}

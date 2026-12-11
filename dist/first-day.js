@@ -16,6 +16,16 @@ export function firstDay(s){
  return {steps,current:steps.find(step=>!step.done)??null,count:steps.filter(step=>step.done).length};
 }
 
+export const harvestSpot=Object.freeze({x:-.7,y:.28});
+const marker={cart:'🥕',cake:'✿',garden:'💧'};
+export function firstDayTarget(s,id,guides=[]){
+ const step=firstDay(s)?.steps.find(row=>row.id===id&&row.done);
+ if(!step)return null;
+ const position=id==='cart'?harvestSpot:id==='cake'?guides.find(g=>g.guide===0):s.worlds[s.active].buildings['-1,-2'];
+ if(!position||id==='garden'&&position.type!=='garden'||!Number.isFinite(position.x)||!Number.isFinite(position.y))return null;
+ return {step,x:position.x,y:position.y,marker:marker[id]};
+}
+
 export function firstDayPanel(s,button){
  const day=firstDay(s);
  if(!day)return {title:firstDayTitle,glyph:'journal',body:'<p>Nhật ký này kể về ngôi làng em dựng đầu tiên.</p>'};
@@ -27,6 +37,6 @@ export function firstDayPanel(s,button){
    const active=step===current;
    const revisit=step.id==='cart'?'Ghé sân chung':'Ghé '+step.where;
    return '<li class="'+(step.done?'done':active?'current':'later')+'"'+(active?' aria-current="step"':'')+'><span class="first-day-number" aria-hidden="true">'+(step.done?'✓':i+1)+'</span><div><small>'+step.person+' · '+step.where+'</small><h4>'+step.title+'</h4><p>'+(step.done?step.result:step.skill)+'</p>'+
-    (active?button(step.act,step.label,'button primary',step.value):step.done?button(step.id==='cart'?'trail-view':step.act,revisit,'button secondary',step.value):'')+'</div></li>';
+    (active?button(step.act,step.label,'button primary',step.value):step.done?button('first-day-visit',revisit,'button secondary',step.id):'')+'</div></li>';
   }).join('')+'</ol></section>'};
 }

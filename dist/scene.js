@@ -1,4 +1,4 @@
-import {paintCartLandmarks} from './cart-map.js';
+import {paintCartLandmarks,paintFirstDaySpot} from './cart-map.js';
 import {tradeFor} from './villagers.js';
 import {paintTool} from './trade-art.js';
 import {buildProgress,carrier,cropStage,workLabels} from './village-work.js';
@@ -142,7 +142,7 @@ export class Scene {
   this.era=era;
   if(!this.v)this.zoom=window.innerWidth<=360?1.18:window.innerWidth<580?1.35:1.65;
   this.v=v;this.race=race;this.residentArt=residentSheet(race,era);this.strides=characterSheet('stride-'+race,era);
-  if(reset){this.visit=null;this.event=null;this.nextEvent=null;this.eventChanged?.(null);this.residentId=null;this.recenter();this.selected=null;this.hover=null;}
+  if(reset){this.firstDaySpot=null;this.visit=null;this.event=null;this.nextEvent=null;this.eventChanged?.(null);this.residentId=null;this.recenter();this.selected=null;this.hover=null;}
   const sig=[v.seed,v.planet,v.terrain,v.radius,race,era].join(':')+'|'+Object.values(v.buildings).map(b=>[b.type,b.x,b.y,b.level].join(':')).join('|');
   if(this.routeSig!==sig){this.routeSig=sig;
    const depot=v.buildings['-1,0'];
@@ -480,6 +480,7 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
   paintSky(this,c,time/1000,this.weather);
   overhead(this,c,time);
   paintCartLandmarks(this,c,time);
+  paintFirstDaySpot(this,c);
   stepEvent(this,this.eventTime||0);paintEvent(this,c,this.eventTime||0);
   this.mayorBadge=null;
   if(this.focusMayorUntil>performance.now()){

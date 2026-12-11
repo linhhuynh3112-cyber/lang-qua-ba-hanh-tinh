@@ -1,6 +1,6 @@
 import {trip,cartMove,cartMemory,dishes,loads,tilt} from './cart-journey.js';
 import {cartPanel,english,names as cartActivities} from './cart-view.js';
-import {firstDay,firstDayPanel,firstDayTitle} from './first-day.js';
+import {firstDay,firstDayPanel,firstDayTarget,firstDayTitle} from './first-day.js';
 import {identity,neighbourStory,encounter,helpResident,actionKey} from './villagers.js';
 import {paintTool} from './trade-art.js';
 import {paintResident,residentSheet} from './art.js';
@@ -318,10 +318,33 @@ function syncGame(reset){
 function highlightDock(){
  document.querySelectorAll('.dock-button').forEach(el=>el.classList.toggle('current',el.dataset.act===layer||(el.dataset.act==='build'&&!!buildType)));
 }
+function clearReveal(){
+ if(scene)scene.firstDaySpot=null;
+ document.querySelector('#reveal')?.replaceChildren();
+}
+function revealFirstDay(id){
+ const day=firstDay(state),step=day?.steps.find(row=>row.id===id&&row.done);
+ if(!step)return;
+ const spot=firstDayTarget(state,id,scene.guides);
+ if(!spot){
+  if(id==='cart')openCart();else travel(step.value);
+  return;
+ }
+ clearReveal();
+ close();
+ buildType='';picked=null;stopWorkVisit();renderCallout();
+ scene.cx=spot.x;scene.cy=spot.y;
+ // Keep the landmark in context on a phone rather than jumping to the map's maximum zoom.
+ scene.zoom=Math.max(window.innerWidth<580?1.30:1.5,Math.min(scene.zoom,1.8));
+ scene.firstDaySpot=spot;
+ const next=day.current,relocate=next?button(next.act,next.label,'button primary',next.value):'';
+ document.querySelector('#reveal').innerHTML='<article class="village-reveal first-day-reveal"><span class="first-day-reveal-icon" aria-hidden="true">'+spot.marker+'</span><div><h2 tabindex="-1">'+escape(step.where.charAt(0).toUpperCase()+step.where.slice(1))+'</h2><p>'+escape(step.result)+'</p><div class="first-day-reveal-actions">'+button('first-day','Về nhật ký','button secondary')+relocate+'</div></div>'+round('end-reveal','close','Đóng dấu chân trên bản đồ')+'</article>';
+ document.querySelector('.first-day-reveal h2')?.focus({preventScroll:true});
+}
 function show(name){
  if(scene?.visit){stopWorkVisit();renderCallout();}
  guestVoice?.pause();
- document.querySelector('#reveal')?.replaceChildren();
+ clearReveal();
  layer=name;
  renderDialog();
  if(!dialog.open)dialog.showModal();
@@ -346,7 +369,8 @@ function renderDialog(){
  };
  const {title,caption='',glyph='spark',body,style=''}=views[layer]();
  const day=firstDay(state),chapter=day?.steps.find(step=>step.id===layer);
- const chapterFooter=chapter?.done?'<div class="first-day-footer">'+button('first-day',firstDayTitle+' · '+day.count+'/3','button secondary')+'</div>':'';
+ const justWatered=layer==='garden'&&field(state).garden===1;
+ const chapterFooter=chapter?.done&&(layer!=='garden'||justWatered||field(state).garden===4)?'<section class="first-day-footer"><h3>Dấu chân của em</h3><p>'+escape(chapter.result)+'</p><div class="first-day-reveal-actions">'+button('first-day-visit','Xem ở '+chapter.where,'button primary',chapter.id)+button('first-day',firstDayTitle+' · '+day.count+'/3','button secondary')+'</div></section>':'';
  dialog.className=`panel ${style}`;
  dialog.innerHTML=`<div class="panel-inner"><div class="panel-heading"><span class="panel-icon">${icon(glyph)}</span><div><h2 id="panel-title" tabindex="-1">${title}</h2>${caption?`<p>${caption}</p>`:''}</div>${round('close','close','Đóng')}</div><p class="panel-toast" role="status"></p><div class="panel-body">${body}${chapterFooter}</div></div>`;
  scene.paused=true;scene.eventsPaused=true;
@@ -1021,7 +1045,7 @@ const menuActions={
  crop:op=>transact(s=>tend(s,activeVillage(s),op),()=>{show('economy');sound('good');}),
  'wild-view':()=>{close();const trail=scene.woodTrail;if(trail.length){[scene.cx,scene.cy]=trail[Math.floor(trail.length*.7)];scene.zoom=2;}},
  'see-service':()=>{close();scene.cx=-1;scene.cy=0;scene.zoom=Math.max(1.6,scene.zoom);picked={x:-1,y:0};buildType='';renderCallout();},
- 'first-day':()=>show('first-day'),quest:()=>show('quest'),world:()=>show('world'),settings:()=>show('settings'),about:()=>show('about'),reset:()=>show('reset'),
+ 'first-day':()=>show('first-day'),'first-day-visit':revealFirstDay,quest:()=>show('quest'),world:()=>show('world'),settings:()=>show('settings'),about:()=>show('about'),reset:()=>show('reset'),
  coordinates:()=>show('coordinates'),close:()=>close(),filter:v=>{filter=v;renderDialog();},
  'build-pick':v=>{
   if(BUILDINGS[v].era>state.era){showError(`Em cần đạt thời kỳ ${ERAS[BUILDINGS[v].era]} để xây công trình này.`);return;}
@@ -1143,7 +1167,7 @@ const menuActions={
   scene.lanternColour=entry[1];localStorage.setItem('lang-lantern-'+state.seed,v);
   document.querySelectorAll('[data-act="lantern-colour"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.value===v)));
  },
- 'end-reveal':()=>document.querySelector('#reveal').replaceChildren(),
+ 'end-reveal':()=>{const inspecting=!!scene.firstDaySpot;clearReveal();if(inspecting)scene.canvas.focus({preventScroll:true});},
  settle:v=>{worldForm={planet:v,terrain:'valley'};show('settle');},
  'settlement-terrain':v=>{worldForm.terrain=v;renderDialog();},
  found:()=>{
