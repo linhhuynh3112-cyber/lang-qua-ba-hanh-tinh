@@ -1,3 +1,5 @@
+import {tradeFor} from './villagers.js';
+import {paintTool} from './trade-art.js';
 import {buildProgress,carrier,cropStage,workLabels} from './village-work.js';
 import {visibleTiles,indexTerrain,tileUnderPointer,renderScaleFor} from './map-view.js';
 import {frontage,festival,overhead} from './village-details.js';
@@ -267,6 +269,22 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
     return;
    }
    drawBuilding(c,sx,sy,u,b,this.race,this.era,questGarden);
+   if(b.type==='school'&&b.level>=2){
+    const colors=['#6b9981','#4185ab','#8665ad'];
+    c.fillStyle='#8a603c';c.fillRect(sx-u*.32,sy,u*.30,u*.05);
+    for(let i=0;i<4;i++){c.fillStyle=colors[((this.v.bookCover||0)+i)%3];c.fillRect(sx+u*(-.31+i*.07),sy-u*.09,u*.05,u*.10);}
+    if(b.track){c.fillStyle=b.track==='food'?'#70984a':'#496887';c.fillRect(sx-u*.12,sy-u*.18,u*.16,u*.08);}
+   }
+   if(b.type==='plaza'&&b.starter){
+    const chapter=this.v.shipments?.[3]||{};
+    const progress=['food','books','craft'].filter(k=>chapter[k]>0).length;
+    for(let i=0;i<progress;i++){c.fillStyle=['#c89154','#669297','#7b829c'][i];c.fillRect(sx+u*(.12+i*.09),sy-u*.13,u*.085,u*.11);}
+    if(this.v.stall||this.projectEra){
+     c.fillStyle='#694e38';c.fillRect(sx-u*.34,sy-u*.25,u*.025,u*.25);
+     c.fillStyle=({food:'#d58e49',books:'#569b96',craft:'#8474ad'})[this.v.stall]||['#e6c577','#81ad91','#8785b4'][this.v.marketSign||0];
+     c.fillRect(sx-u*.34,sy-u*.25,u*.22,u*.10);
+    }
+   }
    if(questGarden&&this.v.crop){const stage=cropStage(this.v);for(let i=0;i<5;i++){
     const xx=sx+(i-2)*u*.08,yy=sy+u*.08;c.fillStyle=stage===3?'#eac34e':'#78ab4d';c.fillRect(xx,yy-(stage+1)*u*.025,u*.025,(stage+1)*u*.025);
    }}
@@ -433,7 +451,11 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
     }
     paintResident(c,p,x-shiftX,y-shiftY,u,this.residentArt,this.strides);
     if(p.crew||p.shipment){c.fillStyle=p.shipment?'#83aa51':'#bb803f';c.fillRect(x-shiftX-u*.07,y-shiftY-u*.21,u*.14,u*.09);continue;}
-    paintActivity(c,p,x-shiftX,y-shiftY,residentHeight(p.role,u));
+    const trade=tradeFor(p.job);
+    if(trade&&p.working&&p.activity!=='chat'&&Math.floor((p.time+p.id)/6)%2===0){
+     const h=residentHeight(p.role,u);
+     paintTool(c,trade.prop,x-shiftX+(p.dx-p.dy<0?-1:1)*h*.27,y-shiftY-h*.40,h*.8,p.beat||0);
+    }else paintActivity(c,p,x-shiftX,y-shiftY,residentHeight(p.role,u));
     paintCargo(c,p,x-shiftX,y-shiftY,u,this.era,this.v.service);
     villageLife(c,p,x-shiftX,y-shiftY,u,this.weather,this.reduce);
    }
@@ -521,6 +543,7 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
    if(actor?.p.guide!==undefined){this.visitGuide?.(actor.p.guide);return;}
    if(actor?.p.animal||actor?.p.scout){this.onWildlife?.();return;}
    if(actor?.p.crew||actor?.p.shipment)return;
+   if(actor&&!this.guestView&&this.talkTo&&this.walkers.some(w=>w.id===actor.p.id)){this.talkTo(actor.p.id);return;}
    if(actor){this.residentId=this.residentId===actor.p.id?null:actor.p.id;this.onTap(null);return;}
   }
   this.residentId=null;

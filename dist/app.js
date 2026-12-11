@@ -1,4 +1,11 @@
-import {buildProgress,cropStage,tend,barter} from './village-work.js';
+import {identity,neighbourStory,encounter,helpResident,actionKey} from './villagers.js';
+import {paintTool} from './trade-art.js';
+import {paintResident,residentSheet} from './art.js';
+import {chapters,projectGoals,decorate,sendCargo,pickSpecialty,chooseStall,jointDelivery} from './town-projects.js';
+import {projectBoard,walletGap} from './project-board.js';
+import {schoolOrder,practicalOrder} from './village-economy.js';
+import {checkEra,upgradeRequirement} from './world.js';
+import {buildProgress,cropStage,harvestSize,tend,barter} from './village-work.js';
 import {fairPanel,fairDecision,fieldJob} from './flower-fair.js';
 import {recordDay,weekHistory} from './village-history.js';
 import {duoRound,finishDuo} from './lantern-duo.js';
@@ -166,6 +173,7 @@ async function transact(change,onDone=()=>{}){
    if(typeof result==='string'&&result)throw new Error(result);
    if(result?.error)throw new Error(result.error);
    if(result?.correct!==false||result?.cupChanged||result?.attemptSaved){
+    checkEra(draft);
     recordDay(current,draft);
     draft.rev=current.rev+1;
     save(draft);
@@ -236,6 +244,7 @@ function enterGame(){
   <div class="toast" role="status"></div>
  </main>`;
  scene=new Scene(document.querySelector('#scene'),tileClick);
+ scene.talkTo=id=>openResident(id);
  scene.onWildlife=()=>toast('Người đi săn đang theo dấu hoẵng ở bìa rừng.');
  scene.scaleLabel=document.querySelector('.map-scale');
  scene.lanternColour=lanternColours[Number(localStorage.getItem('lang-lantern-'+state.seed))]?.[1]||lanternColours[0][1];
@@ -263,6 +272,7 @@ function syncGame(reset){
  if(mode!=='game')return;
  const v=activeVillage(state),race=RACES[state.race];
  scene.use(v,state.race,reset,state.era);motion();scene.fieldwork=field(state);scene.fieldColours=scene.fieldwork.beds.map(i=>flowers[i][2]);
+ scene.projectEra=state.active===state.origin?state.era:0;
  scene.mayorLook={gender:state.gender,items:closet(state).worn.filter(id=>id!==null).map(id=>itemAt(state.seed,id))};
  syncFullscreen();
  document.querySelector('.village-head').innerHTML=`<div class="title-tile"><button data-act="journal" class="mayor-open" aria-label="Nhật ký phiêu lưu" title="Nhật ký phiêu lưu">${mayorPortrait()}</button><div><h1>${villageName(v)}</h1><p>${PLANETS[v.planet].name} <span>·</span> ${ERAS[state.era]}</p><small id="village-weather"></small></div></div>`;
@@ -272,12 +282,21 @@ function syncGame(reset){
  document.querySelector('#goal').innerHTML=`<button class="map-letter" data-act="quest"><img alt="" src="${story.art}"><span><small>${story.task.done?'Phần thưởng đã sẵn sàng':story.who+' gửi lời nhắn'}</small><strong>${story.name}</strong></span>${icon('journal')}</button>`;
  const job=fieldJob(state);
  if(job)document.querySelector('#goal').innerHTML=button('field-go','<img alt="" src="./assets/field-'+job.art+'.webp"><span><small>'+job.who+' đang chờ em</small><strong>'+job.title+'</strong></span>','map-letter',job.place);
+ const appointment=v.buildings[v.promise];
+ if(appointment){
+  const goal=appointment.type==='school'?(appointment.level===1?'Mở góc đọc':'Mở lớp thực hành'):'Nâng '+getBuildName(appointment.type,state.race);
+  document.querySelector('#goal').innerHTML=button('advice-plot','<span><small>Việc em đã hẹn</small><strong>'+goal+'</strong></span>','map-letter',v.promise);
+ }
  document.querySelector('#goal').insertAdjacentHTML('beforeend',button('adviser',icon('people')+' Trợ lý Mây','map-adviser'));
  scene.duoLights=state.active===state.origin&&state.duoWins?duoRound(state.seed,state.duoWins-1).order:null;
  scene.fairColour=state.active===state.origin&&state.flowerFair?.step===3?flowers[field(state).beds[state.flowerFair.bed]][2]:null;scene.festivalSeed=state.seed;scene.festivalLights=state.active===state.origin?(state.puzzleStage||0):0;
  const residents=Object.values(v.buildings).filter(b=>b.type==='house').reduce((n,b)=>n+capacity(b,state.race),0);
- document.querySelector('#scene-footer').innerHTML=`<div class="map-info"><span>${icon('people')} ${residents} chỗ ở</span><span>${icon('home')} ${Object.keys(v.buildings).length} công trình</span>${button('development',icon('flag')+' Phát triển làng','dev-open')}${button('coordinates','Chọn tọa độ','text-button')}</div>`;
- if(reset){buildType='';picked=null;}
+ document.querySelector('#scene-footer').innerHTML=`<div class="map-info">${button('villagers',icon('people')+' Cư dân','text-button')}<span>${residents} chỗ ở</span><span>${icon('home')} ${Object.keys(v.buildings).length} công trình</span>${button('development',icon('flag')+' Phát triển làng','dev-open')}${button('coordinates','Chọn tọa độ','text-button')}</div>`;
+ if(reset){
+  buildType='';picked=null;
+  const promised=v.buildings[v.promise];
+  if(promised){scene.cx=promised.x;scene.cy=promised.y;scene.zoom=1.65;picked={x:promised.x,y:promised.y};}
+ }
  if(buildType||picked)renderCallout();
  else document.querySelector('#build-callout').innerHTML='';
 }
@@ -305,6 +324,7 @@ function renderDialog(){
  const former=dialog.querySelector('.panel-body')?.scrollTop??0;
  const returnKey=focused?.dataset.act?{act:focused.dataset.act,value:focused.dataset.value}:null;
  const views={
+  villagers:residentList,resident:residentPanel,
   development:()=>developmentPanel(state,villageName(activeVillage(state)),inspectedEra),flowerFair:()=>fairPanel(state,button),parent:parentPanel,duo:duoPanel,adviser:adviserPanel,trail:trailPanel,economy:economyPanel,cake:()=>kitchen(state),garden:()=>garden(state,valveDraft()),archive:archivePanel,neighbours:scorePanel,neighbour:neighbourPanel,journal:journalPanel,visit:visitPanel,tailor:tailorPanel,build:buildPanel,learn:learningPanel,quest:questPanel,world:worldPanel,settle:settlementPanel,
   settings:settingsPanel,reset:resetPanel,coordinates:coordinatesPanel,about:aboutPanel
  };
@@ -323,6 +343,7 @@ function renderDialog(){
   });
  }else neighbourScene=null;
  dialog.querySelector('.panel-body').scrollTop=former;
+ if(layer==='resident')drawPortrait();
  if(dialog.open)attachPad(dialog,learn);
  if(returnKey&&dialog.open){
   const match=[...dialog.querySelectorAll('[data-act]')].find(b=>b.dataset.act===returnKey.act&&b.dataset.value===returnKey.value);
@@ -336,6 +357,63 @@ const eraScenes=[
  ['Làng giữa các vì sao','Cư dân mặc đồ bảo hộ, chuyển hàng qua những cây cầu sáng tới trạm định cư.']
 ];
 let cropTimer;
+let conversation=null;
+function localPeople(){return scene.walkers.filter(w=>w.id>=0&&identity(w));}
+function currentSpeaker(){
+ return conversation?.planet===state.active&&localPeople().find(w=>w.id===conversation.id&&key(w.job.x,w.job.y)===conversation.work);
+}
+function openResident(id){
+ const w=localPeople().find(person=>person.id===id);
+ if(!w)return;
+ conversation={planet:state.active,id,work:key(w.job.x,w.job.y),topic:'work',reply:''};show('resident');
+}
+function residentList(){
+ const people=localPeople();
+ return {title:'Cư dân trong làng',glyph:'people',body:`<div class="folk-list">${people.map(w=>{
+  const t=identity(w);return `<button class="folk-person" data-act="talk-resident" data-value="${w.id}" style="--trade:${t.colour}"><strong>${t.name}</strong><span>${t.title}</span><small>${BUILDINGS[w.job.type].name} · (${w.job.x}, ${w.job.y})</small></button>`;
+ }).join('')||'<p>Hãy nối nhà ở với một công trình để cư dân có thể đến làm việc.</p>'}</div>`};
+}
+function residentPanel(){
+ const w=currentSpeaker();if(!w)return residentList();
+ const t=identity(w),task=encounter(state,w),story=conversation.topic==='story';
+ const route=conversation.topic==='route';
+ const line=conversation.reply||(route?neighbourStory(state,w):story?t.story:task.line);
+ return {title:t.name+' · '+t.title,glyph:'people',body:`<article class="folk-talk" style="--trade:${t.colour}">
+  <div class="folk-intro"><canvas width="144" height="144" aria-hidden="true"></canvas><div><strong>${BUILDINGS[w.job.type].name} · cấp ${w.job.level}</strong><p>${t.hello}</p></div></div>
+  <blockquote role="status">${escape(line)}</blockquote>
+  <div class="actions">${!story&&!route&&!conversation.reply&&task.action?button('help-resident',task.action.label,'button primary',actionKey(task.action)):''}
+  ${button('resident-topic',story||route||conversation.reply?'Hôm nay cần gì?':'Kể mình nghe một chuyện','button secondary',story||route||conversation.reply?'work':'story')}
+  ${!route?button('resident-topic','Hàng của mình đi đâu?','text-button','route'):''}
+  ${button('resident-work','Xem nơi làm việc','text-button')}${button('villagers','Gặp người khác','text-button')}</div></article>`};
+}
+function drawPortrait(){
+ const w=currentSpeaker(),canvas=dialog.querySelector('.folk-talk canvas');
+ if(!w||!canvas)return;
+ const c=canvas.getContext('2d'),t=identity(w),sheet=residentSheet(state.race,state.era);
+ function paint(){
+  if(!canvas.isConnected)return;
+  c.clearRect(0,0,144,144);c.imageSmoothingEnabled=false;
+  paintResident(c,{id:w.id,role:w.role,dx:1,dy:0,time:0,phase:0},68,133,235,sheet);
+  paintTool(c,t.prop,102,94,68);
+ }
+ paint();if(!sheet.complete)sheet.addEventListener('load',paint,{once:true});
+}
+function assistSpeaker(token){
+ const w=currentSpeaker();if(!w)return show('villagers');
+ const a=encounter(state,w).action;if(!a||actionKey(a)!==token)return renderDialog();
+ if(a.op==='learn'){show('learn');return;}
+ if(a.op==='place'){close();scene.cx=w.job.x;scene.cy=w.job.y;tileClick({x:w.job.x,y:w.job.y});return;}
+ const planet=state.active,person=conversation;
+ transact(s=>s.active===planet?helpResident(s,w,token):'Em hãy gặp lại cư dân ở làng hiện tại.',r=>{
+  if(layer!=='resident'||conversation!==person)return;
+  const replies={barter:'Cân vừa khít. Ba giỏ rau đã đổi thành một kiện dụng cụ trong kho!',expedition:'Cờ lên rồi! Mười hai kiện hàng của làng mình đã ghi vào sổ chuyến chung.',practice:'Hai bộ học liệu vừa đóng xong. Em sờ thử xem, gáy sách vẫn còn thơm mùi giấy!',sow:'Tớ cắm que đánh dấu ở đầu luống rồi. Khi lá xòe kín đất, mình ra hái nhé!',harvest:'Giỏ đã ở trong kho. Tối nay bếp chung có rau tươi rồi!',order:'Ba bộ học liệu đã giao tận nơi. Nhìn dấu mực trên ngón tay tớ này!',cargo:'Đã đánh dấu phần mình góp trong sổ dự án. Cảm ơn bạn cùng khuân!',serve:'Xong chuyến rồi! Mình vừa giao '+(r?.sent||0)+' '+goods[identity(w).kind].use+'.'};
+  conversation.reply=replies[a.op];renderDialog();
+ });
+}
+function economyAction(value,change){
+ const [planet,...args]=value.split('/');
+ transact(s=>s.active===planet?change(s,...args):'Em hãy mở lại làng.',()=>show('economy'));
+}
 function economyPanel(){
  clearTimeout(cropTimer);
  const growing=activeVillage(state).crop;
@@ -347,7 +425,7 @@ function economyPanel(){
  const guide=eraScenes[state.era];
  return {title:'Sinh hoạt & kinh tế',glyph:'market',style:'wide town-economy',body:`
  <header class="era-banner"><img src="${buildingSrc('school',state.era)}" alt=""><div><small>${ERAS[state.era]}</small><h3>${guide[0]}</h3><p>${guide[1]}</p></div></header>
- <section class="shift-status"><h3>Luống rau của làng</h3><p>${['Đất đã xới. Gieo một luống rau để bổ sung thực phẩm cho phiên chợ.','Hạt đang nảy mầm.','Rau non đã lên lá.','Rau đang lớn.','Rau đã đủ lớn. Thu hoạch được hai giỏ thực phẩm.'][cropStage(v)+1]}</p>${cropStage(v)<0?button('crop','Gieo rau','button primary','sow'):cropStage(v)===3?button('crop','Thu hai giỏ rau','button primary','harvest'):button('economy','Xem lại luống rau','button secondary')}<small>Một vụ kéo dài một phút. Rau chín chờ em thu hoạch.</small></section>
+ ${projectBoard(state,button)}<section class="shift-status"><h3>Luống rau của làng</h3><p>${['Đất đã xới. Gieo một luống rau để bổ sung thực phẩm cho phiên chợ.','Hạt đang nảy mầm.','Rau non đã lên lá.','Rau đang lớn.','Rau đã đủ lớn. Thu hoạch được '+harvestSize(v)+' giỏ thực phẩm.'][cropStage(v)+1]}</p>${cropStage(v)<0?button('crop','Gieo rau','button primary','sow'):cropStage(v)===3?button('crop','Thu '+harvestSize(v)+' giỏ rau','button primary','harvest'):button('economy','Xem lại luống rau','button secondary')}<small>Một vụ kéo dài một phút. Rau chín chờ em thu hoạch.</small></section>
  <section class="shift-status"><strong>Quầy đổi hàng của cư dân</strong><p>Người làm vườn mang 3 giỏ thực phẩm đến chợ. Người thợ nhận rau và gửi lại 1 kiện dụng cụ.</p>${Object.values(v.buildings).some(b=>b.type==='market')?button('barter','Đổi 3 giỏ lấy 1 kiện','button secondary'):button('build-pick','Xem vị trí xây chợ','button secondary','market')}</section>
  ${v.planet==='earth'&&scene.woodTrail?.length?button('wild-view','Theo dấu hoẵng ở bìa rừng','button secondary'):''}
  <details class="town-record"><summary>Hành trình qua bốn thời kỳ</summary><ol class="era-list">${ERAS.map((e,i)=>`<li><img src="${buildingSrc('house',i)}" alt=""><span><strong>${e}</strong><small>${i<state.era?'Đã trải qua':i===state.era?'Làng đang ở đây':eraScenes[i][0]}</small></span></li>`).join('')}</ol>${milestone()}</details>
@@ -414,7 +492,7 @@ function renderCallout(){
   const definition=BUILDINGS[buildType],buy=getCost(buildType),err=picked?placement(state,buildType,picked.x,picked.y):'';
   const enough=canAfford(state.wallet,buy);
   el.innerHTML=`<section class="build-inspector"><header><span class="tile-icon ${buildType}">${icon(definition.icon)}</span><div><h2>${getBuildName(buildType,state.race)}</h2><p>${definition.role}</p></div>${round('cancel-build','close','Hủy chọn công trình')}</header>
-   ${button('pin-project','Ghim mục tiêu xây dựng','button secondary',buildType)}${price(buy)}<p>${contribution({type:buildType,level:1},state.race)} · ${scene.ghostRoute.length?'Có lối đi từ nhà dân':'Chọn ô để xem lối đi'}</p><p class="inspection-message">${err||(!picked?'Em hãy chọn một ô trên bản đồ.':enough?'Em có thể xây ở ô này.':'Em cần thêm tài nguyên.')}</p>
+   ${button('pin-project','Ghim mục tiêu xây dựng','button secondary',buildType)}${price(buy)}<p>${walletGap(state,buy)}</p><p>${contribution({type:buildType,level:1},state.race)} · ${scene.ghostRoute.length?'Có lối đi từ nhà dân':'Chọn ô để xem lối đi'}</p><p class="inspection-message">${err||(!picked?'Em hãy chọn một ô trên bản đồ.':enough?'Em có thể xây ở ô này.':'Em cần thêm tài nguyên.')}</p>
    ${!enough?button('learn','Luyện tập để nhận tài nguyên','button primary'): `<button type="button" data-act="commit-build" class="button primary" ${!picked||err?'disabled':''}>Xây tại đây</button>`}
    </section>`;
  }else if(existing){
@@ -422,7 +500,9 @@ function renderCallout(){
   el.innerHTML=`<section class="build-inspector"><header><span class="tile-icon ${existing.type}">${icon(b.icon)}</span><div><h2>${getBuildName(existing.type,state.race)}</h2><p>Cấp ${existing.level}</p></div>${round('cancel-build','close','Đóng chi tiết')}</header>
    ${buildProgress(existing)<1?`<section class="site-clock"><strong>Nhật trình thi công</strong><progress max="100" value="${Math.round(buildProgress(existing)*100)}" data-build-clock="${key(existing.x,existing.y)}"></progress><small>Đang chuẩn bị</small></section>`:''}
    ${existing.type==='garden'&&existing.x===-1&&existing.y===-2?button('field-go','Vào khu vườn gọi bướm','button primary','garden'):''}<p>${b.description}</p><p class="work-yield">${contribution(existing,state.race,available)}</p>${scene.visit?`<div class="work-visit"><p id="work-caption" role="status">${scene.visit.atWork?'Đến nơi làm việc':'Cư dân rời nhà đến '+getBuildName(scene.visit.walker.job.type,state.race)+'.'}</p>${button('visit-arrive','Xem lúc đến nơi','button secondary')}${button('visit-stop','Dừng theo dõi','text-button')}</div>`:button('visit-work','Theo chân cư dân','button secondary')}${button('economy','Xem ca làm việc','text-button')}
-   ${available?`${price(getCost(existing.type,existing.level+1))}${button('upgrade','Nâng lên cấp '+(existing.level+1),'button primary')}`:''}</section>`;
+   ${available?`${price(getCost(existing.type,existing.level+1))}<p>${walletGap(state,getCost(existing.type,existing.level+1))}</p><p>${upgradeRequirement(state,existing)}</p>${existing.type==='garden'?'<p>Sau nâng cấp, mỗi vụ có thể thu '+(existing.level+2)+' giỏ rau.</p>':''}
+   ${button('pin-upgrade','Hẹn buổi sau','text-button',key(existing.x,existing.y))}
+   ${existing.type==='school'&&existing.level===2?button('upgrade','Lớp trồng trọt','button secondary','food')+button('upgrade','Lớp chế tạo','button secondary','craft'):button('upgrade',existing.type==='school'?'Mở góc đọc':'Nâng lên cấp '+(existing.level+1),'button primary')}`:''}</section>`;
  }else el.innerHTML='';
  if(el.firstElementChild){
   const card=el.firstElementChild;
@@ -554,11 +634,8 @@ const meter=(now,total)=>`<span class="meter" role="progressbar" aria-valuenow="
 function milestone(){
  const next=TIERS[state.era];
  if(!next)return `<div class="milestones"><div><span class="tile-icon">${icon('rocket')}</span><h3>Kỷ nguyên liên hành tinh</h3></div><p>Em có thể mở Bản đồ để lập làng trên hành tinh mới.</p></div>`;
- const n=buildCount(state.worlds[state.origin]);
- return `<div class="milestones"><div><span class="tile-icon">${icon('flag')}</span><h3>${ERAS[state.era]} <em>·</em> ${ERAS[state.era+1]}</h3></div>
- <p>Làng tự sang thời kỳ khi em hoàn thành cả hai mốc.</p>
- <div class="milestone-row"><strong>Mốc xây dựng ở làng đầu tiên</strong><span>${Math.min(n,next.build)} / ${next.build}</span></div>${meter(n,next.build)}
- <div class="milestone-row"><strong>Mốc học tập</strong></div>${subjects.map(k=>`<div class="milestone-row"><span>${SUBJECTS[k].name}</span><span>${Math.min(studyCount(state,k),next.skills)} / ${next.skills} kỹ năng</span></div>${meter(studyCount(state,k),next.skills)}`).join('')}</div>`;
+ return `<div class="milestones"><h3>${next.name}</h3>${projectGoals(state,state.era+1).map(g=>`<div class="milestone-row"><span>${g.label}</span><b>${Math.min(g.value,g.target)}/${g.target}</b></div>${meter(g.value,g.target)}`).join('')}</div>`;
+
 }
 function mayorPortrait(worn=closet(state).worn){
  const layers=worn.filter(id=>id!==null).map(id=>garment(itemAt(state.seed,id),true)).join('');
@@ -618,11 +695,6 @@ function advice(){
  const job=fieldJob(state);
  if(job)return [job.who+' nhắn em: '+job.task,job.cta,'field-go',job.place];
  if(trail(state))return ['Bác thợ đèn còn một ổ khóa ở cổng đình. Mỗi chặng giải mã giúp treo thêm đèn cho hội làng.','Giải mật mã','trail',''];
- if(tier&&buildCount(state.worlds[state.origin])<tier.build&&state.active===state.origin){
-  const cost=getCost('house'),short=subjects.find(k=>state.wallet[k]<cost[k]);
-  if(short)return ['Để xây nhà ở, làng còn thiếu '+(cost[short]-state.wallet[short])+' '+CURRENCIES[short]+'. Đến luyện '+SUBJECTS[short].name+' nhé.','Luyện '+SUBJECTS[short].name,'study-subject',short];
-  return ['Làng còn thiếu '+(tier.build-buildCount(state.worlds[state.origin]))+' công trình cho mốc thời kỳ. Kho đã đủ để xây nhà ở.','Chọn công trình','build',''];
- }
  const k=tier&&subjects.find(k=>studyCount(state,k)<tier.skills);
  if(k)return ['Muốn sang thời kỳ mới, em còn cần luyện '+(tier.skills-studyCount(state,k))+' kỹ năng '+SUBJECTS[k].name+' khác nhau.','Luyện '+SUBJECTS[k].name,'study-subject',k];
  if(availableTurns(state)>0)return ['Làng có lượt làm việc. Mình xem kho hàng rồi chọn một việc cho cư dân nhé.','Điều phối ca làm','economy',''];
@@ -652,7 +724,7 @@ function questPanel(){
  }).join('');
  const f=field(state);
  const memory=state.duoWins?'Ở sân chung, hai bạn đã thắp đèn theo thứ tự '+duoRound(state.seed,state.duoWins-1).order.map(i=>['hoa sen','cá chép','ngôi sao'][i]).join(', ')+'.':state.flowerFair?.step===3?'Gian bánh đang mở với vòng hoa '+flowers[f.beds[state.flowerFair.bed]][0]+'.':f.garden===4?'Vườn của em có '+f.beds.map(i=>flowers[i][0]).join(' và ')+'.':f.cake===3?chef(state)+' đang dùng khuôn hoa em đã mang về.':'';
- return {title:'Sổ thị trưởng',glyph:'journal',style:'quest-board',body:`<section class="field-hub quest-feature" data-place="${destination}" style="--field-art:url('./assets/field-${job?.art||'garden'}.webp')"><small>${job?job.who+' đang chờ em':'Chuyện làng'}</small><h3>${job?.title||story.name}</h3><p>${job?.task||story.line}</p>${button('field-go',job?.cta||'Mở thư','button primary',destination)}</section>${memory?`<aside class="village-memory"><strong>Dấu tay em trong làng</strong><p>${memory}</p>${state.duoWins||state.flowerFair?.step===3?button('trail-view','Ghé sân chung','button secondary'):button('field-go',f.garden===4?'Ghé vườn':'Ghé bếp','button secondary',f.garden===4?'garden':'cake')}</aside>`:''}${paths}`};
+ return {title:'Sổ thị trưởng',glyph:'journal',style:'quest-board',body:`<section class="field-hub quest-feature" data-place="${destination}" style="--field-art:url('./assets/field-${job?.art||'garden'}.webp')"><small>${job?job.who+' đang chờ em':'Chuyện làng'}</small><h3>${job?.title||story.name}</h3><p>${job?.task||story.line}</p>${button('field-go',job?.cta||'Mở thư','button primary',destination)}</section>${memory?`<aside class="village-memory"><strong>Dấu tay em trong làng</strong><p>${memory}</p>${state.duoWins||state.flowerFair?.step===3?button('trail-view','Ghé sân chung','button secondary'):button('field-go',f.garden===4?'Ghé vườn':'Ghé bếp','button secondary',f.garden===4?'garden':'cake')}</aside>`:''}<section class="shift-status"><h3>Việc buổi sau</h3>${Object.values(activeVillage(state).buildings).filter(b=>b.type==='school'&&b.level<3).slice(0,1).map(b=>button('pin-upgrade',b.level===1?'Hẹn mở góc đọc':'Hẹn mở lớp thực hành','button secondary',key(b.x,b.y))).join('')}${button('economy','Xem dự án và phiên chợ','button secondary')}</section>${paths}`};
 }
 function archivePanel(){
  const quests=questList(state),story=villageStory(state),d=story.task;
@@ -832,9 +904,9 @@ const menuActions={
  development:()=>{inspectedEra=Math.min(state.era+1,ERAS.length-1);show('development');},
  'era-inspect':v=>{inspectedEra=Number(v);renderDialog();},
  'development-study':subject=>{
-  const skill=SKILLS[subject].find(skill=>skill.rank<=Math.min(2,state.era+1)&&!Object.hasOwn(state.progress[subject],skill.id));
+  const skill=SKILLS[subject].find(skill=>skill.rank<=Math.min(2,state.era+1)&&!(state.practiceExamples?.[skill.id]===true||(state.practiceExamples?.[skill.id]===undefined&&state.progress[subject][skill.id]>=2)));
   const pending=state.pending?.subject===subject?questionFrom(state):null;
-  const resume=pending&&!Object.hasOwn(state.progress[subject],pending.skill);
+  const resume=pending&&pending.skill===skill?.id;
   ask(subject,skill?.id||'',!resume);
  },
  adviser:()=>show('adviser'),
@@ -874,6 +946,19 @@ const menuActions={
  },
  build:()=>{filter='all';show('build');},learn:()=>{const pend=state.pending;if(pend){resumeLesson(pend);}else learn.subject='';show('learn');},
  economy:()=>show('economy'),
+ 'pin-upgrade':pos=>transact(s=>{const v=activeVillage(s);if(!v.buildings[pos]||!upgrades(v.buildings[pos]))return 'Hãy chọn công trình khác.';v.promise=pos;},()=>{renderCallout();toast('Đã hẹn cho buổi sau.');}),
+ 'decorate':v=>economyAction(v,(s,k,n)=>decorate(s,k,Number(n))),
+ 'specialty':v=>economyAction(v,(s,k)=>pickSpecialty(s,k)),
+ 'practical-order':v=>economyAction(v,(s,k,n)=>practicalOrder(s,k,Number(n))),
+ 'school-order':v=>economyAction(v,(s,k)=>schoolOrder(s,k)),
+ 'send-cargo':v=>economyAction(v,(s,era,k,sent)=>sendCargo(s,Number(era),k,Number(sent))),
+ 'choose-stall':v=>economyAction(v,(s,k,n)=>chooseStall(s,k,Number(n))),
+ 'joint-delivery':v=>economyAction(v,(s,n)=>jointDelivery(s,Number(n))),
+ villagers:()=>show('villagers'),
+ 'talk-resident':v=>openResident(Number(v)),
+ 'resident-topic':v=>{if(!currentSpeaker())return show('villagers');conversation.reply='';conversation.topic=v;renderDialog();},
+ 'resident-work':()=>{const w=currentSpeaker();if(!w)return show('villagers');close();scene.cx=w.job.x;scene.cy=w.job.y;tileClick({x:w.job.x,y:w.job.y});},
+ 'help-resident':assistSpeaker,
  'serve-town':value=>{
   const [planet,kind,turn]=value.split('/');
   transact(s=>planet===s.active?serve(s,kind,Number(turn)):'Em hãy mở lại ca của làng này.',r=>{
@@ -896,11 +981,12 @@ const menuActions={
   const {x,y}=picked,type=buildType;
   transact(s=>{const error=construct(s,type,x,y);if(!error&&activeVillage(s).planned===type)delete activeVillage(s).planned;return error;},()=>{buildType='';renderCallout();scene.constructionFx={x,y,start:scene.clock||0};sound('build');toast(`Đội thợ đã nhận việc xây ${getBuildName(type,state.race).toLowerCase()}.`,'success');});
  },
- upgrade:()=>{
+ upgrade:track=>{
   if(!picked)return;
   const {x,y}=picked;
   stopWorkVisit();
-  transact(s=>upgrade(s,x,y),()=>{renderCallout();scene.constructionFx={x,y,start:scene.clock||0};sound('build');toast(contribution(activeVillage(state).buildings[key(x,y)],state.race)+'.','success');});
+  const planet=state.active,level=activeVillage(state).buildings[key(x,y)]?.level;
+  transact(s=>s.active===planet&&activeVillage(s).buildings[key(x,y)]?.level===level?upgrade(s,x,y,track):'Công trình đã thay đổi.',()=>{renderCallout();scene.constructionFx={x,y,start:scene.clock||0};sound('build');toast(contribution(activeVillage(state).buildings[key(x,y)],state.race)+'.','success');});
  },
  'zoom-in':()=>scene.changeZoom(1),'zoom-out':()=>scene.changeZoom(-1),overview:()=>scene.overview(),centre:()=>scene.recenter(),
  'zoom-region':()=>{close();scene.zoom=.52;scene.recenter();},
