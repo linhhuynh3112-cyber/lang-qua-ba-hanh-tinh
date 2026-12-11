@@ -5,6 +5,7 @@ import {validEconomy} from './village-economy.js';
 import {validField} from './field.js';
 import {validCup} from './neighbours.js';
 import {validCloset,validJournal} from './adventure.js';
+import {validProjects,noteExample} from './town-projects.js';
 import {guidedStep} from './guided-step.js';
 import {generate} from './questions.js';
 import {CURRENCIES, PLANETS, TERRAINS, RACES, BUILDINGS, checkEra, dailyQuest, key} from './world.js';
@@ -25,6 +26,7 @@ export function usable(s){
  if(s.duoWins!==undefined&&(!Number.isSafeInteger(s.duoWins)||s.duoWins<0))return false;
  if(Object.values(s.worlds).some(v=>v.planned!==undefined&&!Object.hasOwn(BUILDINGS,v.planned)))return false;
  if(Object.values(s.worlds).some(v=>v.crop!==undefined&&(!v.crop||!Number.isSafeInteger(v.crop.at)||v.crop.at<0)))return false;
+ if(!validProjects(s))return false;
  if(!validDays(s.villageDays))return false;
  if(!validEconomy(s)||!validField(s.fieldwork)||!validFair(s)||!validCup(s.cup)||!validCloset(s)||!validJournal(s))return false;
  return !s.pending||((s.pending.help===undefined||['step','ready','worked'].includes(s.pending.help))&&CURRENCIES[s.pending.subject]&&Number.isSafeInteger(s.pending.serial)&&s.pending.serial===s.serial&&Number.isInteger(s.pending.level)&&s.pending.level>=0&&s.pending.level<=3&&typeof s.pending.skill==='string'&&(s.pending.difficulty===undefined||validDifficulty(s.pending.difficulty)));
@@ -56,7 +58,7 @@ export function lessonHelp(state,id,action,value){
   p.help='ready';return '';
  }
  if(action==='solution'&&p.help==='ready'){
-  p.help='worked';
+  noteExample(state,q,false);p.help='worked';
   (state.practiceLog??={})[q.skill]={subject:q.subject,serial:p.serial,outcome:'sample'};
   return '';
  }
@@ -88,6 +90,7 @@ export function grade(state,id,answer,awards,constructed=false){
   if(task.subject===q.subject&&!task.done)state.dynamic.advanced=(state.dynamic.advanced??0)+1;
  }
  const amount=payReward(state,q.subject,base);
+ noteExample(state,q,true);
  state.counts[q.subject]++;
  state.progress[q.subject][q.skill]=(state.progress[q.subject][q.skill]??0)+1;
  state.pending=null;

@@ -6,7 +6,7 @@ import {generate,SKILLS,SUBJECTS} from '../dist/questions.js';
 import {
  PLANETS,TERRAINS,RACES,BUILDINGS,TIERS,newGame,terrainAt,terrainWater,placement,
  activeVillage,construct,upgrade,checkEra,planetAvailability,found,dailyQuest,claim,expand,
- getCost,capacity,buildCount
+ getCost,capacity,buildCount,studyCount
 } from '../dist/world.js';
 import {nextQuestion,questionFrom,grade,usable,readSave,save} from '../dist/store.js';
 
@@ -108,10 +108,10 @@ test('eras need both milestones, interplanetary settlements pull from a single w
  const s=initial(),ref=s.wallet;
  Object.assign(s.wallet,{math:5000,vi:5000,en:5000});
  assert.ok(planetAvailability(s,'moon'));
- for(let i=0;i<TIERS[2].build;i++)build(s,'garden');
+ for(let i=0;i<14;i++)build(s,'garden');
  assert.equal(s.era,0);
- for(const k of Object.keys(SUBJECTS))for(const skill of SKILLS[k].slice(0,TIERS[2].skills))s.progress[k][skill.id]=1;
- assert.equal(checkEra(s),true);assert.equal(s.era,3);
+ // Existing interplanetary saves keep their earned era and shared treasury.
+ s.era=3;
  assert.equal(found(s,'moon','coast'),'');
  assert.equal(s.wallet,ref);
  assert.ok(planetAvailability(s,'mars'));
@@ -583,27 +583,21 @@ test('three locks resume in order and cannot be paid twice',()=>{
  }
 });
 
-test('development dashboard reads the same four gates as era advancement',async()=>{
+test('dashboard and promotion use identical project, delivery and mastery gates',async()=>{
  const {eraGoals,developmentPanel}=await import('../dist/development.js');
- const s=initial();
- s.wallet={math:5000,vi:5000,en:5000};
+ const s=initial(),v=activeVillage(s);
  assert.deepEqual(eraGoals(s,0),[]);
- build(s,'path');
- for(let i=0;i<3;i++)build(s,'garden');
+ v.shipments={1:{food:6}};v.service={runs:1,last:'food',served:{food:1,books:0,craft:0}};
  for(const k of Object.keys(SUBJECTS)){
-  for(const skill of SKILLS[k].slice(0,2))s.progress[k][skill.id]=3;
+  s.counts[k]=10;
+  for(const skill of SKILLS[k].slice(0,2))s.progress[k][skill.id]=2;
  }
- assert.deepEqual(eraGoals(s,1).map(g=>[g.value,g.target]),[[3,3],[2,2],[2,2],[2,2]]);
- assert.ok(checkEra(s));
- const other=initial('moon').worlds.moon;
- s.worlds.moon=other;s.active='moon';
- const before=JSON.stringify(s);
- assert.equal(eraGoals(s,2)[0].value,3);
- assert.match(developmentPanel(s,'Làng Mặt Trăng',2).body,/Còn 5 công trình/);
- s.era=3;
- assert.match(developmentPanel(s,'Làng Mặt Trăng',3).body,/Khám phá các hành tinh/);
- s.era=1;
- assert.equal(JSON.stringify(s),before);
+ s.progress.math['m-add']=1;
+ assert.equal(checkEra(s),false);s.progress.math['m-add']=2;
+ assert.ok(eraGoals(s,1).every(g=>g.value>=g.target));assert.ok(checkEra(s));
+ assert.match(developmentPanel(s,'Làng',2).body,/Phiên chợ liên làng/);
+ assert.ok(usable(s));s.era=3;
+ assert.match(developmentPanel(s,'Làng',3).body,/Khám phá các hành tinh/);
 });
 
 test('irrigation cannot release more water than the reservoir and remembers each bed',async()=>{
@@ -882,6 +876,96 @@ test('guided examples, saved help and one reward per worked-example turn across 
    assert.ok(grade(s,other.id,other.answer,awards).error);
    assert.equal(s.counts[subject],1);
    assert.equal(s.progress[subject][q.skill],1);
+   assert.equal(studyCount(s,subject),1);
   }
  }
+});
+
+test('school, trade, repeat visits and shared expeditions persist without double spending',async()=>{
+ const {schoolOrder,forecast,serve}=await import('../dist/village-economy.js');
+ const {sendCargo,pickSpecialty,jointDelivery,chooseStall}=await import('../dist/town-projects.js');
+ const {recordDay}=await import('../dist/village-history.js');
+ const s=initial(),v=activeVillage(s);
+ Object.assign(s.wallet,{math:1000,vi:1000,en:1000});
+ assert.ok(upgrade(s,0,-1));assert.equal(s.wallet.math,1000);
+ serve(s,'food',0);
+ assert.equal(upgrade(s,0,-1),'');assert.equal(s.wallet.math,958);
+ s.supplies.books=9;
+ for(const k of ['garden','workshop']){assert.equal(schoolOrder(s,k),'');assert.ok(schoolOrder(s,k));}
+ assert.ok(upgrade(s,0,-1));assert.equal(upgrade(s,0,-1,'craft'),'');
+ assert.equal(forecast(s).output.craft,2);
+ s.supplies.food=20;assert.equal(sendCargo(s,1,'food',0),'');assert.ok(sendCargo(s,1,'food',0));assert.equal(s.supplies.food,14);
+ for(const day of [1,1,7,14]){
+  const before=structuredClone(s);s.counts.math++;recordDay(before,s,new Date(2026,0,day));
+ }
+ assert.equal(s.playDays,3);assert.equal(chooseStall(s,'books',0),'');assert.ok(chooseStall(s,'food',0));
+ s.era=3;
+ for(const planet of ['earth','moon','mars']){
+  if(!s.worlds[planet])s.worlds[planet]=initial(planet).worlds[planet];
+  s.active=planet;assert.equal(pickSpecialty(s,'food'),'');
+  s.worlds[planet].service={runs:1,last:'food',served:{food:1,craft:0,books:0}};
+  s.supplies.food=12;assert.equal(jointDelivery(s,0),'');assert.ok(jointDelivery(s,0));
+ }
+ assert.equal(s.expeditions,1);assert.ok(usable(JSON.parse(JSON.stringify(s))));
+});
+
+test('balance simulation: three daily play patterns reach each chapter by study and deliveries',async()=>{
+ const {forecast,serve,turnNumber}=await import('../dist/village-economy.js');
+ const {chapters,sendCargo,pickSpecialty}=await import('../dist/town-projects.js');
+ const patterns=[['math','vi','en'],['math','vi','en','math','vi','en'],['math','math','math','math','vi','en']];
+ for(const pattern of patterns){
+  const s=initial(),v=activeVillage(s),milestones=[];
+  for(let day=1;day<=90&&s.era<3;day++){
+   for(const k of pattern){
+    const skill=SKILLS[k][Math.floor(s.counts[k]/2)%6].id;
+    nextQuestion(s,k,skill,1);
+    const q=questionFrom(s);assert.ok(grade(s,q.id,q.answer,awards).correct);
+    if(!v.specialty&&s.era)pickSpecialty(s,'food');
+    if(s.era&&!Object.values(v.buildings).some(b=>b.type==='workshop')){
+     for(const [x,y] of [[1,0],[0,1],[1,-1]])if(!placement(s,'workshop',x,y)&&construct(s,'workshop',x,y)==='')break;
+    }
+    if(v.buildings['0,-1'].level===1)upgrade(s,0,-1);
+    const k2=turnNumber(s)%2?'books':'food',f=forecast(s);
+    if(f.delivery[k2])serve(s,k2,turnNumber(s));
+    if(s.era<3)for(const kind of Object.keys(chapters[s.era].loads))sendCargo(s,s.era+1,kind,v.shipments?.[s.era+1]?.[kind]||0);
+    checkEra(s);
+    if(milestones.length<s.era)milestones.push(day);
+   }
+  }
+  assert.equal(s.era,3);assert.equal(milestones.length,3);
+  console.log('Buổi đạt ba mốc ('+pattern.join('/')+'):',milestones.join(', '));
+ }
+});
+
+
+test('duplicate buildings have diminishing learning bonuses and full production capacity',()=>{
+ const s=initial(),v=activeVillage(s);
+ v.buildings={};
+ const rates=[];
+ for(let i=0;i<4;i++){
+  v.buildings[i+',0']={type:'garden',x:i,y:0,level:1};
+  rates.push(bonusRates(s).math);
+  assert.equal(capacity(v.buildings[i+',0'],s.race),capacity(v.buildings['0,0'],s.race));
+ }
+ assert.deepEqual(rates,[3,5,5,6]);
+});
+
+test('villagers use actual workplaces, harvests, orders and project stock',async()=>{
+ const {makeResidents}=await import('../dist/residents.js');
+ const {encounter,identity,actionKey,helpResident,tradeFor}=await import('../dist/villagers.js');
+ const s=initial(),v=activeVillage(s),people=makeResidents(v,s.race);
+ for(const type of Object.keys(BUILDINGS).filter(k=>!['house','path','bridge'].includes(k)))assert.ok(tradeFor(type));
+ for(const w of people)assert.deepEqual(identity(w),identity(w));
+ const farmer=people.find(w=>w.job.type==='garden'),reader=people.find(w=>w.job.type==='school');
+ let token=actionKey(encounter(s,farmer).action);assert.equal(token,'sow:');
+ helpResident(s,farmer,token);assert.ok(v.crop);assert.ok(helpResident(s,farmer,token));
+ v.crop.at-=65000;
+ token=actionKey(encounter(s,farmer).action);helpResident(s,farmer,token);
+ assert.equal(s.supplies.food,2);assert.ok(helpResident(s,farmer,token));assert.equal(s.supplies.food,2);
+ v.buildings['0,-1'].level=2;s.supplies.books=3;token=actionKey(encounter(s,reader).action);
+ assert.equal(token,'order:garden');assert.equal(helpResident(s,reader,token),'');assert.equal(s.supplies.books,0);
+ assert.ok(helpResident(s,reader,token));assert.deepEqual(v.bookOrders,['garden']);assert.ok(usable(s));
+ const host=people.find(w=>w.job.type==='plaza'),cargo=actionKey(encounter(s,host).action);
+ assert.equal(cargo,'cargo:1/0');assert.equal(helpResident(s,host,cargo),'');assert.equal(s.supplies.food,0);
+ assert.ok(helpResident(s,host,cargo));assert.equal(v.shipments[1].food,2);
 });
