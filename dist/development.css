@@ -143,3 +143,22 @@
 .work-steps{display:flex;gap:3px;margin-top:.35rem}
 .work-step{flex:1;min-height:44px;border:1px solid #c9b68c;border-radius:5px;background:#fff6db;color:#315345;font:inherit;font-size:.8rem;padding:.22rem}
 .work-step.working{background:#285448;color:#fff5ce}
+
+/* Keep the clock selector accessible without obscuring the resident. */
+.route-watch header{justify-content:space-between;border-bottom:1px solid #cebb96}
+.route-watch header strong{font:700 1.06rem Georgia,serif;color:#234b41}
+.route-watch>b{color:#814620;font-size:.9rem}
+.route-watch p{margin:.18rem 0;line-height:1.35}
+.route-watch small{display:block;color:#24594a;font-weight:650;font-variant-numeric:tabular-nums}
+.route-watch label{display:flex;align-items:center;justify-content:space-between;margin-top:.45rem;font-size:.88rem;font-weight:650}
+.route-watch select{font:inherit;color:#fff5da;background:#255449;border:1px solid #174339;min-height:44px;border-radius:5px;padding:0 .55rem}
+.route-watch header .round-button{width:44px;height:44px}
+.folk-intro small{color:#285649;font-weight:650}
+.folk-talk>[data-act="resident-follow"]{margin:.55rem 0;min-height:44px}
+@media(max-width:1100px){
+ .map-panels:has(.route-watch) .map-info{max-width:calc(100vw - 24rem);flex-wrap:wrap}
+ .map-panels:has(.route-watch) .map-info span{display:none}
+}
+@media(max-width:720px){
+ .map-panels:has(.route-watch) #scene-footer{display:none}
+}

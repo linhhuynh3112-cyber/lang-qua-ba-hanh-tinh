@@ -20,7 +20,8 @@ import {climate,groundLight,paintSky,villageLife} from './climate.js';
 import {bridgeEnds,paintBridge,walkingHeight} from './bridge.js';
 import {paintLetter,paintVillageEffects,paintPlazaLights,paintFloatingLights} from './village-effects.js';
 import {BUILDINGS, RACES, starter, noise, terrainAt, inVillage, key} from './world.js';
-import {pedestrianFrame,findWalk,makeResidents,connectResidents,poseAt} from './residents.js';
+import {dayFrame} from './resident-routines.js';
+import {findWalk,makeResidents,connectResidents,poseAt} from './residents.js';
 import {paintResident,residentSheet,residentHeight,periodSheet} from './art.js';
 import {drawScenery,sceneryRevision} from './block-scenery.js';
 import {paintGround,streetMap} from './landscape.js';
@@ -168,7 +169,7 @@ export class Scene {
   this.v=v;this.race=race;this.residentArt=residentSheet(race,era);this.strides=periodSheet(race);
   if(reset){this.visit=null;this.event=null;this.nextEvent=null;this.eventChanged?.(null);this.residentId=null;this.recenter();this.selected=null;this.hover=null;}
   const sig=[v.seed,v.planet,v.terrain,v.layout,v.radius,race,era,period].join(':')+'|'+Object.values(v.buildings).map(b=>[b.type,b.x,b.y,b.level,b.flipped].join(':')).join('|');
-  if(this.routeSig!==sig){this.routeSig=sig;
+  if(reset||this.routeSig!==sig){this.routeSig=sig;
    const depot=v.buildings['-1,0'];
    const garden=starter(v,'garden');
    this.cartWalk=depot&&garden?findWalk(v,depot,garden):[];
@@ -186,14 +187,15 @@ export class Scene {
    this.guides=this.guestView?[]:mapGuides(v,race,era);
    const next=makeResidents(v,race);
    if(!this.guestView){this.mayorArt=mayorSheet(race,era);addMayor(next);}
-   if(!reset&&this.walkers)connectResidents(v,this.walkers,next,this.clock??0,this.traffic);
+   // The mayor keeps the original loop. dayFrame reroutes residents from their last pose.
+   if(!reset&&this.walkers)connectResidents(v,this.walkers,next.filter(w=>w.id===mayorId),this.clock??0,this.traffic);
    const previous=this.traffic;
    this.traffic=new Map();
    if(!reset&&previous)for(const w of next){
     const prior=previous.get(w.id);
     if(prior&&!w.transfer)this.traffic.set(w.id,{...prior,delay:0});
    }
-   this.walkers=next;this.streets=streetMap(this.walkers,v);this.terrainCache=new Map();this.cacheKey=null;
+   this.residentPoses=null;this.walkers=next;this.streets=streetMap(this.walkers,v);this.terrainCache=new Map();this.cacheKey=null;
   }
  }
  tile(x,y){
@@ -478,12 +480,24 @@ export class Scene {
   this.peopleOnScreen=[];this.pad=Math.round(Math.min(160,this.width*.19));
   const cart=cartResident(this,time);
   const obstacles=cart?[...this.guides,cart]:this.guides;
-  const actors=pedestrianFrame(this.walkers,time/1000,this.v,this.traffic,obstacles).map(p=>localWork(p,this.period));
+  const stamp=Math.floor(Date.now()/1000),preview=this.visit?.preview,preset=preview||this.skyPreset;
+  const weatherKey=[stamp,this.v.planet,this.v.seed,preset].join('|');
+  if(this.weatherKey!==weatherKey){
+   this.weatherKey=weatherKey;this.weather=climate(this.v,stamp,preset);
+  }
+  if(this.lastPreset!==this.skyPreset){this.lastPreset=this.skyPreset;this.presetStart=stamp;}
+  const start=preview?this.visit.previewStart:this.presetStart;
+  const second=preset?Math.min(299,Math.max(0,stamp-start)):stamp%300;
+  const day={hour:this.weather.hour,sky:this.weather.sky,second,reduce:this.reduce};
+  const actors=dayFrame(this.walkers,time/1000,this.v,this.traffic,obstacles,day).map(p=>localWork(p,this.period));
+  meetNeighbours(actors);
+  this.residentPoses=actors;
   let visitor=null,following=null;
   if(this.visit?.follow){
    following=actors.find(p=>p.id===this.visit.walker.id);
    if(following){
     this.cx=following.x;this.cy=following.y;
+    this.onFollow?.(following);
    }else this.onManualPan?.();
   }else if(this.visit){
    const v=this.visit,w=v.walker;
@@ -520,16 +534,12 @@ export class Scene {
   c.setTransform(1,0,0,1,0,0);
   c.drawImage(this.layer,Math.round((shiftX-this.pad)*d),Math.round((shiftY-this.pad)*d));
   c.setTransform(d,0,0,d,0,0);c.imageSmoothingQuality=this.renderScale<1?'low':'high';
-  const stamp=Math.floor(Date.now()/1000),weatherKey=[stamp,this.v.planet,this.v.seed,this.skyPreset].join('|');
-  if(this.weatherKey!==weatherKey){
-   this.weatherKey=weatherKey;this.weather=climate(this.v,stamp,this.skyPreset);
-  }
   const light=groundLight(this.weather);
   const sites=light.lamps?lampSites(this.objects,u,b=>buildProgress(b)>=1):[];
   this.drawWater(c,time,shiftX,shiftY,light);
   this.drawGroundShadows(c,light,time,shiftX,shiftY);
   if(following){
-   const route=this.visit.walker;
+   const route=this.visit.walker.daily||this.visit.walker;
    c.save();c.lineJoin='round';c.lineCap='round';c.beginPath();
    for(const [i,[x,y]] of route.points.entries()){
     const point=this.project(x,y,walkingHeight(this,x,y));
@@ -576,12 +586,7 @@ export class Scene {
   if(meter&&!this.guestView){const b=this.v.buildings[meter.dataset.buildClock],p=buildProgress(b);
    meter.value=Math.round(p*100);const msg=p>=1?'Đã hoàn thiện':workLabels[p<.1?0:p<.48?1:p<.75?2:3];
    if(meter.nextElementSibling.textContent!==msg)meter.nextElementSibling.textContent=msg;}
-  for(const p of actors){
-   if(p.walking||p.waiting||p.working||p.id<0||!p.activity)continue;
-   if(this.weather.hour===3)p.activity='sleep';
-   else if(this.weather.hour===1&&this.v.service?.served.food)p.activity='meal';
-  }
-  meetNeighbours(actors);actors.push(...this.guides);
+  actors.push(...this.guides);
   if(cart)actors.push(cart);
   if(!this.guestView&&!this.walkers.length)actors.push({id:mayorId,x:-1,y:0,dx:1,dy:0,walking:false,phase:0});
   const people=actors.sort((a,b)=>a.x+a.y-b.x-b.y);
@@ -594,9 +599,14 @@ export class Scene {
   }
   let person=0,cartBadge;
   c.save();c.translate(shiftX,shiftY);
+  const focus=following&&this.peopleOnScreen.find(o=>o.p===following);
   const drawPeopleBefore=depth=>{
    while(person<this.peopleOnScreen.length&&this.peopleOnScreen[person].depth<depth){
     const {p,x,y}=this.peopleOnScreen[person++];
+    if(focus){
+     const overlaps=p!==following&&Math.abs(x-focus.x)<u*.24&&Math.abs(y-focus.y)<u*.42;
+     c.globalAlpha=overlaps?.24:1;
+    }
     if(p===following){
      c.save();c.strokeStyle='#fff59b';c.lineWidth=3;
      c.beginPath();c.ellipse(x-shiftX,y-shiftY,u*.19,u*.095,0,0,Math.PI*2);c.stroke();c.restore();
@@ -627,6 +637,7 @@ export class Scene {
     paintCargo(c,p,x-shiftX,y-shiftY,u,this.era,this.v.service);
     villageLife(c,p,x-shiftX,y-shiftY,u,this.weather,this.reduce);
    }
+   if(focus)c.globalAlpha=1;
   };
   const elapsed=time/1000-(this.production?.start||0);
   if(this.production&&!this.production.replay&&(elapsed>=12||this.reduce))this.production=null;
@@ -727,6 +738,11 @@ export class Scene {
   const o=this.placement?null:this.objectAt(x,y);
   if(!this.placement){
    const u=this.unit();
+   // The visible subject gets the tap even when a faded neighbour is in front.
+   const focus=this.visit?.follow&&this.peopleOnScreen?.find(a=>a.p.id===this.residentId);
+   if(focus&&Math.abs(x-focus.x)<u*.13&&y<focus.y+2&&y>focus.y-residentHeight(focus.p.role,u)){
+    this.talkTo?.(focus.p.id);return;
+   }
    const actor=(this.peopleOnScreen||[]).slice().reverse().find(a=>{
     if(o&&o.depth>a.depth)return false;
     if(a.p.cartIcon&&Math.abs(x-a.x-16)<=14&&Math.abs(y-a.y+16)<=14)return true;
@@ -747,7 +763,7 @@ export class Scene {
  }
  showResident(c,{p,x,y}){
   const names=['An','Bình','Chi','Duy','Hà','Lan','Minh','Nam','Thảo','Trúc','Sơn','Linh'];
-  const action=p.walking?(p.returning?'Đang về nhà':'Đang đến '+(this.visit?.destination||BUILDINGS[p.job].name).toLocaleLowerCase('vi')):p.working?({garden:'Đang tưới luống rau',school:'Đang đọc bài',plaza:this.v.service?({food:'Đang chia cơm ở sân',books:'Đang phát sách',craft:'Đang sửa đồ'})[this.v.service.last]:'Đang nghỉ ở sân làng',dock:'Đang chuyển hàng lên ghe',station:'Đang lắp linh kiện',pond:'Đang gom cá',hall:'Đang đón khách',centre:'Đang chuẩn bị bộ thí nghiệm',market:'Đang trông gian hàng',workshop:'Đang làm việc ở xưởng',library:'Đang đọc sách',greenhouse:'Đang chăm cây'}[p.job]||'Đang làm việc'):'Đang nghỉ ở hiên nhà';
+  const action=p.walking&&p.plan?.goal==='home'?'Đang về nhà':p.walking&&p.plan?.goal==='plaza'?'Đang ra sân chung':p.walking?(p.returning?'Đang về nhà':'Đang đến '+(this.visit?.destination||BUILDINGS[p.job].name).toLocaleLowerCase('vi')):p.working?({garden:'Đang tưới luống rau',school:'Đang đọc bài',plaza:this.v.service?({food:'Đang chia cơm ở sân',books:'Đang phát sách',craft:'Đang sửa đồ'})[this.v.service.last]:'Đang nghỉ ở sân làng',dock:'Đang chuyển hàng lên ghe',station:'Đang lắp linh kiện',pond:'Đang gom cá',hall:'Đang đón khách',centre:'Đang chuẩn bị bộ thí nghiệm',market:'Đang trông gian hàng',workshop:'Đang làm việc ở xưởng',library:'Đang đọc sách',greenhouse:'Đang chăm cây'}[p.job]||'Đang làm việc'):'Đang nghỉ ở hiên nhà';
   const label=(this.visit?.name||names[p.id%names.length])+' · '+(p.waiting?'Đang đợi qua cầu':activityNames[p.activity]||action);
   c.save();c.font='600 14px system-ui';const w=c.measureText(label).width+24,h=32;
   const left=Math.max(6,Math.min(this.width-w-6,x-w/2)),top=Math.max(6,y-residentHeight(p.role,this.unit())-4-h);

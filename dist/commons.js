@@ -4,14 +4,6 @@ import {identity} from './villagers.js';
 import {forecast} from './village-economy.js';
 import {connectedWorkplaces} from './residents.js';
 
-export function routine(w,world,hour){
- const served=world.service?.served||{};
- if(hour===3)return 'Nghỉ tối cùng gia đình';
- if(hour===1&&!served.food)return 'Đợi bữa cơm chung';
- if(hour===1)return 'Chia bữa trưa';
- return identity(w).habit;
-}
-
 export function household(s,w,people,button){
  const family=people.filter(other=>other!==w&&other.home===w.home).map(other=>identity(other).name);
  const memory=activeVillage(s).friends?.[w.id]||0;
