@@ -1,3 +1,4 @@
+import {starter} from './world.js';
 const tau=Math.PI*2;
 const clamp=(v,min,max)=>Math.max(min,Math.min(v,max));
 function dot(c,x,y,r,color){
@@ -98,7 +99,8 @@ export function paintVillageEffects(scene,c,time){
  sky.addColorStop(.43,'rgba(106,108,126,'+(.018+dusk*.07)+')');
  sky.addColorStop(1,'rgba(48,52,111,'+(.07+dusk*.27)+')');
  c.fillStyle=sky;c.fillRect(0,0,w,h);
- const [px,py]=scene.worldToScreen(-1,0),[gx,gy]=scene.worldToScreen(-1,-2);
+ const garden=starter(scene.v,'garden')||{x:-1,y:-2};
+ const [px,py]=scene.worldToScreen(-1,0),[gx,gy]=scene.worldToScreen(garden.x,garden.y);
  if(index>=4||stage===3&&completed){
   for(let i=0;i<(index>=6?9:4);i++){
    const x=gx+Math.sin(s*.41+i*2.4)*u*.76,y=gy-u*(.36+.31*Math.sin(s*.55+i));
@@ -137,7 +139,8 @@ export function paintVillageEffects(scene,c,time){
  // The letter is pinned to a landmark and follows the camera on every world.
  scene.letterAnchor=null;
  if(!scene.guestView&&!scene.placement&&(!reveal||scene.reduce)){
-  const locations=[[-1,-2],[0,-1],[-1,0]],spot=locations[stage%3];
+  const school=starter(scene.v,'school')||{x:0,y:-1};
+  const locations=[[garden.x,garden.y],[school.x,school.y],[-1,0]],spot=locations[stage%3];
   const [x,base]=scene.worldToScreen(...spot),y=base-u*(stage%3===1?1.04:.87)+Math.sin(s*1.7)*2.5;
   if(x>18&&x<w-18&&y>18&&y<h-28){
    scene.letterAnchor=[x,y];

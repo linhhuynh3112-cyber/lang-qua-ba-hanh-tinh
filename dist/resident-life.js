@@ -21,10 +21,10 @@ export function meetNeighbours(people){
  const paired=new Set();
  for(let i=0;i<people.length;i++){
   const a=people[i];
-  if(a.activity==="sleep"||a.id<0||a.walking||paired.has(a.id))continue;
+  if(a.waiting||a.activity==="sleep"||a.id<0||a.walking||paired.has(a.id))continue;
   for(let j=i+1;j<people.length;j++){
    const b=people[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
-   if(b.activity==="sleep"||b.id<0||b.walking||paired.has(b.id)||d<.12||d>.92||(a.time+a.id+b.id)%17>4)continue;
+   if(b.waiting||b.activity==="sleep"||b.id<0||b.walking||paired.has(b.id)||d<.12||d>.92||(a.time+a.id+b.id)%17>4)continue;
    Object.assign(a,{dx,dy,activity:'chat',speaker:true});
    Object.assign(b,{dx:-dx,dy:-dy,activity:'chat',speaker:false});
    paired.add(a.id);paired.add(b.id);break;

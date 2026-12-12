@@ -71,9 +71,11 @@ export function terrainAt(village,x,y){
  }else{
   wet=(a<.30&&b<.41)||distance<.58;h=Math.floor(variation*2.8);
  }
- if(x>=-3&&x<=1&&y>=-3&&y<=1){wet=false;h=1;}
- const shore=village.terrain==='coast'&&x>centre-2.6&&!wet;
- return {wet,shore,height:wet?0:h,detail,vegetation:!wet&&!shore&&detail>.77,stone:!wet&&detail>.965};
+ // Keep the original terrain under existing saves, including their player-built plots.
+ const clearing=village.layout===2&&x>=-5&&x<=1&&y>=-4&&y<=1;
+ if(clearing||x>=-3&&x<=1&&y>=-3&&y<=1){wet=false;h=1;}
+ const shore=!clearing&&village.terrain==='coast'&&x>centre-2.6&&!wet;
+ return {wet,shore,height:wet?0:h,detail,vegetation:!clearing&&!wet&&!shore&&detail>.77,stone:!clearing&&!wet&&detail>.965};
 }
 export const inVillage=(v,x,y)=>Math.abs(x)<=v.radius&&Math.abs(y)<=v.radius;
 export const terrainWater=(v,x,y)=>terrainAt(v,x,y).wet||v.buildings[key(x,y)]?.type==='pond';
@@ -91,14 +93,33 @@ export function getCost(type,level=1){
 }
 export const canAfford=(wallet,price)=>Object.entries(price).every(([subject,n])=>wallet[subject]>=n);
 function debit(wallet,price){for(const k of Object.keys(price))wallet[k]-=price[k];}
-export function makeVillage(planet,terrain,seed){
- const started=[
-  {type:'house',x:-2,y:-2,level:1,starter:true},{type:'house',x:-3,y:0,level:1,starter:true},
-  {type:'garden',x:-1,y:-2,level:1,starter:true},{type:'school',x:0,y:-1,level:1,starter:true},
-  {type:'plaza',x:-1,y:0,level:1,starter:true},{type:'path',x:0,y:0,level:1,starter:true}
- ];
- return {planet,terrain,seed,radius:bounds,buildings:Object.fromEntries(started.map(b=>[key(b.x,b.y),b])),foundedAt:Date.now()};
+// The original map is still playable. Moving its landmarks is an explicit
+// operation limited to villages that have no player-built plots.
+const starterPlots=[
+ ['house',-2,-2,-5,-3],['house',-3,0,-3,1],['garden',-1,-2,-1,-4],
+ ['school',0,-1,1,-1],['plaza',-1,0,-1,0],['path',0,0,0,0]
+];
+export function canSpaceVillage(v){
+ return v.layout===undefined&&Object.keys(v.buildings).length===starterPlots.length&&
+  starterPlots.every(([type,x,y])=>{
+   const b=v.buildings[key(x,y)];return b?.starter&&b.type===type;
+  });
 }
+export function spaceVillage(v){
+ if(!canSpaceVillage(v))return false;
+ const plots={};
+ for(const [,ox,oy,x,y] of starterPlots){
+  const old=key(ox,oy),to=key(x,y);
+  plots[to]={...v.buildings[old],x,y};
+  if(v.promise===old)v.promise=to;
+ }
+ v.buildings=plots;v.layout=2;return true;
+}
+export function makeVillage(planet,terrain,seed){
+ const started=starterPlots.map(([type,,,x,y])=>({type,x,y,level:1,starter:true}));
+ return {planet,terrain,seed,layout:2,radius:bounds,buildings:Object.fromEntries(started.map(b=>[key(b.x,b.y),b])),foundedAt:Date.now()};
+}
+export const starter=(v,type)=>Object.values(v.buildings).find(b=>b.starter&&b.type===type);
 export function newGame(planet,terrain,race,gender,seed){
  if(!PLANETS[planet]||!TERRAINS[terrain]||!RACES[race]||!['female','male'].includes(gender))throw new Error('Em hãy kiểm tra các lựa chọn.');
  return {schema:1,history:{floor:0,done:[]},seed,race,gender,origin:planet,active:planet,era:0,wallet:{math:28,vi:20,en:8},
