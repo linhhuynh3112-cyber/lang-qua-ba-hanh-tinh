@@ -6,6 +6,7 @@ import {validMemories} from './resident-memory.js';
 import {validHistory} from './human-history.js';
 import {validTrip} from './cart-journey.js';
 import {validFair} from './flower-fair.js';
+import {recordPractice,validPracticeHistory} from './practice-history.js';
 import {validDays} from './village-history.js';
 import {payReward} from './reward-bonus.js';
 import {validEconomy} from './village-economy.js';
@@ -64,7 +65,7 @@ function validate(s){
  if(Object.values(s.worlds).some(v=>!validTrip(v.cartTrip)))return false;
  if(!validAdditions(s))return false;
  if(!validHistory(s.history)||!validProjects(s))return false;
- if(!validDays(s.villageDays))return false;
+ if(!validDays(s.villageDays)||!validPracticeHistory(s))return false;
  if(!validEconomy(s)||!validField(s.fieldwork)||!validFair(s)||!validCup(s.cup)||!validCloset(s)||!validJournal(s))return false;
  return !s.pending||((s.pending.help===undefined||['step','ready','worked'].includes(s.pending.help))&&CURRENCIES[s.pending.subject]&&Number.isSafeInteger(s.pending.serial)&&s.pending.serial===s.serial&&Number.isInteger(s.pending.level)&&s.pending.level>=0&&s.pending.level<=3&&typeof s.pending.skill==='string'&&(s.pending.difficulty===undefined||validDifficulty(s.pending.difficulty)));
 }
@@ -152,8 +153,12 @@ export function lessonHelp(state,id,action,value){
  const q=questionFrom(state),p=state.pending;
  if(!q||q.id!==id)return 'Câu hỏi đã thay đổi. Em hãy mở lại bài.';
  if(action==='hint'&&!p.help){
-  if(!p.usedHint)noteSupport(state,q,'hint');
-  p.usedHint=true;return '';
+  if(!p.usedHint){
+   noteSupport(state,q,'hint');
+   p.usedHint=true;
+   recordPractice(state,q);
+  }
+  return '';
  }
  if(action==='step'&&p.usedHint&&!p.help){p.help='step';return '';}
  if(action==='try'&&p.help==='step'){
@@ -163,6 +168,7 @@ export function lessonHelp(state,id,action,value){
  if(action==='solution'&&p.help==='ready'){
   noteExample(state,q,false);p.help='worked';
   noteSupport(state,q,'sample');
+  recordPractice(state,q,'sample');
   (state.practiceLog??={})[q.skill]={subject:q.subject,serial:p.serial,outcome:'sample'};
   return '';
  }
@@ -199,6 +205,7 @@ export function grade(state,id,answer,awards,constructed=false){
  state.counts[q.subject]++;
  state.progress[q.subject][q.skill]=(state.progress[q.subject][q.skill]??0)+1;
  finishPractice(state,q);
+ recordPractice(state,q,'correct');
  state.pending=null;
  const promoted=checkEra(state);
  return {correct:true,amount,q,promoted};
@@ -210,6 +217,7 @@ export function submitLesson(s,id,answer,awards,constructed=false){
  if(result.correct===false&&!s.pending.retried){
   if(!s.pending.usedHint)noteSupport(s,result.q,'retry');
   s.pending.retried=true;
+  recordPractice(s,result.q);
   result.attemptSaved=true;
  }
  return result;

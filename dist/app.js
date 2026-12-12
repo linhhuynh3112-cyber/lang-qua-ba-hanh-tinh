@@ -65,7 +65,7 @@ import {observe} from './wildlife.js';
 import {notebook,paintNotebook,watchCard} from './wildlife-view.js';
 import {greeting,household,changeVillage,villageBook} from './commons.js';
 import {reviewList,reviewFeedback} from './review-view.js';
-import {reviewQueue} from './skill-reviews.js';
+import {reportView,lastResults,preparePrint} from './parent-report.js';
 import {lessonHelp,encodeSave,STORAGE_KEY,startPractice,questionFrom,answerReward,submitLesson} from './store.js';
 import {storyAt,villageStory,workshopPrompt} from './stories.js';
 import {mathModel} from './models.js';
@@ -1116,18 +1116,21 @@ function settlementPanel(){
 }
 function weeklyPanel(){
  const week=weekHistory(state),max=Math.max(1,...week.map(d=>d.total)),active=week.filter(d=>d.total);
- const labels={lessons:'bài học',builds:'lần xây hoặc nâng cấp',shifts:'ca phục vụ',visits:'lượt dẫn khách',duos:'lượt chơi đôi'};
- return `<section class="week-book"><h3>Bảy ngày trong làng</h3><p>${active.length?'Đã ghi nhận hoạt động trong '+active.length+' ngày.':'Sổ sẽ ghi lại ngày đầu khi con hoàn thành một hoạt động.'}</p><div class="week-bars" aria-hidden="true">${week.map(d=>`<div><b>${d.total}</b><i style="height:${Math.max(2,48*d.total/max)}px"></i><small>${d.label}</small></div>`).join('')}</div><details><summary>Hoạt động từng ngày</summary>${week.map(d=>'<p><strong>'+d.label+'</strong> · '+(d.total?Object.entries(labels).filter(([k])=>d.row[k]).map(([k,label])=>d.row[k]+' '+label).join(', '):'Chưa ghi nhận')+'</p>').join('')}</details><small>Dữ liệu nằm trong bản lưu của gia đình, tính từ lần chơi bản cập nhật này.</small></section>`;
+ const labels={projects:'việc dự án',lessons:'bài học',builds:'lần xây hoặc nâng cấp',shifts:'ca phục vụ',visits:'lượt dẫn khách',duos:'lượt chơi đôi'};
+ return `<section class="week-book"><h3>Bảy ngày trong làng</h3><p>${active.length?'Đã ghi nhận hoạt động trong '+active.length+' ngày.':'Sổ sẽ ghi lại ngày đầu khi con hoàn thành một hoạt động.'}</p><div class="week-bars" aria-hidden="true">${week.map(d=>`<div><b>${d.total}</b><i style="height:${Math.max(2,48*d.total/max)}px"></i><small>${d.label}</small></div>`).join('')}</div><details><summary>Hoạt động từng ngày</summary>${week.map(d=>'<p><strong>'+d.label+'</strong> · '+(d.total?Object.entries(labels).filter(([k])=>d.row[k]).map(([k,label])=>d.row[k]+' '+label).join(', '):'Chưa ghi nhận')+'</p>').join('')}</details><small>Bài học ở đây gồm cả nhiệm vụ trong làng. Biểu đồ luôn tính bảy ngày và cả ba môn.</small></section>`;
 }
+let reportFilter={};
 function parentPanel(){
  const f=field(state);
- const rows=subjects.flatMap(k=>SKILLS[k].filter(t=>state.practiceLog?.[t.id]).map(t=>'<li>'+escape(t.name)+' · '+({first:'đúng ngay',hint:'đúng sau gợi ý',retry:'tự sửa đúng',sample:'đã học mẫu'}[state.practiceLog[t.id].outcome])+'</li>'));
- const history=Object.values(state.practiceLog||{});
- const total=history.length,independent=history.filter(r=>r.outcome==='first').length;
- const due=reviewQueue(state).due.length;
- return {title:'Góc phụ huynh',glyph:'book',body:`<section class="shift-status"><strong>Lần làm gần nhất của từng kỹ năng</strong>
- <p>${independent}/${total} kỹ năng đúng ngay · ${history.filter(r=>r.outcome==='hint').length} dùng gợi ý · ${due} đến hạn ôn.</p>
- ${button('report-print','In hoặc lưu PDF','button secondary')}</section>${weeklyPanel()}<h3>Con đã làm được gì?</h3>${fieldReport(state)}${rows.length?'<ul>'+rows.join('')+'</ul>':''}<h3>Cùng con kể chuyện làng</h3><p>${f.garden===4?'Con đã trồng hoa gì ở mỗi luống? Nếu khách muốn đến luống còn lại, con sẽ nghe được từ chỉ màu nào?':f.cake===3?'Chiếc bánh cuối cùng thuộc về ai? Chi tiết nào trong bếp giúp con biết điều đó?':'Con có thể chỉ cho bố mẹ cư dân đang cần giúp và nói xem mình sẽ thử cách nào trước không?'}</p>${button('duo','Cùng con chơi Thuyền đèn','button primary')}`};
+ return {title:'Góc phụ huynh',glyph:'book',style:'family',body:`
+  ${reportView(state,reportFilter,button,escape)}
+  <section class="family-more"><h3>Toàn bộ hành trình</h3>
+  ${lastResults(state)}
+  <details><summary>Quyết định trong bếp và vườn</summary>${fieldReport(state)}</details>
+  ${weeklyPanel()}
+  <h3>Cùng con kể chuyện làng</h3><p>${f.garden===4?'Con đã trồng hoa gì ở mỗi luống? Nếu khách muốn đến luống còn lại, con sẽ nghe được từ chỉ màu nào?':f.cake===3?'Chiếc bánh cuối cùng thuộc về ai? Chi tiết nào trong bếp giúp con biết điều đó?':'Con có thể chỉ cho bố mẹ cư dân đang cần giúp và nói xem mình sẽ thử cách nào trước không?'}</p>
+  ${button('duo','Cùng con chơi Thuyền đèn','button primary')}
+  ${button('settings','Quay lại Cài đặt','text-button')}</section>`};
 }
 function frameReport(){
  const {mode,scale}=scene.budget,r=scene.budget.report();
@@ -1170,7 +1173,7 @@ function refreshAudio(){
  }
 }
 function settingsPanel(){
- return {title:'Cài đặt',glyph:'settings',body:`<div class="settings"><details class="map-performance"><summary>Độ mượt bản đồ</summary>${frameReport()}</details>${button('parent','Góc phụ huynh · Xem kỹ năng của con','button secondary')}${audioPanel()}
+ return {title:'Cài đặt',glyph:'settings',body:`<div class="settings"><details class="map-performance"><summary>Độ mượt bản đồ</summary>${frameReport()}</details>${button('parent','Góc phụ huynh · Báo cáo luyện tập','button secondary')}${audioPanel()}
   <label class="setting-row motion-option"><input type="checkbox" id="reduce-field" ${preferences.getItem('lang-motion')==='reduce'?'checked':''}> Giảm chuyển động</label>
   <label class="setting-row"><span><strong>Bầu trời trong làng</strong><br>Tự đổi theo ngày và mùa trong game.</span><select id="sky-preset"><option value="">Tự nhiên</option>${skies[state.active].map(([v,n])=>`<option value="${v}" ${scene.skyPreset===v?'selected':''}>${n}</option>`).join('')}</select></label>
   ${canSpaceVillage(activeVillage(state))?`<div class="setting-row"><div><strong>Làng mở đầu</strong><p>Giãn nhà, trường và vườn để chừa thêm lối đi.</p></div>${button('space-village','Giãn bố cục','button secondary')}</div>`:''}
@@ -1365,7 +1368,7 @@ const menuActions={
  'visit-work':beginWorkVisit,
  'visit-arrive':()=>{if(scene.visit)scene.visit.atWork=true;},
  'visit-stop':()=>{stopWorkVisit();renderCallout();scene.canvas.focus({preventScroll:true});},
- parent:()=>show('parent'),
+ parent:()=>{reportFilter={};show('parent');},
  duo:()=>{duoStep=0;duoChosen=[];duoRoundNumber=state.duoWins||0;show('duo');},
  'duo-next':()=>{duoStep=Math.min(2,duoStep+1);show('duo');},
  'duo-lamp':v=>{const n=Number(v);if(!duoChosen.includes(n))duoChosen.push(n);renderDialog();},
@@ -1701,6 +1704,12 @@ app.addEventListener('keydown',e=>{
 });
 app.addEventListener('change',async e=>{
  const {id,value}=e.target;
+ if(layer==='parent'&&(id==='report-days'||id==='report-subject')){
+  reportFilter={days:Number(dialog.querySelector('#report-days').value),subject:dialog.querySelector('#report-subject').value};
+  renderDialog();
+  document.getElementById(id).focus();
+  return;
+ }
  if(plan&&(id==='plan-gate'||id==='plan-ornament')){
   if(id==='plan-gate')plan.gate=value===''?undefined:Number(value);
   else plan.ornament=value==='none'?undefined:value;
@@ -1725,6 +1734,7 @@ app.addEventListener('change',async e=>{
  if(e.target.id==='study-difficulty'){ask(learn.subject,learn.skill,true,e.target.value);return;}
  if(e.target.id==='study-skill'){ask(learn.subject,e.target.value,true);return;}
 });
+window.addEventListener('beforeprint',()=>preparePrint(dialog));
 window.addEventListener('storage',e=>{
  if(e.key!==STORAGE_KEY&&e.key!==null)return;
  const {state:current,raw}=inspect();
