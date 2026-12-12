@@ -2,23 +2,46 @@ import {technology} from './inventions.js';
 import {activeVillage,PLANETS,BUILDINGS,key,placement,terrainAt} from './world.js';
 import {identity} from './villagers.js';
 import {forecast} from './village-economy.js';
-import {connectedWorkplaces} from './residents.js';
+import {icon} from './icons.js';
+import {connections,friendship,recall,remember} from './resident-memory.js';
+import {connectedWorkplaces,makeResidents} from './residents.js';
 
 export function household(s,w,people,button){
- const family=people.filter(other=>other!==w&&other.home===w.home).map(other=>identity(other).name);
- const memory=activeVillage(s).friends?.[w.id]||0;
- const title=memory>=3?'Bạn thân':memory?'Bạn mới':'Hàng xóm';
- return `<p>${title} · ${memory} lần chia quà. ${family.length?'Sống cùng '+family.join(', ')+'.':'Đang sống riêng.'}</p>
- ${button('village-action','Tặng 1 giỏ rau','button secondary',s.rev+'/gift/'+w.id)}`;
+ const v=activeVillage(s),bond=friendship(v,w.id),{family,friends}=connections(w,people);
+ const links=(label,group)=>group.length?`<div class="folk-links"><b>${label}</b>${group.map(p=>
+  button('visit-friend',identity(p,v,people).name+icon('arrow'),'folk-link',p.id)).join('')}</div>`:'';
+ const log=bond.events.length?`<details class="folk-log"><summary>${icon('journal')} Kỷ niệm gần đây (${bond.events.length})</summary>
+  <ol>${bond.events.map(e=>`<li>Lần ${recall(e)}.</li>`).join('')}</ol></details>`:'';
+ return `<section class="folk-bond" aria-label="Tình bạn và gia đình">
+  <div class="folk-score"><strong>${icon('leaf')}${bond.title}</strong><span>${bond.helps} lần giúp · ${bond.gifts} lần tặng</span></div>
+  ${bond.close?button('resident-topic','Kể tớ nghe bí mật nhé?','text-button','secret'):`<small>Giúp hoặc tặng thêm ${3-bond.helps-bond.gifts} lần để nghe bí mật của ${identity(w,v,people).name}.</small>`}
+  ${log}${links('Gia đình',family)}${links('Bạn cùng làm',friends)}
+ </section>`;
+}
+export function greeting(v,w,people,from){
+ const {family,friends}=connections(w,people);
+ const circle=[...family,...friends],source=circle.find(p=>p.id===from);
+ const latest=p=>friendship(v,p.id).events[0];
+ const other=source||circle.filter(latest).sort((a,b)=>latest(b).rev-latest(a).rev)[0];
+ const own=latest(w);
+ if(other&&latest(other)&&(source||!own)){
+  const name=identity(other,v,people).name;
+  return (family.includes(other)?'Ở nhà, ':'Lúc làm chung, ')+name+' kể tớ nghe chuyện '+recall(latest(other),true)+'.';
+ }
+ if(own)return 'Tớ vẫn nhớ lần '+recall(own)+'.';
+ return '';
 }
 export function changeVillage(s,token){
- const [rev,op,arg]=token.split('/');
+ const [rev,op,arg,planet]=token.split('/');
  if(String(s.rev)!==rev)return 'Làng đã đổi. Em hãy mở lại sổ.';
  const v=activeVillage(s);
  if(op==='gift'){
-  if(!/^\d{1,2}$/.test(arg)||!s.supplies?.food)return 'Cần 1 giỏ rau trong kho.';
+  if(planet!==s.active)return 'Em hãy gặp lại cư dân ở làng hiện tại.';
+  if(!s.supplies?.food)return 'Cần 1 giỏ rau trong kho.';
+  const person=makeResidents(v,s.race).find(p=>String(p.id)===arg);
+  if(!person)return 'Em hãy mở lại sổ cư dân.';
   s.supplies.food--;
-  const friends=v.friends??={};friends[arg]=(friends[arg]||0)+1;
+  remember(s,person,{op:'gift'});
   return '';
  }
  if(op==='cook'&&Object.hasOwn(recipes,arg)){

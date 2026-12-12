@@ -5,7 +5,8 @@ import {preferences} from './preferences.js';
 import {periods,periodIndex,periodBuildingName,celebratePeriod} from './human-history.js';
 import {trip,cartMove,cartMemory,dishes,loads,tilt} from './cart-journey.js';
 import {cartPanel,english,names as cartActivities} from './cart-view.js';
-import {identity,neighbourStory,encounter,helpResident,actionKey} from './villagers.js';
+import {friendship} from './resident-memory.js';
+import {identity,confidence,neighbourStory,encounter,helpResident,actionKey} from './villagers.js';
 import {eraGreeting,eraActivity} from './period-life.js';
 import {paintActivity,activityNames} from './resident-life.js';
 import {paintResident,residentSheet,residentHeight,periodSheet} from './art.js';
@@ -46,7 +47,7 @@ import {epoch,community} from './inventions.js';
 import {model} from './model.js';
 let turn=0;
 import {describeDay} from './resident-routines.js';
-import {survey,household,changeVillage,villageBook} from './commons.js';
+import {survey,greeting,household,changeVillage,villageBook} from './commons.js';
 import {lessonHelp,encodeSave,STORAGE_KEY,nextQuestion,questionFrom,answerReward,grade} from './store.js';
 import {storyAt,villageStory,workshopPrompt} from './stories.js';
 import {mathModel} from './models.js';
@@ -360,7 +361,7 @@ function syncGame(reset){
  }
  if(scene.visit?.follow){
   const w=localPeople().find(p=>p.id===scene.visit.walker.id);
-  if(w)Object.assign(scene.visit,{walker:w,name:identity(w).name,destination:getBuildName(w.job.type,state.race)});else stopWorkVisit();
+  if(w)Object.assign(scene.visit,{walker:w,name:identity(w,activeVillage(state),localPeople()).name,destination:getBuildName(w.job.type,state.race)});else stopWorkVisit();
  }
  if(buildType||picked||scene.visit?.follow)renderCallout();
  else document.querySelector('#build-callout').innerHTML='';
@@ -442,39 +443,65 @@ function localPeople(){return scene.walkers.filter(w=>w.id>=0&&identity(w));}
 function currentSpeaker(){
  return conversation?.planet===state.active&&localPeople().find(w=>w.id===conversation.id&&key(w.job.x,w.job.y)===conversation.work);
 }
-function openResident(id){
+function openResident(id,from){
  const w=localPeople().find(person=>person.id===id);
  if(!w)return;
- conversation={planet:state.active,id,work:key(w.job.x,w.job.y),topic:'work',reply:''};show('resident');
+ conversation={planet:state.active,id,from,work:key(w.job.x,w.job.y),topic:'work',reply:''};show('resident');
 }
 function residentList(){
  const people=localPeople();
  return {title:'Cư dân trong làng',glyph:'people',body:`<div class="folk-list">${people.map(w=>{
-  const t=identity(w),today=describeDay(visiblePose(w),getBuildName(w.job.type,state.race));
-  return `<button class="folk-person" data-act="talk-resident" data-value="${w.id}" style="--trade:${t.colour}"><strong>${t.name}</strong><span>${t.title}</span><small>${today?today.action+' · '+today.place:t.habit}</small></button>`;
+  const t=identity(w,activeVillage(state),people),bond=friendship(activeVillage(state),w.id),today=describeDay(visiblePose(w),getBuildName(w.job.type,state.race));
+  return `<button class="folk-person" data-act="talk-resident" data-value="${w.id}" style="--trade:${t.colour}"><strong>${t.name}</strong><span>${t.title}</span><small>${today?today.action+' · '+today.place:t.habit}</small><small class="folk-rank">${icon('leaf')}${bond.title}</small></button>`;
  }).join('')||'<p>Hãy nối nhà ở với một công trình để cư dân có thể đến làm việc.</p>'}</div>`};
 }
 function residentPanel(){
  const w=currentSpeaker();if(!w)return residentList();
- const t=identity(w),task=encounter(state,w),story=conversation.topic==='story';
- const route=conversation.topic==='route',history=conversation.topic==='history';
- const thanks=activeVillage(state).friends?.[w.id]?'Mình vẫn nhớ giỏ rau bạn đem sang! ':'';
- const line=conversation.reply||thanks+(history?community(state).voice:route?neighbourStory(state,w):story?t.story:task.line);
+ const v=activeVillage(state),people=localPeople(),t=identity(w,v,people),task=encounter(state,w);
+ const {topic,reply,from}=conversation;
+ const working=topic==='work'&&!reply;
  const memory=cartMemory(trip(state),t.prop);
  const today=describeDay(visiblePose(w),getBuildName(w.job.type,state.race));
+ const past=working?greeting(v,w,people,from):'';
+ const line=reply||(topic==='history'?community(state).voice:topic==='route'?neighbourStory(state,w):
+  topic==='story'?t.story:topic==='secret'&&friendship(v,w.id).close?confidence(w):task.line);
+ const supply=state.supplies?.food||0;
  return {title:t.name+' · '+t.title,glyph:'people',body:`<article class="folk-talk" style="--trade:${t.colour}">
   <div class="folk-intro"><canvas width="144" height="144" aria-hidden="true"></canvas><div><strong>${getBuildName(w.job.type,state.race)} · cấp ${w.job.level}</strong>${today?`<p><b>${today.action} · ${today.place}</b><br>${today.reason}</p><small>${today.next}</small>`:''}
   <p>${!today||visiblePose(w)?.historical?eraGreeting(periodIndex(state),w.role):''}${memory?' '+escape(memory):''}</p></div></div>
-  ${button('resident-follow','Theo chân '+t.name,'button secondary')}
-  ${household(state,w,localPeople(),button)}<blockquote role="status">${escape(line)}</blockquote>
+  <blockquote role="status" tabindex="-1">${past?`<strong>${escape(past)}</strong>`:''}${escape(line)}</blockquote>
+  <div class="folk-choices">
+  ${working&&task.action?button('help-resident',task.action.label,'button primary',helpToken(w,task.action)):''}
   ${conversation.served&&scene.receipt?button('shift-report','Xem kết quả ca vừa rồi','button secondary'):''}
-  <div class="actions">${!history&&!story&&!route&&!conversation.reply&&task.action?button('help-resident',task.action.label,'button primary',actionKey(task.action)):''}
-  ${button('resident-topic',story||route||conversation.reply?'Hôm nay cần gì?':'Kể mình nghe một chuyện','button secondary',story||route||conversation.reply?'work':'story')}
-  ${!history?button('resident-topic','Đời sống thời này ra sao?','text-button','history'):''}
-  ${!route?button('resident-topic','Hàng của mình đi đâu?','text-button','route'):''}
+  ${!working?button('resident-topic','Hôm nay cần gì?','button secondary','work'):''}
+  ${working&&supply?button('resident-gift','Tặng 1 giỏ rau (có '+supply+')','button secondary',state.rev+'/gift/'+w.id+'/'+state.active):''}
+  </div>
+  ${household(state,w,people,button)}
+  <div class="actions">
+  ${button('resident-follow','Theo chân '+t.name,'button secondary')}
+  ${topic!=='story'?button('resident-topic','Kể mình nghe một chuyện','button secondary','story'):''}
+  ${topic!=='history'?button('resident-topic','Đời sống thời này ra sao?','text-button','history'):''}
+  ${topic!=='route'?button('resident-topic','Hàng của mình đi đâu?','text-button','route'):''}
   ${['seed','ladle','stamp','measure','flag'].includes(t.prop)?button('cart-open','Ghé chuyến xe của Mầm','text-button'):''}
   ${button('resident-work','Xem nơi làm việc','text-button')}${button('villagers','Gặp người khác','text-button')}</div></article>`};
 }
+function refreshConversation(){
+ renderDialog();
+ const line=dialog.querySelector('.folk-talk blockquote');
+ line?.focus({preventScroll:true});
+ line?.scrollIntoView({block:'nearest'});
+}
+function giveResident(token){
+ const person=conversation,w=currentSpeaker();
+ if(!w||token!==state.rev+'/gift/'+w.id+'/'+state.active)return renderDialog();
+ transact(s=>changeVillage(s,token),()=>{
+  if(layer!=='resident'||conversation!==person)return;
+  person.reply='Cảm ơn bạn đã tặng tớ một giỏ rau! Tối nay tớ sẽ nấu canh.';
+  person.served=false;
+  refreshConversation();sound('good');
+ });
+}
+const helpToken=(w,a)=>[state.active,w.id,state.rev,actionKey(a)].join('|');
 function drawPortrait(){
  const w=currentSpeaker(),canvas=dialog.querySelector('.folk-talk canvas');
  if(!w||!canvas)return;
@@ -491,14 +518,14 @@ function drawPortrait(){
 }
 function assistSpeaker(token){
  const w=currentSpeaker();if(!w)return show('villagers');
- const a=encounter(state,w).action;if(!a||actionKey(a)!==token)return renderDialog();
+ const a=encounter(state,w).action;if(!a||helpToken(w,a)!==token)return renderDialog();
  if(a.op==='learn'){show('learn');return;}
  if(a.op==='place'){close();scene.cx=w.job.x;scene.cy=w.job.y;tileClick({x:w.job.x,y:w.job.y});return;}
  const planet=state.active,person=conversation;
- transact(s=>s.active===planet?helpResident(s,w,token):'Em hãy gặp lại cư dân ở làng hiện tại.',r=>{
+ transact(s=>s.active===planet?helpResident(s,w,actionKey(a)):'Em hãy gặp lại cư dân ở làng hiện tại.',r=>{
   if(layer!=='resident'||conversation!==person)return;
   const replies={barter:'Cân vừa khít. Ba giỏ rau đã đổi thành một kiện dụng cụ trong kho!',expedition:'Cờ lên rồi! Mười hai kiện hàng của làng mình đã ghi vào sổ chuyến chung.',practice:'Hai bộ học liệu vừa đóng xong. Em sờ thử xem, gáy sách vẫn còn thơm mùi giấy!',sow:'Tớ cắm que đánh dấu ở đầu luống rồi. Khi lá xòe kín đất, mình ra hái nhé!',harvest:'Giỏ đã ở trong kho. Tối nay bếp chung có rau tươi rồi!',order:'Ba bộ học liệu đã giao tận nơi. Nhìn dấu mực trên ngón tay tớ này!',cargo:'Đã đánh dấu phần mình góp trong sổ dự án. Cảm ơn bạn cùng khuân!',serve:'Xong chuyến rồi! Mình vừa giao '+(r?.sent||0)+' '+goods[identity(w).kind].use+'.'};
-  conversation.served=!!r?.receipt;conversation.reply=replies[a.op];renderDialog();
+  conversation.served=!!r?.receipt;conversation.reply=replies[a.op];refreshConversation();
  });
 }
 let cartSelected=-1;
@@ -1142,7 +1169,9 @@ const menuActions={
  'joint-delivery':v=>economyAction(v,(s,n)=>jointDelivery(s,Number(n))),
  villagers:()=>show('villagers'),
  'talk-resident':v=>openResident(Number(v)),
- 'resident-topic':v=>{if(!currentSpeaker())return show('villagers');conversation.reply='';conversation.topic=v;renderDialog();},
+ 'visit-friend':v=>openResident(Number(v),conversation?.id),
+ 'resident-gift':giveResident,
+ 'resident-topic':v=>{if(!currentSpeaker())return show('villagers');conversation.reply='';conversation.topic=v;conversation.from=undefined;refreshConversation();},
  'space-village':()=>{
   const draft=structuredClone(state);
   if(!spaceVillage(activeVillage(draft)))return;
@@ -1152,7 +1181,7 @@ const menuActions={
   const walker=currentSpeaker();if(!walker)return show('villagers');
   close();picked=null;buildType='';relocating=null;
   if(scene.visit?.follow&&scene.visit.walker===walker){scene.canvas.focus({preventScroll:true});return;}
-  scene.visit={follow:true,walker,name:identity(walker).name,destination:getBuildName(walker.job.type,state.race)};
+  scene.visit={follow:true,walker,name:identity(walker,activeVillage(state),localPeople()).name,destination:getBuildName(walker.job.type,state.race)};
   scene.residentId=walker.id;
   renderCallout();scene.canvas.focus({preventScroll:true});
  },
