@@ -1,5 +1,5 @@
 // Rebuild the offline index with node checks/offline.mjs after changing dist.
-const cacheName='lang-ba-hanh-tinh-f30beca4ccc3fa';
+const cacheName='lang-ba-hanh-tinh-78dcb4dfa826f5';
 const assets=[
  "./",
  "./advanced-en.js",
@@ -440,6 +440,8 @@ const assets=[
  "./village-work.js",
  "./villagers.js",
  "./wardrobe-art.js",
+ "./wildlife-view.js",
+ "./wildlife.js",
  "./world.js"
 ];
 const scope=self.registration.scope;

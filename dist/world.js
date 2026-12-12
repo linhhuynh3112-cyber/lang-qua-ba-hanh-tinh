@@ -113,6 +113,8 @@ export function spaceVillage(v){
   plots[to]={...v.buildings[old],x,y};
   if(v.promise===old)v.promise=to;
  }
+ // Preserve the old survey walk before the wider clearing changes the terrain.
+ if(v.foundSites?.length&&!v.trailMap)v.trailMap='compact';
  v.buildings=plots;v.layout=2;return true;
 }
 export function makeVillage(planet,terrain,seed){
