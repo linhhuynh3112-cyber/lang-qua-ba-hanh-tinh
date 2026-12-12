@@ -1,5 +1,6 @@
 import {availableTurns,forecast,goods,serve,turnNumber,schoolOrder,practicalOrder} from './village-economy.js';
 import {chapters,sendCargo,jointDelivery} from './town-projects.js';
+import {remember} from './resident-memory.js';
 import {cropStage,tend,barter} from './village-work.js';
 import {BUILDINGS,key} from './world.js';
 
@@ -15,9 +16,14 @@ const trades={
 };
 const byJob=Object.fromEntries(Object.values(trades).flatMap(t=>t.jobs.map(j=>[j,t])));
 export const tradeFor=job=>byJob[job];
-export function identity(w){
- const t=tradeFor(w.job.type);
- return t&&{...t,name:t.names[Math.abs(w.id)%t.names.length]};
+function givenName(w,v){
+ const original=tradeFor(v?.memories?.[w.id]?.job||w.job.type);
+ return original?.names[Math.abs(w.id)%original.names.length];
+}
+export function identity(w,v,people){
+ const t=tradeFor(w.job.type),name=givenName(w,v);
+ const duplicate=people?.some(p=>p.id!==w.id&&givenName(p,v)===name);
+ return t&&{...t,name:duplicate?name+' (số '+(w.id+1)+')':name};
 }
 // Talk offers a real operation at its current price and with the same stale-turn guards as the town panel.
 export function encounter(s,w){
@@ -51,14 +57,35 @@ export function helpResident(s,w,token){
  const a=encounter(s,w).action;
  if(!a||token!==actionKey(a))return 'Việc ở làng vừa thay đổi. Em mở lại lời nhờ nhé.';
  const kind=identity(w).kind,v=s.worlds[s.active];
- if(a.op==='serve')return serve(s,kind,Number(a.arg));
- if(a.op==='sow'||a.op==='harvest')return tend(s,v,a.op);
- if(a.op==='barter')return barter(s,v);
- if(a.op==='expedition')return jointDelivery(s,Number(a.arg));
- if(a.op==='practice'){const [kind,n]=a.arg.split('/');return practicalOrder(s,kind,Number(n));}
- if(a.op==='order')return schoolOrder(s,a.arg);
- if(a.op==='cargo'){const [era,sent]=a.arg.split('/').map(Number);return sendCargo(s,era,kind,sent);}
- return 'Em hãy chọn lại việc muốn làm.';
+ const event={op:a.op};
+ let result;
+ switch(a.op){
+  case 'serve':
+   result=serve(s,kind,Number(a.arg));
+   event.kind=kind;event.n=result?.sent;break;
+  case 'sow':case 'harvest':{
+   const before=s.supplies?.food||0;
+   result=tend(s,v,a.op);
+   if(a.op==='harvest')event.n=s.supplies?.food-before;
+   break;
+  }
+  case 'barter':result=barter(s,v);break;
+  case 'expedition':
+   event.kind=v.specialty;result=jointDelivery(s,Number(a.arg));break;
+  case 'practice':{
+   const [track,n]=a.arg.split('/');
+   event.kind=track;result=practicalOrder(s,track,Number(n));break;
+  }
+  case 'order':event.kind=a.arg;result=schoolOrder(s,a.arg);break;
+  case 'cargo':{
+   const [era,sent]=a.arg.split('/').map(Number);
+   result=sendCargo(s,era,kind,sent);
+   event.kind=kind;event.n=v.shipments?.[era]?.[kind]-sent;break;
+  }
+  default:return 'Em hãy chọn lại việc muốn làm.';
+ }
+ if(typeof result!=='string'||!result)remember(s,w,event);
+ return result;
 }
 export const actionKey=a=>a.op+':'+(a.arg||'');
 
@@ -78,3 +105,16 @@ export function neighbourStory(s,w){
  const extra={seed:w.job.level>1,net:v.service?.served.food>0,stamp:w.job.level>=2,measure:w.job.level>1,scale:!!v.exchangedAt,flag:s.era===3,ladle:v.service?.served.food>=8,wheel:v.service?.served.books>=8};
  return row[extra[t.prop]?1:0];
 }
+
+// A confidence unlocked by helping, even when there is no food to give.
+const secrets={
+ seed:'Tớ chôn một chiếc cốc nứt cạnh luống rau. Trong đó là hạt của cây cao nhất vườn. Mùa sau mình thi xem cây của ai chạm vai trước nhé!',
+ net:'Tớ đặt tên con cá hay trốn dưới lá là Chớp. Gõ nhẹ hai lần vào mạn thuyền, nó sẽ thò đúng một con mắt ra nhìn.',
+ stamp:'Sau cuốn sổ dày nhất có một tập giấy trắng. Tớ muốn viết chuyện làng mình vào đó. Bạn nghĩ trang đầu nên kể chuyện gì?',
+ measure:'Tớ đang làm một chiếc ghế nhỏ có ngăn bí mật. Trong ấy vừa đủ chỗ cho hai đứa mình cất thư.',
+ scale:'Tớ giữ hạt của quả ổi đầu tiên bán được. Khi cây ra trái, hai đứa mình chia đôi quả đầu nhé!',
+ flag:'Lần nào đi xa tớ cũng nhét một hòn sỏi của làng vào túi. Nắm nó trong tay, tớ bớt nhớ nhà.',
+ ladle:'Hồi bé tớ hay trốn dưới bàn ăn để nghe người lớn kể chuyện. Bây giờ tớ vẫn để trống chỗ ấy cho tụi nhỏ.',
+ wheel:'Tớ vẽ một cỗ máy bắt tiếng cười. Khó nhất là làm sao để nó không cười theo rồi rung bung hết ốc!'
+};
+export const confidence=w=>secrets[identity(w).prop];

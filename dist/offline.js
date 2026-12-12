@@ -1,5 +1,5 @@
 // Rebuild the offline index with node checks/offline.mjs after changing dist.
-const cacheName='lang-ba-hanh-tinh-e3e6232d0f9708';
+const cacheName='lang-ba-hanh-tinh-b2c6f5b9f6be08';
 const assets=[
  "./",
  "./advanced-en.js",
@@ -411,6 +411,7 @@ const assets=[
  "./project-board.js",
  "./questions.js",
  "./resident-life.js",
+ "./resident-memory.js",
  "./resident-routines.js",
  "./residents.js",
  "./reward-bonus.js",

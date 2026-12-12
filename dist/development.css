@@ -154,7 +154,6 @@
 .route-watch select{font:inherit;color:#fff5da;background:#255449;border:1px solid #174339;min-height:44px;border-radius:5px;padding:0 .55rem}
 .route-watch header .round-button{width:44px;height:44px}
 .folk-intro small{color:#285649;font-weight:650}
-.folk-talk>[data-act="resident-follow"]{margin:.55rem 0;min-height:44px}
 @media(max-width:1100px){
  .map-panels:has(.route-watch) .map-info{max-width:calc(100vw - 24rem);flex-wrap:wrap}
  .map-panels:has(.route-watch) .map-info span{display:none}
@@ -162,3 +161,25 @@
 @media(max-width:720px){
  .map-panels:has(.route-watch) #scene-footer{display:none}
 }
+
+/* Resident conversations */
+.folk-rank,.folk-score strong,.folk-log summary,.folk-link{display:inline-flex;gap:.35rem;align-items:center}
+.folk-person .folk-rank,.folk-score strong{color:#245949;font-weight:750}
+.folk-talk blockquote{line-height:1.5;margin:.7rem 0;border-radius:0 .65rem .65rem 0}
+.folk-talk blockquote strong{display:block;color:#245949;margin-bottom:.35rem}
+.folk-choices,.folk-links,.folk-score{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+.folk-score{justify-content:space-between;margin-bottom:.25rem}
+.folk-score span,.folk-bond small{font-size:.88rem}
+.folk-bond{background:#edf1dc;border:1px solid #bdc6a4;color:#374e40;padding:.75rem .85rem;margin-top:.85rem;border-radius:.75rem}
+.folk-log{margin-top:.35rem;border-top:1px solid #c7d0b2}
+.folk-log summary{color:#225448;font-weight:700;min-height:44px;cursor:pointer;width:100%}
+.folk-log summary::after{content:'+';margin-left:auto;font-size:1.25rem}
+.folk-log[open] summary::after{content:'−'}
+.folk-log ol{margin:.2rem 0 .65rem;padding-left:1.45rem;line-height:1.5}
+.folk-links{margin-top:.4rem;font-size:.92rem}
+.folk-links b{min-width:7rem}
+.folk-link{justify-content:center;background:#fffcf0;border:1px solid #adb996;border-radius:1.5rem;color:#224f42;font-weight:700;min-height:44px;padding:.45rem .7rem;cursor:pointer}
+.folk-link:hover{background:#f8e7b7}
+.folk-link .icon,.folk-rank .icon{width:1rem;height:1rem}
+.folk-talk .actions{justify-content:flex-start}
+@media(max-width:500px){.folk-choices .button{flex:auto}.folk-links b{min-width:0}.folk-bond{padding:.6rem}.folk-intro{gap:.6rem}}
