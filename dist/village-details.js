@@ -68,3 +68,42 @@ export function overhead(scene,c,time){
  }
  c.restore();
 }
+
+// Coordinates below are in tile units. Keep ornaments inside the same pick mask.
+export function plotDetails(c,x,y,u,b){
+ if(!b.ornament&&b.gate===undefined)return;
+ c.save();c.translate(x,y);c.scale(u,u);
+ const rect=(x,y,w,h,fill)=>{c.fillStyle=fill;c.fillRect(x,y,w,h);};
+ const dot=(x,y,r,fill)=>{c.fillStyle=fill;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();};
+ const wood='#673e32',gold='#ffcc66';
+ if(b.gate!==undefined){
+  const sign=b.flipped?-1:1,back=b.gate>=2?-1:1;
+  c.save();c.scale(sign,back);
+  patch(c,[[.17,.15],[.30,.08],[.42,.14],[.29,.21]],wood);
+  for(let i=0;i<3;i++)patch(c,[[.18+.04*i,.144+.02*i],[.30+.04*i,.086+.02*i],[.33+.04*i,.101+.02*i],[.21+.04*i,.159+.02*i]],i===1?'#c58c50':'#f9cc83');
+  c.restore();
+ }
+ c.translate(b.flipped?.30:-.30,.105);
+ if(b.ornament==='flowers'){
+  rect(-.12,-.09,.24,.085,wood);rect(-.11,-.077,.22,.053,'#c57643');
+  rect(-.13,-.095,.26,.023,'#ffc179');
+  for(let i=0;i<5;i++){
+   const x=.049*(i-2),y=-.126-.034*(i%2);
+   dot(x,y+.022,.042,'#427849');dot(x,y,.034,i%2?'#fff2a6':'#db4751');dot(x,y,.014,gold);
+  }
+ }else if(b.ornament==='flag'||b.ornament==='lantern'){
+  rect(-.045,-.025,.09,.04,wood);rect(-.017,-.43,.034,.43,wood);
+  rect(-.011,-.43,.009,.41,'#cf9552');dot(0,-.434,.029,gold);
+  if(b.ornament==='flag'){
+   patch(c,[[0,-.41],[.23,-.37],[.16,-.30],[.23,-.235],[0,-.269]],'#b93337');
+   patch(c,[[0,-.39],[.18,-.36],[.12,-.30],[.18,-.26],[0,-.29]],'#fa8053');
+   dot(.066,-.335,.034,'#ffe189');
+  }else{
+   rect(-.02,-.41,.19,.026,wood);rect(.098,-.39,.02,.26,gold);
+   dot(.108,-.27,.108,'#8c3126');dot(.108,-.27,.093,'#ff703c');
+   dot(.108,-.27,.066,gold);dot(.094,-.286,.039,'#fff7ac');
+   for(const y of [-.38,-.18])rect(.06,y,.096,.029,wood);
+  }
+ }
+ c.restore();
+}

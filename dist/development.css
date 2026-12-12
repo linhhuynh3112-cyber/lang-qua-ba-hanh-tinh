@@ -274,3 +274,28 @@
  .haul-route{gap:6px}
  .haul .panel-body{gap:10px}
 }
+
+/* Keep the map clear while a plot is being previewed. */
+.map-panels:has(.planner) #scene-footer{display:none}
+.game .map-panels .planner{width:min(342px,100%);padding:10px;border:2px solid #987648;border-radius:10px;box-shadow:0 4px 0 #54382066,0 10px 24px #26383f42}
+.planner header,.planner .plan-price{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0}
+.planner .plan-price .text-button{min-height:44px;font-size:.84rem}
+.planner .plan-row{display:flex;align-items:end;gap:8px;margin-top:6px}
+.planner label,.planner .plan-row>*{flex:1;min-width:0;font-size:.85rem;font-weight:700}
+.planner .plan-row .primary{flex:1.7}
+.planner .plan-row .button{margin:0;padding:6px}
+.planner select,.planner .plan-coord,.planner .plan-turn{display:block;padding:5px;min-height:44px;background:#fff9e9;border:1px solid #ac9164;color:#244739;border-radius:5px;font:inherit}
+.planner select{width:100%;margin-top:3px}
+.planner .plan-coord{font-size:.85rem;font-weight:700;text-decoration:underline}
+.planner .plan-status{margin:8px 0 0;padding:6px 8px;background:#d9ecd7;color:#1a563b;border-left:4px solid #337659;line-height:1.35;font-weight:650}
+.planner .blocked{color:#832f20;background:#ffe3c6;border-color:#b24631}
+.planner header p{color:#e9f3d7}
+.game:has(.planner) .toast{top:22%;bottom:auto}
+.map-panels:has([data-act="plan-edit"]) .build-inspector{overflow:auto;max-height:58dvh}
+@media(max-width:1180px){
+ .map-panels:has([data-act="plan-edit"]) #scene-footer{display:none}
+}
+@media(max-width:575px) and (orientation:portrait){
+ .map-panels:has(.planner) #build-callout{width:100%}
+ .map-panels:has([data-act="plan-edit"]) .build-inspector{max-height:38dvh}
+}

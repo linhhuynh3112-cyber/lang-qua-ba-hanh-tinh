@@ -160,7 +160,7 @@ export function found(s,p,t){
  if(!canAfford(s.wallet,price))return 'Kho chung chưa đủ tài nguyên để lập làng này.';
  debit(s.wallet,price);s.worlds[p]=makeVillage(p,t,hash(`${s.seed}|${p}|${t}`));s.active=p;return '';
 }
-function bridgeDirection(v,x,y){
+export function bridgeDirection(v,x,y){
  if(!terrainWater(v,x-1,y)&&!terrainWater(v,x+1,y))return 'x';
  if(!terrainWater(v,x,y-1)&&!terrainWater(v,x,y+1))return 'y';
  return null;
