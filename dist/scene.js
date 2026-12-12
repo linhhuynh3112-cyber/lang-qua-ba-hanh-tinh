@@ -1,3 +1,5 @@
+import {invitation} from './kite.js';
+import {paintKite} from './kite-art.js';
 import {survey} from './wildlife.js';
 import {marker,paintWatch,paintTraces} from './wildlife-view.js';
 import {landmark} from './epoch-art.js';
@@ -167,6 +169,7 @@ export class Scene {
   if(reset||this.v?.planet!==v.planet||this.v?.seed!==v.seed){this.receipt=null;this.production=null;}
   else if(this.v!==v)this.production=null;
   this.period=period;this.motif=motif;
+  this.kitePlan=v.kite?invitation(v):null;
   this.era=era;
   if(this.v&&this.v.layout!==v.layout)reset=true;
   if(!this.v||this.v.layout!==v.layout){
@@ -328,6 +331,7 @@ export class Scene {
   if(b){
 
    const questGarden=Boolean(this.fieldwork)&&b.type==='garden'&&b.starter;
+   const kite=b.starter&&b.type===this.kitePlan?.place;
    const progress=buildProgress(b);
    if(progress<1){
     if(b.level>1)drawBuilding(c,sx,sy,u,{...b,level:b.level-1},this.race,this.era,questGarden,this.period,this.motif);
@@ -339,6 +343,7 @@ export class Scene {
      c.stroke();line(c,[[-.32,-.35],[0,-.21],[.32,-.35]],'#ba824d',.045);}
     c.restore();
     if(progress>.65){c.save();c.beginPath();c.rect(sx-u,sy-u*(progress-.65)*4,2*u,2*u);c.clip();drawBuilding(c,sx,sy,u,b,this.race,this.era,questGarden,this.period,this.motif);c.restore();}
+    if(kite)paintKite(c,sx,sy,u,this.v.kite,this.kitePlan);
     return;
    }
    drawBuilding(c,sx,sy,u,b,this.race,this.era,questGarden,this.period,this.motif);
@@ -362,6 +367,7 @@ export class Scene {
    if(questGarden&&this.v.crop){const stage=cropStage(this.v);for(let i=0;i<5;i++){
     const xx=sx+(i-2)*u*.08,yy=sy+u*.08;c.fillStyle=stage===3?'#eac34e':'#78ab4d';c.fillRect(xx,yy-(stage+1)*u*.025,u*.025,(stage+1)*u*.025);
    }}
+   if(kite)paintKite(c,sx,sy,u,this.v.kite,this.kitePlan);
    if(questGarden)paintFlowerBeds(c,sx,sy,u*(1+.087*(b.level-1)),this.fieldwork,this.fieldColours,time);
 
    return;
@@ -529,7 +535,7 @@ export class Scene {
     v.announced=true;
    }
   }
-  const signature=[this.width,this.height,u,d].join('|');
+  const signature=[this.width,this.height,u,d,this.v.kite?.step,this.v.kite?.ribbon].join('|');
   let shiftX=0,shiftY=0;
   if(this.anchor){
    const dx=this.anchor[0]-this.cx,dy=this.anchor[1]-this.cy;
