@@ -106,3 +106,9 @@
 .room-garden .room-window,.room-greenhouse .room-window{background:radial-gradient(circle at 75% 22%,#ffe293 9%,transparent 10%),linear-gradient(#8ed4e8 58%,#79ab51 58%)}
 .room-market .room-window,.room-plaza .room-window{background:repeating-linear-gradient(90deg,#ce6443 0 15px,#fff5cf 15px 30px)}
 .room-house .room-table:before{content:'';position:absolute;bottom:100%;left:15%;background:#e4ae50;width:15%;height:50%;border-radius:0 0 50% 50%}
+.map-performance[open]{padding:0 0 .8rem;border-bottom:1px solid #cab990}
+.map-performance summary{cursor:pointer;min-height:44px;line-height:44px;font-weight:700}
+.map-performance select{min-height:44px;max-width:60%}
+.map-performance p{margin:.45rem 0;line-height:1.45}
+.frame-stats{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem;padding:.7rem;background:#204f47;color:#fff7dd;border-radius:6px}
+.frame-stats strong{color:#ffe2a1}

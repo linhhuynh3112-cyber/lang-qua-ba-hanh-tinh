@@ -153,7 +153,7 @@ function streetLayer(scene,c){
   }
  }
 }
-export function paintGround(scene,c){
+export function paintGround(scene,c,overlap){
  const {v,visible}=scene,u=scene.unit(),p=palettes[v.planet],rx=u*.5,ry=u*.25;
  const landInk=surfacePattern(scene,c,v.planet),sandInk=surfacePattern(scene,c,'sand'),waterInk=surfacePattern(scene,c,'water');
  const soils=v.planet==='earth'?earthSoils[v.terrain]:p.tops;
@@ -170,8 +170,13 @@ export function paintGround(scene,c){
  c.fillStyle=p.tops[1];c.fill(full);
  for(const t of visible){
   const {x,y,sx,sy,height,detail,shore,wet}=t;
+  // Clip geometry must cover the whole water layer, even for reused pixels.
+  const cached=overlap&&sx-rx-2>=overlap.left&&sx+rx+2<=overlap.right&&
+   sy-ry-2>=overlap.top&&sy+ry+height*u*.2+u*.05+2<=overlap.bottom;
   if(wet){
    const surface=[[sx,sy-ry],[sx+rx,sy],[sx,sy+ry],[sx-rx,sy]];
+   water.moveTo(...surface[0]);for(const pt of surface.slice(1))water.lineTo(...pt);water.closePath();
+   if(cached)continue;
    const coast=[[0,-1],[1,0],[0,1],[-1,0]].map(([dx,dy])=>!scene.tile(x+dx,y+dy).wet);
    diamond(c,sx,sy,rx+.55,ry+.4,p.water[coast.some(Boolean)?1:0]);
    coast.forEach((land,i)=>{
@@ -181,7 +186,7 @@ export function paintGround(scene,c){
     face(c,[a,b,inner(b,.74),inner(a,.74)],p.water[2]);
     face(c,[a,b,inner(b,.93),inner(a,.93)],'#b6f1cd93');
    });
-   water.moveTo(...surface[0]);for(const pt of surface.slice(1))water.lineTo(...pt);water.closePath();
+
    if(v.planet==='earth'){
     // Break up the river into sky-lit facets and darker bands below the banks.
     const eddy=noise(v.seed+31,x,y);
@@ -199,6 +204,20 @@ export function paintGround(scene,c){
    continue;
   }
   const left=[sx-rx,sy],near=[sx,sy+ry],right=[sx+rx,sy];
+  // Elevated cells behind water can project over its upper surface. Record
+  // only dry silhouettes that actually lie in front of a previously drawn wet cell.
+  if(height>0){
+   const reach=Math.ceil(height*.8)+1;
+   let nearWater=false;
+   for(let dx=0;dx<=reach&&!nearWater;dx++)for(let dy=0;dy<=reach&&!nearWater;dy++){
+    if(dx+dy&&Math.abs(dx-dy)<=1&&scene.tile(x-dx,y-dy).wet)nearWater=true;
+   }
+   if(nearWater){
+    frontBanks.moveTo(...left);frontBanks.lineTo(sx,sy-ry);frontBanks.lineTo(...right);
+    frontBanks.lineTo(...near);frontBanks.closePath();
+   }
+  }
+  if(cached)continue;
   const neighbours=[scene.tile(x,y+1),scene.tile(x+1,y)];
   const sides=[[left,near],[near,right]];
   for(let i=0;i<2;i++){
@@ -224,19 +243,7 @@ export function paintGround(scene,c){
     face(c,[top,outer,[outer[0]+(sx-outer[0])*length,outer[1]+ry*length],[top[0],top[1]+ry*length]],'#27374729');
    }
   }
-  // Elevated cells behind water can project over its upper surface. Record
-  // only dry silhouettes that actually lie in front of a previously drawn wet cell.
-  if(height>0){
-   const reach=Math.ceil(height*.8)+1;
-   let nearWater=false;
-   for(let dx=0;dx<=reach&&!nearWater;dx++)for(let dy=0;dy<=reach&&!nearWater;dy++){
-    if(dx+dy&&Math.abs(dx-dy)<=1&&scene.tile(x-dx,y-dy).wet)nearWater=true;
-   }
-   if(nearWater){
-    frontBanks.moveTo(...left);frontBanks.lineTo(sx,sy-ry);frontBanks.lineTo(...right);
-    frontBanks.lineTo(...near);frontBanks.closePath();
-   }
-  }
+
  }
  scene.waterClip=water;
  // The outer contour lets the ripple pass clip away raised land.

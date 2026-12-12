@@ -1,9 +1,11 @@
+import {FrameBudget} from './frame-budget.js';
 import {localWork} from './period-life.js';
 import {cartLabel,cartResident,paintCartLandmarks} from './cart-map.js';
 import {tradeFor} from './villagers.js';
 import {paintTool} from './trade-art.js';
 import {buildProgress,carrier,cropStage,workLabels} from './village-work.js';
-import {visibleTiles,indexTerrain,tileUnderPointer,renderScaleFor} from './map-view.js';
+import {groundScroll} from './ground-scroll.js';
+import {visibleTiles,indexTerrain,tileUnderPointer} from './map-view.js';
 import {frontage,festival,overhead} from './village-details.js';
 import {activityNames,meetNeighbours,paintActivity} from './resident-life.js';
 import {bindMapGestures} from './map-gestures.js';
@@ -87,7 +89,7 @@ function paintFlowerBeds(c,x,y,u,field,colours,time){
  c.restore();
 }
 export class Scene {
- constructor(canvas,onTap){
+ constructor(canvas,onTap,mode){
   this.canvas=canvas;this.ctx=canvas.getContext('2d');this.onTap=onTap;this.zoom=1;this.cx=0;this.cy=0;
   this.visible=[];this.dpr=1;this.width=0;this.height=0;this.selected=null;this.placement=false;this.hover=null;
   this.reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -95,39 +97,44 @@ export class Scene {
   bindMapGestures(this,canvas);
   canvas.addEventListener('pointerleave',()=>{this.hover=null;});
   canvas.addEventListener('wheel',e=>{e.preventDefault();this.changeZoom(e.deltaY<0?1:-1);},{passive:false});
-  let last=0,clock=0;
-  this.renderScale=1;this.frameWindow=[];
-  this.frameTimes=new Float32Array(120);this.frameCount=0;this.slowFrames=0;this.drawMs=0;
-  const tick=time=>{
+  const budget=this.budget=new FrameBudget(mode);
+  this.renderScale=budget.scale;
+  let clock=0;
+  this.tick=time=>{
+   this.frameId=null;
    if(!this.canvas.isConnected){this.resize.disconnect();return;}
-   if(document.hidden||this.paused||this.guestView&&!this.canvas.closest('dialog')?.open){last=0;this.frameWindow.length=0;}
-   else if(this.v&&this.width&&(!last||time-last>=1000/40-1)){
-    if(last){const dt=Math.min(time-last,80);if(!this.eventsPaused)this.eventTime=(this.eventTime||0)+dt;if(!this.reduce)clock+=dt;}
+   if(this.paused)return;
+   if(document.hidden||this.guestView&&!this.canvas.closest('dialog')?.open)budget.suspend();
+   else if(this.v&&this.width&&this.height&&budget.due(time)){
+    if(budget.last!==null){
+     const dt=Math.min(time-budget.last,80);
+     if(!this.eventsPaused)this.eventTime=(this.eventTime||0)+dt;
+     if(!this.reduce)clock+=dt;
+    }
+    if(this.renderScale!==budget.scale){this.renderScale=budget.scale;this.size();}
     const start=performance.now();
     this.draw(clock);
-    const elapsed=performance.now()-start;
-    this.drawMs=this.drawMs*.9+elapsed*.1;
-    if(elapsed>50)this.slowFrames++;
-    if(last){this.frameTimes[this.frameCount%120]=time-last;this.frameCount++;
-     if(time-last<500)this.frameWindow.push(time-last);
-     if(this.frameWindow.length===24){
-      const scale=renderScaleFor(this.frameWindow,this.renderScale);
-      this.frameWindow.length=0;
-      if(scale!==this.renderScale){this.renderScale=scale;this.size();}
-     }
-    }
-    last=time;
+    budget.record(time,performance.now()-start);
    }
-   requestAnimationFrame(tick);
+   if(!this.paused)this.frameId=requestAnimationFrame(this.tick);
   };
-  requestAnimationFrame(tick);
+  this.frameId=requestAnimationFrame(this.tick);
  }
-
+ set paused(value){
+  this.stopped=value;
+  if(value){
+   if(this.frameId!=null)cancelAnimationFrame(this.frameId);
+   this.frameId=null;this.budget.suspend();
+  }else if(this.frameId==null)this.frameId=requestAnimationFrame(this.tick);
+ }
+ get paused(){return !!this.stopped;}
  size(){
   const box=this.canvas.getBoundingClientRect();this.width=box.width;this.height=box.height;
   const pad=Math.min(160,box.width*.19);
   this.dpr=this.renderScale*Math.min(devicePixelRatio||1,3,Math.sqrt(7500000/Math.max(1,(box.width+2*pad)*(box.height+2*pad))));
-  this.canvas.width=Math.max(1,Math.round(box.width*this.dpr));this.canvas.height=Math.max(1,Math.round(box.height*this.dpr));
+  const width=Math.max(1,Math.round(box.width*this.dpr)),height=Math.max(1,Math.round(box.height*this.dpr));
+  if(this.canvas.width!==width)this.canvas.width=width;
+  if(this.canvas.height!==height)this.canvas.height=height;
  }
  unit(){return (this.width<580?70:88)*this.zoom;}
  changeZoom(delta){this.zoom=Math.max(.48,Math.min(2.7,this.zoom*(delta>0?1.2:.8333333)));}
@@ -180,16 +187,32 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
  }
  // Retain the painted ground and scenery across frames. A padded view lets a
  // short camera drag scroll the painting without rebuilding hundreds of tiles.
- rebuild(){
-  const u=this.unit(),pad=this.pad,w=this.width,h=this.height;
+ rebuild(scroll){
+  const u=this.unit(),pad=this.pad,w=this.width,h=this.height,d=this.dpr;
   this.anchor=[this.cx,this.cy];
   this.waterDirty=true;this.visible=visibleTiles(this);
   this.hitIndex=indexTerrain(this.visible);
   const layer=this.layer??=document.createElement('canvas');
-  layer.width=Math.ceil((w+2*pad)*this.dpr);layer.height=Math.ceil((h+2*pad)*this.dpr);
+  if(!scroll){
+   layer.width=Math.ceil((w+2*pad)*d);layer.height=Math.ceil((h+2*pad)*d);
+  }
   const ctx=layer.getContext('2d');
-  ctx.setTransform(this.dpr,0,0,this.dpr,pad*this.dpr,pad*this.dpr);ctx.imageSmoothingQuality='high';
-  paintGround(this,ctx);
+  ctx.save();
+  if(scroll){
+   const {dx,dy,x,y,width,height}=scroll;
+   // Integer device pixels avoid progressive blurring during long drags.
+   ctx.drawImage(layer,dx,dy);
+   ctx.beginPath();ctx.rect(0,0,layer.width,layer.height);ctx.rect(x,y,width,height);
+   ctx.clip('evenodd');
+  }
+  ctx.setTransform(d,0,0,d,pad*d,pad*d);ctx.imageSmoothingQuality='high';
+  paintGround(this,ctx,scroll?.overlap);
+  ctx.restore();
+  this.refreshObjects();
+ }
+ refreshObjects(){
+  const u=this.unit();
+  this.artKey=buildingRevision+'|'+sceneryRevision;
   this.shadowKey=null;
   this.objects=[];this.ripples=[];
   for(const t of this.visible){
@@ -408,14 +431,23 @@ this.guides=this.guestView?[]:mapGuides(v,race,era);const next=makeResidents(v,r
     v.announced=true;
    }
   }
-  const signature=[this.width,this.height,u,d,buildingRevision,sceneryRevision].join('|');
+  const signature=[this.width,this.height,u,d].join('|');
   let shiftX=0,shiftY=0;
   if(this.anchor){
    const dx=this.anchor[0]-this.cx,dy=this.anchor[1]-this.cy;
    shiftX=(dx-dy)*u*.5;shiftY=(dx+dy)*u*.25;
   }
   if(this.cacheKey!==signature||Math.max(Math.abs(shiftX),Math.abs(shiftY))>this.pad-2){
-   this.rebuild();this.cacheKey=signature;shiftX=0;shiftY=0;
+   const scroll=this.cacheKey===signature&&groundScroll(this.layer,d,this.pad,shiftX,shiftY);
+   const {cx,cy}=this;
+   shiftX=scroll?shiftX-scroll.dx/d:0;
+   shiftY=scroll?shiftY-scroll.dy/d:0;
+   // Anchor the raster on whole pixels. Keep the true camera for hit tests.
+   this.cx+=(shiftX+2*shiftY)/u;this.cy+=(2*shiftY-shiftX)/u;
+   try{this.rebuild(scroll);}finally{this.cx=cx;this.cy=cy;}
+   this.cacheKey=signature;
+  }else if(this.artKey!==buildingRevision+'|'+sceneryRevision){
+   this.refreshObjects();
   }
   c.setTransform(1,0,0,1,0,0);
   c.drawImage(this.layer,Math.round((shiftX-this.pad)*d),Math.round((shiftY-this.pad)*d));
