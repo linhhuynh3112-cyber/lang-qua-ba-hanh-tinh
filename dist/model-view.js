@@ -1,5 +1,7 @@
 import {PLANETS,inVillage,key} from './world.js';
 import {icon} from './icons.js';
+import {cropStage,buildProgress} from './village-work.js';
+import {isCamp} from './camp.js';
 import {modelMesh} from './model.js';
 import {camera,project,plotAt,webglModel,canvasModel} from './model-render.js';
 
@@ -31,7 +33,7 @@ export function modelPanel(v,name,label,button,round){
 
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const initial=()=>({yaw:Math.PI/4,pitch:.67,zoom:1});
-export function openModel(dialog,v,period,focus,label,eco,go){
+export function openModel(dialog,v,period,focus,label,eco,go,race,flowers){
  const el=selector=>dialog.querySelector(selector);
  const stage=el('.model-stage'),pin=el('.model-pin'),find=el('.model-find');
  const status=el('.model-foot small'),zoomLabel=el('[data-act=reset-model]');
@@ -88,7 +90,7 @@ export function openModel(dialog,v,period,focus,label,eco,go){
  function choose({x,y},centre=false){
   if(!inVillage(v,x,y))return;
   const match=()=>mesh?.tiles.find(t=>t.x===x&&t.y===y);
-  if(centre||!match())mesh=modelMesh(v,{x,y},period);
+  if(centre||!match())mesh=modelMesh(v,{x,y},period,race,flowers);
   tile=match();
   const {b,cell}=tile;
   const name=b?label(b.type):cell.wet?'Mặt nước':cell.shore?'Bờ cát':cell.stone?'Đá':cell.vegetation?'Cây xanh':'Đất trống';
@@ -172,10 +174,25 @@ export function openModel(dialog,v,period,focus,label,eco,go){
   if(hit)choose(hit);
  }
  for(const type of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(type,finish);
+ // A crop or repair can finish while the tabletop is still open.
+ // Rebuild only at a stage boundary, without changing the selected tile.
+ const work=Object.values(v.buildings).filter(b=>isCamp(b.type,v.planet,race,period)&&buildProgress(b)<.65);
+ const changes=()=>[cropStage(v),...work.map(b=>{
+  const p=buildProgress(b);return p<.48?0:p<.65?1:2;
+ })].join('/');
+ let last=changes();
+ const timer=(work.length||v.crop&&isCamp('garden',v.planet,race,period))&&setInterval(()=>{
+  const now=changes();
+  if(last!==now){
+   last=now;
+   mesh=modelMesh(v,{x:tile.x-tile.i,y:tile.y-tile.j},period,race,flowers);
+   tile=mesh.tiles[tile.id];schedule();
+  }
+ },1000);
  const resize=new ResizeObserver(schedule);
  resize.observe(stage);
  return ()=>{
-  closed=true;resize.disconnect();cancelAnimationFrame(frame);release();
+  closed=true;clearInterval(timer);resize.disconnect();cancelAnimationFrame(frame);release();
   stage.closest('.panel-body')?.replaceChildren();
  };
 }

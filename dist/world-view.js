@@ -2,6 +2,7 @@ import {key} from './world.js';
 import {cropStage,buildProgress} from './village-work.js';
 import {Mesh,mapCamera,offset} from './world-geometry.js';
 import {createWorldGL} from './world-gl.js';
+import {campLite} from './camp.js';
 import {landMesh} from './world-land.js';
 import {movingMesh} from './world-actors.js';
 import {plotAt} from './model-render.js';
@@ -51,7 +52,7 @@ export function startWorld(s){
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
   view=mapCamera(s);
   const stages=s.jobs.map(({b})=>{const p=buildProgress(b);return p<.48?0:p<.65?1:2;}).join('.');
-  const sig=[s.routeSig,stages,cropStage(s.v),
+  const sig=[s.routeSig,stages,cropStage(s.v),campLite(s),
    s.duoLights,s.seedFlowers,s.fairColour,s.lanternColour,s.festivalLights,s.storyProgress,s.fieldColours].join('|');
   const reuse=cache&&cache.sig===sig&&cache.v===s.v&&cache.preview===s.preview;
   // A small inward pinch can keep the existing buffer. Account for the

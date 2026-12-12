@@ -1,5 +1,8 @@
 // Geometry is local to an 11 × 11 window, even in a very large village.
 // Each triangle carries its plot number for both shading and hit testing.
+import {buildProgress} from './village-work.js';
+import {Mesh} from './world-geometry.js';
+import {camp,isCamp} from './camp.js';
 import {key,terrainAt,PLANETS} from './world.js';
 
 const palettes={
@@ -12,7 +15,36 @@ const roofs={school:0x229d99,library:0x5567ad,hall:0xaf4765,centre:0x3372b2,gree
  workshop:0x965448,station:0x516991,market:0xf07836};
 const rotation=[[0,-1],[1,0],[0,1],[-1,0]];
 
-export function modelMesh(v,focus,period){
+// The tabletop and the catalogue have no lighting shader. Bake one
+// directional light per face of the same mesh that the map uses.
+export function campModel(partMesh,b,v,angle,lite,flowers=[]){
+ partMesh.reset();
+ const part=partMesh.part(b,0,0,0,angle);
+ const progress=buildProgress(b);
+ if(progress<.65)construction(part.box,progress);
+ else camp(part,b,v,lite,b.starter&&b.type==='garden'?flowers:[]);
+ const data=partMesh.vertices;
+ for(let i=0;i<data.length;i+=21){
+  const ax=data[i+7]-data[i],ay=data[i+8]-data[i+1],az=data[i+9]-data[i+2];
+  const bx=data[i+14]-data[i],by=data[i+15]-data[i+1],bz=data[i+16]-data[i+2];
+  const x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx;
+  const light=.69+.33*Math.max(0,(-.43*x+.61*y+.67*z)/(Math.hypot(x,y,z)||1));
+  for(let j=i;j<i+21;j+=7)for(let c=3;c<=5;c++)data[j+c]*=light;
+ }
+ return data;
+}
+
+export function construction(box,progress){
+ box(0,0,0,.91,.89,.05,0xd89761);
+ for(let i=-1;i<=1;i++)box(.18*i,0,.05,.14,.45,.13,0x915339);
+ if(progress>.48)for(const k of [-1,1]){
+  for(const j of [-1,1])box(k*.34,j*.34,0,.075,.075,.84,0x915339);
+  box(0,k*.34,.84,.81,.09,.08,0xffbf55);
+ }
+}
+
+export function modelMesh(v,focus,period,race='human',flowers=[]){
+ let local;
  const vertices=[],tiles=[],palette=palettes[v.planet],earth=v.planet==='earth';
  const centre=n=>Math.max(5-v.radius,Math.min(v.radius-5,Math.round(n)));
  const ox=centre(focus.x),oy=centre(focus.y);
@@ -58,7 +90,14 @@ export function modelMesh(v,focus,period){
    block(d*.4-.15,.1+.22*d,.005,.22,.052,0,0x85e2df);
   }
   if(b){
-   building(block,b,period,palette,wet);
+   if(isCamp(b.type,v.planet,race,period)){
+    local??=new Mesh();
+    const data=campModel(local,b,v,(gate-1)*Math.PI/2,true,flowers);
+    for(let n=0;n<data.length;n+=7){
+     tile.top=Math.max(tile.top,z+data[n+2]);
+     vertices.push(i+data[n],j+data[n+1],z+data[n+2],data[n+3],data[n+4],data[n+5],tile.id);
+    }
+   }else building(block,b,period,palette,wet);
   }else if(cell.stone){
    block(-.07,0,0,.65,.52,.36,0x93a3a0,.4,.28);
    block(.27,.18,0,.3,.3,.17,0xbec6b7,.18,.18);
