@@ -52,6 +52,8 @@ import {epoch,community,currentStage,timeline} from './inventions.js';
 import {model} from './model.js';
 let turn=0;
 import {describeDay} from './resident-routines.js';
+import {spacePanel,newFlight} from './space-panel.js';
+import {fly} from './space-trade.js';
 import {breadPanel} from './bread-panel.js';
 import {moveBread} from './bread-routes.js';
 import {invitation,makeKite} from './kite.js';
@@ -111,6 +113,7 @@ async function replaceWorld(draft){
 let roomVisit;
 let scene,mode='',dialog,layer=null,filter='all',plan=null,picked=null;
 let learn={subject:'',skill:'',level:0,chosen:'',result:null};
+let flight;
 let worldForm={planet:'',terrain:'valley'};
 let setup={phase:0,planet:'earth',terrain:'valley',race:'woodland',gender:'female'};
 let quiet=preferences.getItem('lang-quiet')!=='false',toneContext,toastTimer;
@@ -472,6 +475,7 @@ function renderDialog(){
    <div class="model-actions">${button('turn-model','Xoay trái','button secondary','3')}${button('commons','Sổ làng','button secondary')}${button('turn-model','Xoay phải','button secondary','1')}</div>`}),
   'shift-report':()=>scene.receipt?report(scene.receipt,activeVillage(state),type=>getBuildName(type,state.race),button):economyPanel(),
   commons:()=>villageBook(state,button),
+  space:()=>spacePanel(state,button,sphere,flight),
   seasons:seasonalView,
   kite:()=>kitePanel(state,button),
   seeds:()=>seedPanel(state,button,sphere),
@@ -1078,6 +1082,7 @@ function worldPanel(){
  const v=activeVillage(state),newPrice=expansionPrice(v);
  return {title:'Bản đồ hành tinh',caption:'Các làng dùng chung Vàng, Năng lượng và Điểm ngoại giao.',glyph:'planet',style:'wide map-panel',body:`
  <div class="meet-link"><div>${icon('flag')} <strong>Hội làng láng giềng</strong></div>${button('neighbours','Thăm làng & thi tài','button secondary')}</div>
+ <div class="meet-link"><div>${icon('rocket')} <strong>Giao thương vũ trụ</strong></div>${button('space','Bến tàu vũ trụ','button primary')}</div>
  <div class="planet-stage">${Object.entries(PLANETS).map(([p,x])=>{
   const w=state.worlds[p],reason=planetAvailability(state,p);
   return `<article class="planet-card${p===state.active?' current':''}">${sphere(p)}<h3>${x.name}</h3>
@@ -1279,13 +1284,30 @@ const menuActions={
  'fair-bread':token=>transact(s=>shareBread(s,token),()=>{
   if(layer==='seasons'){renderDialog();sound('good');toast('Đã góp 1 bánh · +3 điểm ngoại giao','success');}
  }),
+ space:()=>{flight=newFlight(state);show('space');},
+ 'flight-option':value=>{
+  if(layer!=='space'||busy||flight.done)return;
+  const [key,choice]=value.split('/');
+  if(!['to','out','back','size'].includes(key))return;
+  flight[key]=choice;
+  if(key==='out'&&flight.back===choice)flight.back='empty';
+  renderDialog();
+ },
+ fly:token=>transact(s=>fly(s,token),done=>{
+  if(layer==='space'){flight.done=done;show('space');sound('good');}
+ }),
  'bread-routes':()=>show('bread-routes'),
  'move-bread':token=>transact(s=>moveBread(s,token),()=>{
   show('bread-routes');
   sound('good');
   if(token.endsWith('/return'))toast('Bánh đã về kho.','success');
  }),
- 'village-action':v=>transact(s=>changeVillage(s,v),()=>{renderDialog();sound('good');toast('Đã ghi vào sổ làng.','success');}),
+ 'village-action':v=>transact(s=>changeVillage(s,v),()=>{
+  renderDialog();sound('good');
+  const special=v.includes('/special/');
+  if(special)dialog.querySelector('.local-kitchen summary')?.focus({preventScroll:true});
+  toast(special?'Mẻ mới đã vào bếp. Đã dùng 1 kiện dụng cụ.':'Đã ghi vào sổ làng.','success');
+ }),
  saves:()=>openSaves(state,stored,warning),
  flowerFair:()=>show('flowerFair'),
  'fair-choice':v=>{const [step,choice]=v.split('/').map(Number);transact(s=>fairDecision(s,step,choice),r=>{if(r.message){toast(r.message);return;}show('flowerFair');sound(step===2?'festival':'good');});},
@@ -1647,6 +1669,10 @@ window.addEventListener('storage',e=>{
  stored=raw;
  const moved=current.active!==state.active;
  state=current;syncGame(moved);
+ if(layer==='space'){
+  close();
+  toast('Làng đã thay đổi ở thẻ khác. Em hãy xem lại chuyến tàu.');
+ }
  if(layer==='room'){
   close();
   toast('Làng đã thay đổi ở thẻ khác. Em hãy vào lại phòng.');

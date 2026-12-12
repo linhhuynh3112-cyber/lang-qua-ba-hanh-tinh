@@ -360,3 +360,35 @@
 .interior small{display:block;color:var(--soft);line-height:1.45}
 .interior .panel-body>small{padding:0 1rem}
 @media(max-height:600px){.room-scene{max-height:30dvh}}
+
+/* Bến tàu vũ trụ */
+.local-kitchen summary{cursor:pointer;min-height:44px;align-content:center;font-weight:750;text-decoration:underline}
+.local-kitchen img{float:right;width:74px;height:72px;object-fit:contain;image-rendering:pixelated}
+.space-port .panel-body{display:flex;flex-direction:column;gap:10px;background:#fbf3de}
+.space-port .panel-body>*{flex:none}
+.flight-sky{display:grid;grid-template-columns:1fr minmax(72px,1fr) 1fr;align-items:center;padding:14px 5px;border:2px solid #22253d;box-shadow:inset 0 -4px #151f3688;color:#fff7dc;
+ background:radial-gradient(1px 1px at 11px 15px,#fff 75%,transparent) 0 0/41px 37px,
+ radial-gradient(1px 1px at 27px 12px,#ffd890 75%,transparent) 0 0/57px 54px,
+ linear-gradient(155deg,#182444,#334674 55%,#593c5b)}
+.flight-sky>div{display:grid;justify-items:center;text-align:center;gap:2px}
+.flight-sky small{color:#ffe29f}
+.flight-sky .sphere{width:clamp(46px,13vw,66px);margin:0 0 6px;box-shadow:0 0 0 2px #101832,0 0 18px #8fd5f649}
+.flight-path{position:relative;bottom:16px;align-items:center}
+.flight-path::before{content:"";position:absolute;width:140%;border-top:2px dashed #ffc979}
+.flight-path svg{position:relative;width:90%;max-width:116px;filter:drop-shadow(0 4px 0 #17203a66)}
+.flight-pick{display:grid;align-items:center;grid-template-columns:1fr 1fr 1fr;gap:6px;font-size:.94rem}
+.flight-pick .choice{border:1px solid #b49d77;border-radius:5px;padding:6px 3px}
+.flight-pick [aria-pressed=true]{background:#25574f;color:#fff7dd;border-color:#25574f}
+.flight-pick [aria-pressed=true]::before{content:'✓ '}
+.flight-ledger{width:100%;background:#fffdf6;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.92rem;text-align:center;margin:1px 0 10px}
+.flight-ledger th,.flight-ledger td{border-bottom:1px solid #dcc9a7;padding:7px 2px;overflow-wrap:anywhere}
+.flight-ledger thead{background:#e8d8b6}
+.flight-ledger th:first-child{text-align:left;padding-left:7px}
+.flight-ledger b{color:#116447}
+.space-port [data-act=fly]{width:100%}
+.flight-note{font-size:.87rem;color:#49584d}
+@media(max-width:410px){
+ .flight-ledger,.flight-sky small{font-size:.81rem}
+ .flight-pick,.flight-sky strong{font-size:.87rem}
+ .space-port .button{padding-inline:8px}
+}
