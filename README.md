@@ -2,6 +2,10 @@
 
 Bản web chơi đơn. Người chơi chọn hành tinh, địa hình, chủng tộc và thị trưởng. Tiến trình gồm ba môn học, tài nguyên dùng chung, xây dựng, nâng cấp, 12 mốc phát triển qua bốn cấp kỹ thuật và định cư trên cả ba hành tinh.
 
+## Phát triển tiếp qua từng phiên
+
+Đọc [quy tắc](AGENTS.md) và [hướng dẫn bàn giao](HANDOFF.md). Xem [kế hoạch Mục 39–46](ROADMAP.md#ke-hoach-39-46), [tiến độ](PROGRESS.md#tien-do-39-46), [tranh định hướng](GAME_DESIGN.md#san-lang) và [chuẩn nghiệm thu](QUALITY_STANDARDS.md). Mỗi mục có một phiếu chi tiết và một PR riêng để người phụ trách duyệt.
+
 ## Chạy và kiểm tra
 
 Yêu cầu Node.js có hỗ trợ `node --test` và Python 3 nếu cần chạy máy chủ tĩnh.
