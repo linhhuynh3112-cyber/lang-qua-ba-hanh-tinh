@@ -4,17 +4,20 @@ export const skies={
  moon:[['sun','Bình minh trên trăng'],['night','Đêm trăng sao']],
  mars:[['sun','Sáng trời quang'],['dust','Chiều gió bụi'],['night','Đêm sao Hỏa']]
 };
+for(const options of Object.values(skies)){
+ options.splice(1,0,['noon','Nắng trưa'],['sunset','Nắng chiều']);
+}
 const names={sun:'Nắng',rain:'Mưa',wind:'Gió',snow:'Tuyết',dust:'Bụi đỏ',night:'Trời quang'};
 function conditions(v,seconds,preset){
  const cycle=Math.floor(seconds/1200)+v.seed%96;
- let season=Math.floor(cycle/4)%4,hour=Math.floor(seconds/300)%4;
- const slot=(cycle+hour+v.seed%7)%4;
+ let season=(Math.floor(cycle/4)%4+4)%4,hour=(Math.floor(seconds/300)%4+4)%4;
+ const slot=((cycle+hour+v.seed%7)%4+4)%4;
  let sky=v.planet==='moon'?'sun':v.planet==='mars'?(slot===1?'dust':'sun'):
    season===3&&(v.terrain==='plateau'||slot===1)?'snow':slot===(season===1?2:0)?'rain':slot===3?'wind':'sun';
  if(skies[v.planet].some(([id])=>id===preset)){
-  sky=preset;
+  sky=preset==='noon'||preset==='sunset'?'sun':preset;
   season=({sun:0,rain:1,wind:2,snow:3,night:1,dust:2})[sky];
-  hour=({sun:0,rain:2,wind:2,snow:0,night:3,dust:2})[sky];
+  hour=({noon:1,sunset:2,sun:0,rain:2,wind:2,snow:0,night:3,dust:2})[preset];
  }
  if(hour===3&&sky==='sun')sky='night';
  const label=[...(v.planet==='earth'?[seasons[season]]:[]),hours[hour],names[sky]].join(' · ');
@@ -23,7 +26,7 @@ function conditions(v,seconds,preset){
 
 export function climate(v,seconds,preset){
  const current=conditions(v,seconds,preset),offset=seconds%300;
- if(!preset&&offset<60){
+ if(!skies[v.planet].some(([id])=>id===preset)&&offset<60){
   const previous=conditions(v,seconds-offset-1);
   const t=offset/60;
   return {...current,previous,blend:t*t*(3-2*t)};
@@ -35,12 +38,14 @@ export function groundLight(weather){
  const sample=({hour,sky})=>{
   const diffuse=['rain','snow','dust'].includes(sky);
   return {dx:[.68,.12,-.78,.23][hour],dy:[.23,.12,.28,.14][hour],
+   lamps:hour===3?1:hour===2?(diffuse?.47:.29):0,
+   rain:sky==='rain'?1:0,
    alpha:(hour===3?.13:.29)*(diffuse?.50:1)};
  };
  const current=sample(weather);
  if(!weather.previous)return current;
  const previous=sample(weather.previous);
- for(const k of ['dx','dy','alpha'])current[k]=previous[k]+(current[k]-previous[k])*weather.blend;
+ for(const k of Object.keys(current))current[k]=previous[k]+(current[k]-previous[k])*weather.blend;
  return current;
 }
 export function paintSky(scene,c,t,weather){
@@ -53,8 +58,13 @@ function paintConditions(scene,c,t,weather){
  const {width:w,height:h}=scene,{sky,hour,season}=weather;
  c.save();
  const grad=c.createLinearGradient(hour===2?w:0,0,hour===2?0:w,h);
- const light=['#ffcc701b','#fff1af08','#f98c492e','#192c6090'][hour];
- grad.addColorStop(0,light);grad.addColorStop(1,hour===3?'#28254f68':season===3?'#92b8d411':'#143d550a');
+ const palette={
+  earth:['#ffe49838','#fffacd0c','#ff903960','#091848aa'],
+  moon:['#b6e1ff36','#edffff10','#af93ff45','#13154cbd'],
+  mars:['#ffca813b','#ffedab14','#ff652652','#22184dbd']
+ };
+ const light=palette[scene.v.planet][hour];
+ grad.addColorStop(0,light);grad.addColorStop(1,hour===3?'#16225182':hour===2?'#59245635':season===3?'#92b8d411':'#143d550a');
  c.fillStyle=grad;c.fillRect(0,0,w,h);
  if(sky==='rain'||sky==='dust'){c.fillStyle=sky==='rain'?'#42678738':'#d0834936';c.fillRect(0,0,w,h);}
  if(!scene.reduce&&['rain','snow','wind','dust'].includes(sky)){
@@ -80,8 +90,8 @@ export function villageLife(c,p,x,y,u,weather,quiet){
  if(weather.sky==='rain'){
   c.strokeStyle='#543f36';c.beginPath();c.moveTo(.19,-.48);c.lineTo(.19,-1.16);c.stroke();
   const cloth=c.createLinearGradient(-.2,-1.26,.44,-.92);
-  cloth.addColorStop(0,['#ffd0a1','#b8e1ce','#ffdf8c'][p.id%3]);
-  cloth.addColorStop(1,['#a44e46','#317472','#b77d38'][p.id%3]);
+  cloth.addColorStop(0,['#ffd0a1','#b8e1ce','#ffdf8c'][Math.abs(p.id)%3]);
+  cloth.addColorStop(1,['#a44e46','#317472','#b77d38'][Math.abs(p.id)%3]);
   c.fillStyle=cloth;c.beginPath();c.arc(.15,-.92,.37,Math.PI,2*Math.PI);c.quadraticCurveTo(.34,-1,.18,-.92);c.quadraticCurveTo(.04,-1,-.22,-.92);c.fill();c.stroke();
   c.lineWidth=.012;c.strokeStyle='#644d4188';
   for(const edge of [-.14,.18,.45]){c.beginPath();c.moveTo(.15,-1.29);c.quadraticCurveTo(edge,-1.17,edge,-.945);c.stroke();}

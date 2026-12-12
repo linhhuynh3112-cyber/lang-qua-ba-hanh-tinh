@@ -1,3 +1,4 @@
+import {lampSites,castVector,actorShadow,lanterns} from './lighting.js';
 import {FrameBudget} from './frame-budget.js';
 import {localWork} from './period-life.js';
 import {cartLabel,cartResident,paintCartLandmarks} from './cart-map.js';
@@ -16,7 +17,7 @@ import {addMayor,mayorId,mayorSheet,paintMayor} from './mayor-map.js';
 import {mapGuides,paintGuide} from './guide-map.js';
 import {climate,groundLight,paintSky,villageLife} from './climate.js';
 import {bridgeEnds,paintBridge,walkingHeight} from './bridge.js';
-import {paintVillageEffects,paintPlazaLights,paintFloatingLights} from './village-effects.js';
+import {paintLetter,paintVillageEffects,paintPlazaLights,paintFloatingLights} from './village-effects.js';
 import {BUILDINGS, RACES, starter, noise, terrainAt, inVillage, key} from './world.js';
 import {pedestrianFrame,findWalk,makeResidents,connectResidents,poseAt} from './residents.js';
 import {paintResident,residentSheet,residentHeight,periodSheet} from './art.js';
@@ -376,18 +377,27 @@ export class Scene {
    }
    c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-in';
    c.fillStyle='#253344';c.fillRect(0,0,layer.width,layer.height);
-   c.globalCompositeOperation='source-over';this.shadowKey=key;
+   c.globalCompositeOperation='source-over';
+   // Contact stays beneath the footprint even when the sun is directly overhead.
+   const u=this.unit();
+   c.globalAlpha=.78;c.beginPath();
+   for(const {t,b,lights,rail,decor} of this.objects){
+    if(lights||rail||t.wet||decor==='lotus'||decor==='sampan')continue;
+    const x=t.sx+pad,y=t.sy+pad,r=u*(b?.34:decor?.14:.20);
+    c.moveTo(x+r,y);c.ellipse(x,y,r,r*.39,0,0,Math.PI*2);
+   }
+   c.fill();this.shadowKey=key;
   }
   target.save();target.globalAlpha*=light.alpha;
   target.drawImage(this.shadowLayer,shiftX-pad,shiftY-pad);target.restore();
  }
- drawWater(target,time,shiftX,shiftY){
+ drawWater(target,time,shiftX,shiftY,light){
   if(!this.ripples.length)return;
   const u=this.unit(),d=this.dpr;
   const overlay=this.waterLayer??=document.createElement('canvas');
   const changed=overlay.width!==this.canvas.width||overlay.height!==this.canvas.height;
   if(changed){overlay.width=this.canvas.width;overlay.height=this.canvas.height;}
-  const phase=Math.floor(time/100);
+  const phase=[Math.floor(time/100),light.rain,light.lamps].join("|");
   if(changed||this.waterDirty||this.waterPhase!==phase||this.waterX!==shiftX||this.waterY!==shiftY||this.waterStory!==this.storyIndex){
    const c=overlay.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,overlay.width,overlay.height);
    c.setTransform(d,0,0,d,0,0);
@@ -409,6 +419,32 @@ export class Scene {
    if(size<.6)continue;
    line(c,[[x-size,y],[x+size,y]],'#e2fff1ce',1.4);
    line(c,[[x,y-size*.7],[x,y+size*.7]],'#fffac7dc',1.3);
+  }
+  if(this.v.planet==='earth'){
+   for(const t of this.ripples.slice(0,12)){
+    const phase=time*.001+t.detail*41;
+    const x=t.sx+shiftX+u*.19*Math.sin(phase),y=t.sy+shiftY+u*.04*Math.cos(phase);
+    oval(c,x,y,u*.041,u*.016,'#f9a258cc');
+    const tail=Math.cos(phase)>0?-1:1;
+    polygon(c,[[x,y],[x+u*.069*tail,y-u*.022],[x+u*.069*tail,y+u*.022]],'#ee874388');
+   }
+  }
+  if(!this.reduce&&this.budget.mode!=='eco'&&(light.rain||light.lamps)){
+   c.save();
+   for(const t of this.ripples){
+    const x=t.sx+shiftX,y=t.sy+shiftY;
+    if(x< -u||y< -u||x>this.width+u||y>this.height+u)continue;
+    const f=(time/850+t.detail*73)%1;
+    if(light.rain){
+     c.globalAlpha=light.rain*(1-f);c.strokeStyle='#dcf8ff';c.lineWidth=1;
+     c.beginPath();c.ellipse(x-u*.13,y,u*.13*f,u*.05*f,0,0,Math.PI*2);c.stroke();
+    }
+    if(light.lamps){
+     c.globalAlpha=light.lamps*Math.sin(f*Math.PI)*.74;c.fillStyle='#c8efff';
+     c.fillRect(x+u*.08*Math.cos(f*6),y+u*.08*f,u*.14,1.5);
+    }
+   }
+   c.restore();
   }
   paintFloatingLights(this,c,time);c.restore();
    this.waterDirty=false;this.waterPhase=phase;this.waterX=shiftX;this.waterY=shiftY;this.waterStory=this.storyIndex;
@@ -478,12 +514,13 @@ export class Scene {
   c.setTransform(1,0,0,1,0,0);
   c.drawImage(this.layer,Math.round((shiftX-this.pad)*d),Math.round((shiftY-this.pad)*d));
   c.setTransform(d,0,0,d,0,0);c.imageSmoothingQuality=this.renderScale<1?'low':'high';
-  this.drawWater(c,time,shiftX,shiftY);
   const stamp=Math.floor(Date.now()/1000),weatherKey=[stamp,this.v.planet,this.v.seed,this.skyPreset].join('|');
   if(this.weatherKey!==weatherKey){
    this.weatherKey=weatherKey;this.weather=climate(this.v,stamp,this.skyPreset);
   }
   const light=groundLight(this.weather);
+  const sites=light.lamps?lampSites(this.objects,u,b=>buildProgress(b)>=1):[];
+  this.drawWater(c,time,shiftX,shiftY,light);
   this.drawGroundShadows(c,light,time,shiftX,shiftY);
   if(following){
    const route=this.visit.walker;
@@ -547,12 +584,9 @@ export class Scene {
    if(p.opacity===0||x< -u||y< -u||x>this.width+u||y>this.height+u)continue;
    this.peopleOnScreen.push({p,x,y,depth:p.x+p.y});
    const height=p.animal?u*.22:p.id===mayorId?u*.55:residentHeight(p.role,u);
-   const dx=light.dx*height,dy=light.dy*height;
-   c.save();c.globalAlpha*=light.alpha*(p.opacity??1);c.fillStyle='#253344';
-   c.beginPath();c.ellipse(x+dx/2,y+dy/2,Math.hypot(dx,dy)/2+height*.10,
-    height*.105,Math.atan2(dy,dx),0,Math.PI*2);c.fill();c.restore();
+   actorShadow(c,x,y,height,p,castVector(light,x-shiftX,y-shiftY,u,sites));
   }
-  let person=0;
+  let person=0,cartBadge;
   c.save();c.translate(shiftX,shiftY);
   const drawPeopleBefore=depth=>{
    while(person<this.peopleOnScreen.length&&this.peopleOnScreen[person].depth<depth){
@@ -575,7 +609,7 @@ export class Scene {
     if(p.cartIcon){
      // Leave the tracked walker's face clear of the cart interaction badge.
      if(!following||Math.abs(x+16-this.width*.49)>u*.19+14||Math.abs(y-16-this.height*.49)>u*.55+14)
-      cartLabel(c,x-shiftX+16,y-shiftY-16,p.cartIcon);
+      cartBadge=[x+16,y-16,p.cartIcon];
      continue;
     }
     if(p.crew||p.shipment){c.fillStyle=p.shipment?'#83aa51':'#bb803f';c.fillRect(x-shiftX-u*.07,y-shiftY-u*.21,u*.14,u*.09);continue;}
@@ -617,29 +651,12 @@ export class Scene {
     }
    }
   }
-  paintVillageEffects(this,c,time);
+  paintVillageEffects(this,c,time,light);
   this.atmosphere(c,time,shiftX,shiftY);
   paintSky(this,c,time/1000,this.weather);
-  if(this.weather.hour===3){
-   c.save();c.globalCompositeOperation='screen';
-   for(const {t,b,lights} of this.objects){
-    if(lights||!['house','school','market','workshop'].includes(b?.type)||buildProgress(b)<1)continue;
-    const x=t.sx+shiftX,y=t.sy+shiftY-u*.12;
-    const glow=c.createRadialGradient(x,y,0,x,y,u*.42);
-    glow.addColorStop(0,'#ffd27596');glow.addColorStop(1,'#e88c3300');
-    oval(c,x,y,u*.42,u*.35,glow);
-   }
-   c.restore();
-  }
-  if(this.v.planet==='earth'){
-   for(const t of this.ripples.slice(0,12)){
-    const phase=time*.001+t.detail*41;
-    const x=t.sx+shiftX+u*.19*Math.sin(phase),y=t.sy+shiftY+u*.04*Math.cos(phase);
-    oval(c,x,y,u*.041,u*.016,'#f9a258cc');
-    const tail=Math.cos(phase)>0?-1:1;
-    polygon(c,[[x,y],[x+u*.069*tail,y-u*.022],[x+u*.069*tail,y+u*.022]],'#ee874388');
-   }
-  }
+  lanterns(this,c,sites,time,shiftX,shiftY,light.lamps);
+  paintLetter(this,c,time);
+  if(cartBadge)cartLabel(c,...cartBadge);
   overhead(this,c,time);
   paintCartLandmarks(this,c);
   stepEvent(this,this.eventTime||0);paintEvent(this,c,this.eventTime||0);
