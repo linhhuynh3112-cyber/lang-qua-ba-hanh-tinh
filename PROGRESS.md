@@ -1,13 +1,13 @@
 <a id="tien-do-39-46"></a>
 # Tiến độ 39–46 · Từ sân làng đến bữa cơm
 
-**Đối chiếu ngày 12/12/2026.** GitHub đã xác nhận [PR #40](https://github.com/linhhuynh3112-cyber/lang-trang/pull/40) cho Mục 38 trên [main](https://github.com/linhhuynh3112-cyber/lang-trang/commit/609f8da176ec6092da2cb0b14ddb8a880814e7b5). [PR #41](https://github.com/linhhuynh3112-cyber/lang-trang/pull/41) bảo trì biểu tượng đang mở tại mốc này. Xác minh lại [PR hiện tại](https://github.com/linhhuynh3112-cyber/lang-trang/pulls) trước mỗi phiên.
+**Đối chiếu ngày 12/12/2026.** GitHub đã xác nhận [PR #40](https://github.com/linhhuynh3112-cyber/lang-trang/pull/40) cho Mục 38 trên [main](https://github.com/linhhuynh3112-cyber/lang-trang/commit/609f8da176ec6092da2cb0b14ddb8a880814e7b5). [PR #41](https://github.com/linhhuynh3112-cyber/lang-trang/pull/41) bảo trì biểu tượng và [PR #42](https://github.com/linhhuynh3112-cyber/lang-trang/pull/42) bàn giao kế hoạch đã hợp nhất. Mốc gốc của Mục 39 là `94dcdca`. Xác minh lại [PR hiện tại](https://github.com/linhhuynh3112-cyber/lang-trang/pulls) trước mỗi phiên.
 
 Bắt đầu ở hàng đầu tiên chưa hợp nhất, sau khi đối chiếu [quy trình bàn giao](HANDOFF.md). Nếu mục đó có PR thì xử lý đúng PR hiện có. Cập nhật hàng tương ứng trong mỗi phiên, ghi nhánh hoặc PR, kết quả, bằng chứng, giới hạn và bước kế tiếp trong phần ghi chú bên dưới. Dùng [chuẩn chất lượng](QUALITY_STANDARDS.md) để ghi rõ phần chưa thử.
 
 | Phiếu thực hiện | Trạng thái | Nhánh hoặc PR | Kết quả và giới hạn |
 |---|---|---|---|
-| [39 · Sân làng bên suối](docs/39-46/39.md) | Chưa triển khai | — | — |
+| [39 · Sân làng bên suối](docs/39-46/39.md) | Chờ duyệt | [#43](https://github.com/linhhuynh3112-cyber/lang-trang/pull/43) · `codex/39-san-lang` | [So sánh 106%](docs/39-46/san-lang/106.jpg) · 263/263. Chi phí 3D tăng ở màn hình nhỏ. Chưa thử máy thật. |
 | [40 · Ba công trình dễ nhận ra](docs/39-46/40.md) | Chưa triển khai | — | — |
 | [41 · Ánh sáng và chất liệu](docs/39-46/41.md) | Chưa triển khai | — | — |
 | [42 · Mầm biết kể chuyện](docs/39-46/42.md) | Chưa triển khai | — | — |
@@ -17,6 +17,16 @@ Bắt đầu ở hàng đầu tiên chưa hợp nhất, sau khi đối chiếu [
 | [46 · Bộ giỏ mới và lần tự làm](docs/39-46/46.md) | Chưa triển khai | — | — |
 
 ## Nhật ký giai đoạn 39–46
+
+### Mục 39 · Sân làng bên suối · [PR #43](https://github.com/linhhuynh3112-cyber/lang-trang/pull/43)
+
+- Nhánh `codex/39-san-lang` từ `94dcdca`. Ở góc mở đầu, lối đất sáng ở giữa dẫn tới vòng đá và bếp lệch về khoảng trống phía tây sân. Bờ suối có vạt cỏ, rễ, đá và lau theo độ cao lân cận. Cây có tán chính, tán phụ và các khoảng nghỉ. Hạ tán ở đường nhìn tới cầu. Hạt giống quyết định vị trí. Khi kéo hoặc đổi mùa, dùng lại hình học ô còn phù hợp trong khung trước. Giữ lưới, chiều cao logic, luật xây, lối vào, mô hình người, mái nhà, chiếu sáng và dữ liệu làng.
+- Ảnh game tại 390 × 844, DPR 1, giảm chuyển động, Người · Trái Đất · thung lũng · hạt giống 82 · Xuân sáng nắng. Trái là bản gốc, phải là bản mới, cùng hồ sơ và góc. [52%](docs/39-46/san-lang/52.jpg) · [106%](docs/39-46/san-lang/106.jpg) · [144%](docs/39-46/san-lang/144.jpg) · [270%](docs/39-46/san-lang/270.jpg) · [Bờ (4, 1) ở 270%](docs/39-46/san-lang/bank.jpg).
+- [Chọn ô bờ](docs/39-46/san-lang/chon-bo.jpg) ở bốn hướng. [Kéo rồi xoay](docs/39-46/san-lang/keo-xoay.jpg). Thử nhà ở nước (4, −2), chuyển sang (3, −2), xoay cửa và hủy. Xây cầu (5, 1), tải lại, ví còn 2 vàng, 4 năng lượng và 8 ngoại giao. Dùng hồ sơ thử riêng có nhà (7, 1) để [chọn hai chân (4, 1), (6, 1) và mặt cầu](docs/39-46/san-lang/chan-cau.jpg) rồi [theo Gạo qua cầu](docs/39-46/san-lang/qua-cau.jpg). [Chụm qua ngưỡng chi tiết, cao nguyên 137 và làng cũ](docs/39-46/san-lang/kiem-tra.jpg).
+- Node.js 22.24.0, `npm test` đạt 263/263 so với 258/258 trên main. 26 bài theo phiếu và [5 bài mới](checks/riverside.test.js) đều đạt. [Đo khe hở](tools/riverside-smoke.mjs) trên 48 khung hình, hai địa hình, bốn hướng và sáu mức zoom, không có điểm ảnh hở. Đã tạo và kiểm tra danh sách ngoại tuyến, kiểm tra diff.
+- Chromium 158 trên Linux, Playwright Core 1.62.1 mô phỏng 390 × 844 và 768 × 1024. Thử chuột, phím, cảm ứng, giảm chuyển động, đổi giờ, mất WebGL về 2D, Mặt Trăng và Sao Hỏa. `world-smoke` và `offline-smoke` đạt, gồm hai thẻ, cập nhật và mở lại khi mất mạng. Kịch bản bổ sung `save-recovery` cũ dừng ở nút Sổ làng đã chuyển vị trí. Đã thử lại nhánh khôi phục trong hồ sơ tạm, dùng việc mở câu luyện thay thao tác khảo sát cũ. Đã kiểm tra nhập tệp, phục hồi sau đặt lại hoặc dữ liệu hỏng và chặn ghi từ thẻ cũ.
+- `world-benchmark` ở 135%, SwiftShader, cùng máy, thời gian trung vị 9 lần vẽ sau 4 lần làm nóng, ms trước → sau. 390 × 844 có 3D 46,1 → 58,2 và 2D 156,4 → 162,2. 768 × 1024 có 3D 100,3 → 97,4 và 2D 318,3 → 326,4. 390 × 844 giả lập CPU chậm 4 lần có 3D 58,8 → 74,0 và 2D 175,2 → 196,4. Chi tiết bờ, cây và vạt cỏ tăng chi phí vẽ trên màn hình nhỏ. Số đo đồng bộ đọc điểm ảnh có dao động theo tải máy. Chưa đo FPS trên máy thật, chưa thử iOS, Android hoặc với học sinh.
+- Chờ người phụ trách duyệt. Chỉ chuyển sang [Mục 40 · Ba công trình dễ nhận ra](docs/39-46/40.md) khi GitHub xác nhận đã hợp nhất PR này.
 
 **Bàn giao kế hoạch · `codex/ke-hoach-39-46`.** PR tài liệu mở đường cho [Mục 39](docs/39-46/39.md). Bổ sung [lộ trình](ROADMAP.md#ke-hoach-39-46), tám phiếu, [tranh và ảnh gốc](GAME_DESIGN.md#san-lang), quy trình thử và duyệt. Không thay đổi `dist/`, bản lưu hoặc mã game.
 

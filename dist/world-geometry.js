@@ -1,6 +1,6 @@
 // Right-handed map coordinates. Each flat face keeps the same plot id as the
 // tabletop, so selecting a ridge or a hand uses the same depth test as a tile.
-export const WATER=0x1000000,LAMP=0x2000000,LEAF=0x3000000;
+export const WATER=0x1000000,LAMP=0x2000000,LEAF=0x3000000,GRASS=0x4000000;
 export const rgb=hex=>parseInt(hex.slice(1),16);
 export const rise=.2/Math.sqrt(.375);
 export function mapCamera(s){
@@ -27,6 +27,18 @@ export class Mesh{
  }
  reset(){this.used=0;this.tiles=[];return this;}
  get vertices(){return this.buffer.subarray(0,this.used);}
+ // Copy an unchanged plot from the preceding window. Its index can
+ // change even when all positions and colours stay the same.
+ appendPlot(source,start,end,id){
+  const limit=this.used+end-start;
+  if(limit>this.buffer.length){
+   const next=new Float32Array(Math.max(limit,this.buffer.length*2));
+   next.set(this.buffer);this.buffer=next;
+  }
+  this.buffer.set(source.buffer.subarray(start,end),this.used);
+  for(let i=this.used+6;i<limit;i+=7)this.buffer[i]=id;
+  this.used=limit;
+ }
  part(item,x,y,z,angle=0,scale=1){
   const id=this.tiles.push(item)-1,c=Math.cos(angle)*scale,s=Math.sin(angle)*scale;
   const point=(u,v,w)=>[x+u*c-v*s,y+u*s+v*c,z+w*scale];

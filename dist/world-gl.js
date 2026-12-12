@@ -58,6 +58,13 @@ const fragment=`
   vec2 o=vec2(texel*.48,texel*.48);
   float cover=(shade(uv+o)+shade(uv-o)+shade(uv+vec2(o.x,-o.y))+shade(uv+vec2(-o.x,o.y)))*.25;
   vec3 rgb=colour;
+  if(material==4.){
+   // Continuous meadow patches, anchored to the map instead of the camera.
+   vec2 p=world.xy;
+   float patch=sin(2.7*p.x+sin(3.7*p.y))+sin(2.3*p.y+sin(4.2*p.x));
+   float blades=sin(26.*p.x+sin(19.*p.y))*sin(31.*p.y+3.*p.x);
+   rgb+=vec3(.046,.029,.009)*patch+vec3(.011,.011,.004)*blades;
+  }
   if(material==1.){
    float waves=sin(15.*world.x+clock*1.4+sin(6.*world.y))+sin(21.*world.y-clock);
    rgb+=vec3(.42,.30,.21)*smoothstep(1.28,2.,waves);

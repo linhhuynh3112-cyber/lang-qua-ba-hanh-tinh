@@ -1,5 +1,5 @@
 // Rebuild the offline index with node checks/offline.mjs after changing dist.
-const version='ca4d381d3c73a31d';
+const version='702cce816122f9f0';
 const assets={
  "advanced-en.js": "sha256-US3TmJqMsmojW0JL7eE0BaI+nMuyhR5GAyZf3+EERwY=",
  "advanced-math.js": "sha256-Mk+dGhXPFQfT23FXuN+3QFMwCtmfMnjhnIzawng2LKc=",
@@ -434,6 +434,7 @@ const assets={
  "residents.js": "sha256-rQBrLNgtlSCHKM3iazGqdf6CM0vfpHcjxR1tCaZajCw=",
  "review-view.js": "sha256-n0Uoksq8gFpJViHHHO6JAnZrPSvm2YRUr/Xo7QHXS0g=",
  "reward-bonus.js": "sha256-h9hDiKjIRDcKH5BD7hki8oASKkndB5lyjh7anoV4ZRk=",
+ "riverside.js": "sha256-29x1SRjWv525D8+Orht3LYBgLzF5r9SQBBItS2Q4JY0=",
  "save-history.js": "sha256-aR9qAwfOxWiX1L+dMAHZQSuzdrAywU6zvLFly+Tc7Pk=",
  "save-panel.js": "sha256-BJL4qsYKx/CV/GMPUpgzmiNVr6Kly1whcUclRQ/uK/U=",
  "scene.js": "sha256-GZXAJ42gu2hVmBS5V8LHRQGpVbsQSexbUcSQG1QNuoU=",
@@ -465,11 +466,11 @@ const assets={
  "wildlife-view.js": "sha256-t3sF0HEviC2JuUvjjuc1HX4f3bOPa//Qp4roPv/9cMc=",
  "wildlife.js": "sha256-6+GA2e3lwNtVfx9DSVHRxhJ70WObe3dLdaj/TFY4aNs=",
  "world-actors.js": "sha256-nvK2rTOe31jli8AqxWf0lGrt2axEJ7qhgls+10/Ecmg=",
- "world-geometry.js": "sha256-bOYCNvjTmXQzMaGNnjzUh9sEAlB5gH5fJMOx86519CU=",
- "world-gl.js": "sha256-7tBN0cxKFtVYQcdtf/60ys9BgEiuJ3nd9ZmX8Qhp9IU=",
- "world-land.js": "sha256-IZQgYjWLkcSDU+qH5oGrqCcY1JkY8kOXvMKCerWkNxM=",
+ "world-geometry.js": "sha256-aCkHwSiXr9GLc1duoMSQ42+eStEInfEilpMXKc3jbsE=",
+ "world-gl.js": "sha256-PrUE4AUoBuwo7w8S9fL/LZTawwTIe41Xqfd4hyx7kPI=",
+ "world-land.js": "sha256-g+w+blclvUtqxD9IUOvd/CsTkCvUVRnQsS6X+xXA7RM=",
  "world-room.js": "sha256-cKgx80siAGkmM0KOPxSQqZYWgdjmB5kMJ/dhWnIbf0Y=",
- "world-view.js": "sha256-hZ1DnMwPkaf8KlYYUXhPmCJy1TSnhlQt+RI0gN0Ej4I=",
+ "world-view.js": "sha256-v/iAS88mnuMfuSaOU5rYnddv66ga4pdoudn/wyqW9Xw=",
  "world.js": "sha256-eerkDRTaloVwYCfwYwn2DESOl/bDHF+TjRUEXyuNVkc="
 };
 const scope=self.registration.scope;

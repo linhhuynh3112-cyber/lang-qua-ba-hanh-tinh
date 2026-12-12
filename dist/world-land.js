@@ -1,20 +1,19 @@
-import {RACES,key,noise,inVillage} from './world.js';
+import {RACES,key,inVillage} from './world.js';
 import {buildProgress,cropStage} from './village-work.js';
 import {bridgeEnds} from './bridge.js';
 import {building} from './model.js';
-import {Mesh,rise,WATER,LEAF,LAMP,rgb} from './world-geometry.js';
+import {Mesh,rise,WATER,GRASS,LAMP,rgb} from './world-geometry.js';
+import {groundZ,meadow,grove,bamboo,trail,hearth} from './riverside.js';
 
 const wood=0x915339,gold=0xffbf55,cream=0xffedc6,slate=0x355268,red=0xe74e35;
 const surfaces={
- earth:[[0x8ecc64,0x9cd26a,0x95cf61,0x8bc75c],0x199fa8,0xa77646],
+ earth:[[0x95be50,0x96c051,0x97c151,0x94bf4e],0x199fa8,0xa77646],
  moon:[[0xb6add8,0xc4b8e2,0xcabce8,0xb4abd2],0x419fce,0x826998],
  mars:[[0xe68553,0xea925e,0xd97e57,0xed9d68],0x327ba9,0x944a38]
 };
-const autumn=[0xb5682a,0xed8a38,0xffc444],spring=[0x277950,0x53a84c,0x9fd54e];
-export const groundZ=t=>t.wet?-.07:t.height*rise;
+export {groundZ};
 
-function woodland({box,round},d,variant,season,planet,lite){
- if(planet!=='earth'||d>.965){
+function outcrop({round},planet,lite){
   const stone=planet==='mars'?0xa64b37:planet==='moon'?0x75689e:0x85968a;
   round(-.08,0,0,.39,.26,.31,stone,6);
   if(lite)return;
@@ -23,30 +22,7 @@ function woodland({box,round},d,variant,season,planet,lite){
   }else if(planet==='mars'){
    round(-.08,0,.3,.26,.3,.15,0xe48151,6);round(-.08,0,.45,.3,.18,.26,0xc95b36,6);
   }
-  round(.25,.21,0,.19,.11,.18,stone,5);return;
- }
- const [dark,mid,light]=season===2?autumn:spring;
- const cap=season===3?0xe6f6f9:light;
- const h=.65+.36*variant;
- box(0,0,0,.13,.13,.67,wood,.09,.09);
- if(variant>.72||lite){
-  round(0,0,.32,.45,.08,h,LEAF+dark,6);
-  round(0,0,.32+h*.46,.34,.015,h*.86,LEAF+cap,6);
-  return;
- }
- if(variant<.2){
-  for(const k of [-1,0,1]){
-   const height=.98+.27*k;
-   box(k*.2,k*.09,0,.064,.064,height,0x54924b);
-   round(k*.2,k*.09,height-.29,.24,.025,.51,LEAF+(k?mid:cap),5);
-  }
-  return;
- }
- round(0,0,.38,.29,.5,h*.44,LEAF+dark,8);
- round(0,0,.38+h*.44,.5,.31,h*.45,LEAF+mid,8);
- round(-.07,.035,.38+h*.85,.34,.145,h*.24,LEAF+cap,8);
- round(-.25,.17,.54,.24,.13,.35,LEAF+mid,6);
- for(let k=0;k<4;k++)box(.43*Math.sin(k*1.57),.43*Math.cos(k*1.57),.39+h*.5,.1,.11,.12,LEAF+(season===0?0xffadc1:red));
+  round(.25,.21,0,.19,.11,.18,stone,5);
 }
 function farmland({box,round},kind,d){
  if(kind==='paddy'){
@@ -131,7 +107,8 @@ export function architecture(part,b,s,progress=1){
   if(type==='house'&&s.period===7&&col===0x5c8fb7)col=0x6274cf;
   box(x,y,h,w,d,l,col,cap,end);
  };
- building(draw,b,s.period,{shade:0x739c56},type==='pond');
+ if(low&&type==='plaza'&&b.starter&&s.v.planet==='earth')hearth(part);
+ else building(draw,b,s.period,{shade:0x739c56},type==='pond');
  if(!['garden','path','plaza','dock','pond'].includes(type)){
   // Structural trim, shutters, glazed clerestory or a thatch binding.
   for(const k of [-1,1]){
@@ -198,23 +175,51 @@ export function architecture(part,b,s,progress=1){
 }
 
 export const facing=b=>b.type==='bridge'?(b.direction==='x'?0:-Math.PI/2):((b.gate??(b.flipped?0:1))-1)*Math.PI/2;
-export function landMesh(s,tiles,lite){
+export function landMesh(s,tiles,lite,previous){
  const mesh=new Mesh(),{planet}=s.v,[palette,water,soil]=surfaces[planet];
+ // Only retain ranges into this window. Rebuild structures separately
+ // because they can have multiple plot IDs, lamps and production stages.
+ const ranges=new Map(),season=s.weather.season;
+ // A crown one diagonal away can mask the deck or the two landings
+ // in the orthographic view. Keep these silhouettes low in every season.
+ const approaches=new Set();
+ function markBridge(b){
+  if(b?.type!=='bridge')return;
+  const dx=b.direction==='x'?1:0,dy=1-dx;
+  for(const i of [-1,0,1])for(const a of [-1,1])for(const c of [-1,1])
+   approaches.add(key(b.x+i*dx+a,b.y+i*dy+c));
+ }
+ for(const b of Object.values(s.v.buildings))markBridge(b);
+ markBridge(s.preview?.plot);
  const snow=s.weather.sky==='snow',indexes=new Map(),lights=[];
  for(const t of tiles){
   const {x,y,detail:d}=t,k=key(x,y),b=s.v.buildings[k],z=groundZ(t);
   const item={t,b},part=mesh.part(item,x,y,z);
   const {box,quad,point}=part;
   indexes.set(k,part.id);
+  const old=previous?.ranges.get(k);
+  if(old&&previous.snow===snow&&(!old.foliage||previous.season===season)&&
+   (previous.lite===lite||old.simple)){
+   const start=mesh.used;
+   mesh.appendPlot(previous,old.start,old.end,part.id);
+   ranges.set(k,{...old,start,end:mesh.used});
+   continue;
+  }
+  const start=mesh.used;
   const outside=!inVillage(s.v,x,y),wet=t.wet||b?.type==='pond';
   const top=wet?WATER+water:snow?0xdff1f0:t.shore?0xf8d796:palette[Math.floor(d*4)];
   // Only the surface and exposed banks enter the buffer, never buried walls.
-  box(0,0,0,1,1,0,top);
-  for(const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]]){
-   const bottom=groundZ(s.tile(x+dx,y+dy))-z;
-   if(bottom>=0)continue;
-   const a=(dx+dy)/2,c=(dy-dx)/2;
-   quad(point(a,c,bottom),point(-c,a,bottom),point(-c,a,0),point(a,c,0),soil);
+  if(planet==='earth'&&!wet){
+   const clear=b||s.streets.has(k)||s.preview?.fade.has(k)||s.preview?.plot?.x===x&&s.preview.plot.y===y;
+   meadow(part,s,t,snow||t.shore?top:GRASS+top,lite,clear);
+  }else{
+   box(0,0,0,1,1,0,top);
+   for(const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]]){
+    const bottom=groundZ(s.tile(x+dx,y+dy))-z;
+    if(bottom>=0)continue;
+    const a=(dx+dy)/2,c=(dy-dx)/2;
+    quad(point(a,c,bottom),point(-c,a,bottom),point(-c,a,0),point(a,c,0),soil);
+   }
   }
   if(b){
    if(s.preview?.plot&&(s.preview.fade.has(k)||s.preview.plot.x===x&&s.preview.plot.y===y))continue;
@@ -224,20 +229,25 @@ export function landMesh(s,tiles,lite){
   }
   if(s.preview?.plot?.x===x&&s.preview.plot.y===y||s.preview?.fade.has(k))continue;
   const street=s.streets.get(k);
+  const wild=t.vegetation&&(outside||Math.abs(x)+Math.abs(y)>5);
+  const kind=!street&&!wild&&planet==='earth'&&s.decoration(t);
+  const range={start,foliage:t.vegetation||kind==='bamboo'};
+  ranges.set(k,range);
   if(street&&!wet){
-   box(0,0,.009,.39,.39,0,0xe0b575);
-   for(const [tx,ty] of street.values()){
-    box((tx-x)*.25,(ty-y)*.25,.011,tx===x?.37:.51,tx===x?.51:.37,0,0xdeb477);
+   if(planet==='earth')trail(part,t,street,lite);
+   else{
+    box(0,0,.009,.39,.39,0,0xe0b575);
+    for(const [tx,ty] of street.values()){
+     box((tx-x)*.25,(ty-y)*.25,.011,tx===x?.37:.51,tx===x?.51:.37,0,0xdeb477);
+    }
+    if(!lite)box(.083,-.075,.015,.11,.06,0,cream);
    }
-   if(!lite)box(.083,-.075,.015,.11,.06,0,cream);
-   continue;
-  }
-  if(t.vegetation&&(outside||Math.abs(x)+Math.abs(y)>5)){
-   woodland(part,d,noise(s.v.seed+137,x,y),s.weather.season,planet,lite);
+  }else if(wild){
+   if(planet==='earth'&&!t.stone)grove(part,t,s.v.seed,season,lite,approaches.has(k));
+   else outcrop(part,planet,lite);
   }else if(!lite){
-   const kind=planet==='earth'&&s.decoration(t);
-   if(kind==='bamboo')woodland(part,d,.1,s.weather.season,planet,false);
-   else if(kind==='rocks')woodland(part,.99,0,s.weather.season,planet,false);
+   if(kind==='bamboo')bamboo(part,season);
+   else if(kind==='rocks')outcrop(part,planet,false);
    else if(kind)farmland(part,kind,d);
    else if(!wet&&!snow&&d<.41){
     const u=d-.19;
@@ -246,6 +256,9 @@ export function landMesh(s,tiles,lite){
     if(d<.16)box(u,u,.12,.09,.085,.069,d<.07?cream:gold);
    }
   }
+  range.end=mesh.used;
+  // A plain surface, with no cliff or fine vegetation at either LOD.
+  range.simple=!street&&!t.vegetation&&!kind&&(wet||snow||d>=.41)&&range.end-start<=4*21;
  }
- return Object.assign(mesh,{indexes,lights});
+ return Object.assign(mesh,{indexes,lights,ranges,lite,season,snow});
 }
