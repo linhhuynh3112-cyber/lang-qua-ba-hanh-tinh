@@ -45,12 +45,13 @@ export function changeVillage(s,token){
   return '';
  }
  if(op==='cook'&&Object.hasOwn(recipes,arg)){
-  const [input,cost,out,base]=recipes[arg],pantry=v.pantry??={};
-  const count=base+technology(s,out==='flour'?'Cối xay':'Lò bánh');
+  const {input,cost}=recipes[arg],out=arg,pantry=v.pantry||{};
+  const count=batchSize(s,out);
   const from=input==='food'?s.supplies:pantry;
-  if((from?.[input]||0)<cost)return 'Kho chưa đủ nguyên liệu.';
-  if((pantry[out]||0)+count>capacityFor(s,v))return 'Kho đầy. Hãy giao hàng trước.';
-  from[input]-=cost;pantry[out]=(pantry[out]||0)+count;
+  const gap=cost-(from?.[input]||0);
+  if(gap>0)return 'Còn thiếu '+gap+(input==='food'?' giỏ thực phẩm. Gieo rau hoặc mở ca giao học liệu.':' túi bột. Xay thêm bột trước nhé.');
+  if((pantry[out]||0)+count>capacityFor(s,v))return out==='flour'?'Kho bột đầy. Hãy nướng bánh trước.':'Kho bánh đầy. Hãy giao bánh trước.';
+  from[input]-=cost;pantry[out]=(pantry[out]||0)+count;v.pantry=pantry;
   return '';
  }
  if(op==='sell'){
@@ -102,9 +103,13 @@ export function changeVillage(s,token){
 }
 
 const recipes={
- flour:['food',2,'flour',1,'Xay 2 giỏ thành 1 túi bột'],
- bread:['flour',2,'bread',3,'Nướng 2 túi bột thành 3 bánh']
+ flour:{input:'food',cost:2,base:1,tech:'Cối xay'},
+ bread:{input:'flour',cost:2,base:3,tech:'Lò bánh'}
 };
+function batchSize(s,out){
+ const {base,tech}=recipes[out];
+ return base+technology(s,tech);
+}
 function action(s,button,label,op){
  return button('village-action',label,'button secondary',s.rev+'/'+op);
 }
@@ -112,9 +117,11 @@ export function villageBook(s,button){
  const v=activeVillage(s),stock=s.supplies||{},pantry=v.pantry||{};
  return {title:'Sổ làng',glyph:'home',style:'wide village-book',body:`
  <header class="dev-hero"><div><small>${PLANETS[s.active].name}</small><h3>Phiên chợ hôm nay</h3><strong>${forecast(s).people} người có thể nhận hàng</strong></div><img alt="" src="./assets/blocks/market.webp"></header>
- <section><h3>Bếp bánh bên sân</h3><p>${stock.food||0} giỏ thực phẩm · ${pantry.flour||0} túi bột · ${pantry.bread||0} bánh</p>
- ${(stock.food||0)<2?button('economy','Gieo rau và mở ca','button primary'):''}
- ${Object.entries(recipes).map(([k,r])=>action(s,button,r[4]+(technology(s,k==='flour'?'Cối xay':'Lò bánh')?' (+1)':''),'cook/'+k)).join('')}</section>
+ <section><h3>Bếp bánh bên sân</h3><p>Kho chung · ${stock.food||0} giỏ thực phẩm</p>
+ <p>Bếp tại ${PLANETS[s.active].name} · ${pantry.flour||0} túi bột · ${pantry.bread||0} bánh</p>
+ ${action(s,button,'Xay '+recipes.flour.cost+' giỏ thành '+batchSize(s,'flour')+' túi bột','cook/flour')}
+ ${action(s,button,'Nướng '+recipes.bread.cost+' túi bột thành '+batchSize(s,'bread')+' bánh','cook/bread')}
+ ${button('economy','Gieo rau và mở ca','button secondary')}</section>
  <section><h3>Xe bánh</h3><p>Mỗi mặt hàng chứa tối đa ${capacityFor(s,v)} đơn vị. Hàng càng nhiều, giá bán càng giảm. Mỗi cấp chợ hoặc sân chung có kết nối chở thêm 1 bánh.</p>
  ${bakery(s,v).load?action(s,button,'Giao '+bakery(s,v).load+' bánh · '+bakery(s,v).price+' vàng mỗi bánh','sell'):'<p>Hãy chuẩn bị bánh và nối đường đến sân chung hoặc chợ.</p>'}</section>
  <section><h3>Sổ tay thiên nhiên</h3>${survey(v).map((site,i)=>button('survey',site.label+' ('+site.x+', '+site.y+')'+(v.foundSites?.includes(i)?' ✓':''),'button secondary',String(i))).join('')}</section>

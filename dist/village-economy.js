@@ -61,19 +61,58 @@ export function forecast(s){
  for(const g of Object.keys(goods))bonus[g]=output[g]-local[g];
  return {stock,output,people,dispatch,delivery,idle,sites,bonus};
 }
-export function serve(s,kind,expected){
+// A shift can run one extra recipe at a single connected site. Its ordinary
+// output and village bonuses are available first, never the extra batch itself.
+export const recipes={
+ food:{label:'Chăm cây',task:'Đọc sổ tay để chăm cây',sites:['garden','greenhouse'],cost:{books:2},yield:2},
+ books:{label:'Làm mô hình',task:'Làm mô hình nông sản',sites:['school','library','centre'],cost:{craft:1,food:1},yield:2},
+ craft:{label:'Chế tạo',task:'Làm dụng cụ theo bản vẽ và lo bữa cho thợ',sites:['workshop','station'],cost:{books:1,food:1},yield:2}
+};
+export function planShift(f,kind,{recipe='plain',batches=1,one=false}={}){
+ if(!Object.hasOwn(goods,kind)||!Number.isInteger(batches)||batches<1||batches>3||
+    typeof one!=='boolean'||(recipe==='plain'?batches!==1:!Object.hasOwn(recipes,recipe)))
+  return {error:'Em hãy chọn lại cách làm hàng.'};
+ const output={...f.output},used=empty(),after=empty(),sites=f.sites.slice();
+ let chain=null;
+ if(recipe!=='plain'){
+  const rule=recipes[recipe];
+  const site=sites.filter(b=>rule.sites.includes(b.type)).sort((a,b)=>b.level-a.level)[0];
+  if(!site)return {error:'Cần cơ sở có lối đi từ nhà dân.',missingSite:rule.sites};
+  if(batches>site.level)return {error:'Cơ sở này chỉ làm thêm được '+site.level+' mẻ mỗi ca.',limit:site.level};
+  const gaps=[];
+  for(const [k,n] of Object.entries(rule.cost)){
+   used[k]=n*batches;
+   const gap=used[k]-f.stock[k]-output[k];
+   if(gap>0)gaps.push({kind:k,gap});
+  }
+  if(gaps.length){
+   const list=gaps.map(g=>g.gap+' '+goods[g.kind].name.toLowerCase());
+   return {error:'Còn thiếu '+list.join(' và ')+' sau khi tính cả hàng mới.',gaps,limit:site.level};
+  }
+  const extra=rule.yield*batches;
+  chain={recipe,batches,extra,site:{type:site.type,x:site.x,y:site.y,level:site.level}};
+  output[recipe]+=extra;
+  sites[sites.indexOf(site)]={...site,made:{...site.made,[recipe]:site.made[recipe]+extra}};
+ }
+ for(const k of Object.keys(goods)){
+  after[k]=f.stock[k]+output[k]-used[k];
+  if(!Number.isSafeInteger(after[k]))return {error:'Số hàng quá lớn. Em hãy dùng bớt hàng trong kho.'};
+ }
+ const sent=Math.min(after[kind],f.people,f.dispatch,one?1:Infinity);
+ after[kind]-=sent;
+ return {before:{...f.stock},output,used,after,sites,chain,bonus:f.bonus,kind,sent};
+}
+export function serve(s,kind,expected,options){
  if(!Object.hasOwn(goods,kind)||expected!==turnNumber(s)||availableTurns(s)<=0)return 'Ca đã được xử lý hoặc chưa có lượt mới.';
- const f=forecast(s),sent=f.delivery[kind];
+ const plan=planShift(forecast(s),kind,options);
+ if(plan.error)return plan.error;
+ const {sent}=plan;
  if(!sent)return 'Làng cần nguồn hàng, nhà ở và điểm phân phát có lối đi.';
  const v=activeVillage(s),record=v.service??={runs:0,served:empty(),last:kind};
- const before={...f.stock};
- s.supplies??=empty();
- for(const g of Object.keys(goods))s.supplies[g]+=f.output[g];
- s.supplies[kind]-=sent;
+ Object.assign(s.supplies??=empty(),plan.after);
  record.deliveredAt=Date.now();record.runs++;record.served[kind]+=sent;record.last=kind;
  // This receipt stays in memory only. Replays never call serve or recalculate past bonuses.
- return {sent,kind,receipt:{planet:v.planet,number:record.runs,before,after:{...s.supplies},
-  output:f.output,bonus:f.bonus,sites:f.sites,kind,sent}};
+ return {sent,kind,receipt:{planet:v.planet,number:record.runs,...plan}};
 }
 const validGoods=o=>o&&Object.keys(goods).every(k=>Number.isSafeInteger(o[k])&&o[k]>=0);
 export function validEconomy(s){

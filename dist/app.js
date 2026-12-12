@@ -12,7 +12,7 @@ import {paintActivity,activityNames} from './resident-life.js';
 import {paintResident,residentSheet,residentHeight,periodSheet} from './art.js';
 import {chapters,projectGoals,decorate,sendCargo,pickSpecialty,chooseStall,jointDelivery} from './town-projects.js';
 import {projectBoard,walletGap} from './project-board.js';
-import {schoolOrder,practicalOrder} from './village-economy.js';
+import {openShift,shiftPlanner} from './shift-planner.js';
 import {canSpaceVillage,spaceVillage,starter,checkEra,upgradeRequirement} from './world.js';
 import {buildProgress,cropStage,harvestSize,tend,barter} from './village-work.js';
 import {fairPanel,fairDecision,fieldJob} from './flower-fair.js';
@@ -25,7 +25,7 @@ import {bonusRates,rewardQuote} from './reward-bonus.js';
 import {startSquareShow,joinEvent} from './life-events.js';
 import {buildingSrc} from './era-buildings.js';
 import {characterAsset} from './art.js';
-import {contribution,goods,forecast,turnNumber,availableTurns,serve} from './village-economy.js';
+import {contribution,goods,forecast,schoolOrder,practicalOrder,availableTurns} from './village-economy.js';
 import {findWalk,workVisit} from './residents.js';
 import {field,plan,flowers,applyField,chef,guestRequest} from './field.js';
 import {kitchen,garden,fieldReport,waterBudget} from './field-view.js';
@@ -370,6 +370,7 @@ function highlightDock(){
  document.querySelectorAll('.dock-button').forEach(el=>el.classList.toggle('current',el.dataset.act===layer||(el.dataset.act==='build'&&!!buildType)));
 }
 function show(name){
+ if(name==='economy')shiftChoice={};
  if(scene?.production?.replay)renderCallout();
  relocating=null;
  if(scene?.visit&&!(name==='resident'&&scene.visit.follow&&scene.visit.walker.id===conversation?.id)){stopWorkVisit();renderCallout();}
@@ -436,7 +437,7 @@ function renderDialog(){
 function getBuildName(type,race){
  return periodBuildingName(type,periodIndex(state))||baseBuildingName(type,race);
 }
-let cropTimer;
+let cropTimer,shiftChoice={};
 let conversation=null;
 function visiblePose(w){return scene.residentPoses?.find(p=>p.id===w.id);}
 function localPeople(){return scene.walkers.filter(w=>w.id>=0&&identity(w));}
@@ -555,26 +556,21 @@ function economyPanel(){
   const delay=20000-Math.max(0,Date.now()-growing.at)%20000;
   cropTimer=setTimeout(()=>{if(dialog?.open&&layer==='economy')renderDialog();},delay+50);
  }
- const f=forecast(state),v=activeVillage(state),r=v.service,turns=availableTurns(state);
+ const f=forecast(state),v=activeVillage(state),r=v.service;
  const period=periodIndex(state),guide=periods[period];
  return {title:'Sinh hoạt & kinh tế',glyph:'market',style:'wide town-economy',body:`
  ${scene.receipt?button('shift-report','Xem lại ca thứ '+scene.receipt.number,'button secondary'):''}
+ ${shiftPlanner(state,f,shiftChoice,type=>getBuildName(type,state.race),button)}
+ ${f.idle.length?`<details><summary>${f.idle.length} công trình thiếu lối đi</summary><p>${f.idle.map(b=>getBuildName(b.type,state.race)+' ('+b.x+', '+b.y+')').join(' · ')}</p></details>`:''}
+ ${r?`<div class="service-results"><strong>Đã phục vụ qua ${r.runs} ca</strong><p>${Object.entries(goods).map(([k,g])=>r.served[k]+' '+g.use).join(' · ')}</p>${button('see-service','Ghé sân chung','button secondary')}</div>`:''}
+ ${button('commons','Xem bếp bánh và đơn xay bột','button secondary')}
  <header class="era-banner"><img src="${buildingSrc('school',state.era,period)}" alt=""><div><small>${epoch(state)}</small><h3>${guide.activity}</h3><p>${guide.economy}</p></div></header>
  ${projectBoard(state,button)}<section class="shift-status"><h3>Luống rau của làng</h3><p>${['Đất đã xới. Gieo một luống rau để bổ sung thực phẩm cho phiên chợ.','Hạt đang nảy mầm.','Rau non đã lên lá.','Rau đang lớn.','Rau đã đủ lớn. Thu hoạch được '+harvestSize(v)+' giỏ thực phẩm.'][cropStage(v)+1]}</p>${cropStage(v)<0?button('crop','Gieo rau','button primary','sow'):cropStage(v)===3?button('crop','Thu '+harvestSize(v)+' giỏ rau','button primary','harvest'):button('economy','Xem lại luống rau','button secondary')}<small>Một vụ kéo dài một phút. Rau chín chờ em thu hoạch.</small></section>
  <section class="shift-status"><strong>Quầy đổi hàng của cư dân</strong><p>Người làm vườn mang 3 giỏ thực phẩm đến chợ. Người thợ nhận rau và gửi lại 1 kiện dụng cụ.</p>${Object.values(v.buildings).some(b=>b.type==='market')?button('barter','Đổi 3 giỏ lấy 1 kiện','button secondary'):button('build-pick','Xem vị trí xây chợ','button secondary','market')}</section>
  ${v.planet==='earth'&&scene.woodTrail?.length?button('wild-view','Theo dấu hoẵng ở bìa rừng','button secondary'):''}
  <details class="town-record"><summary>Hành trình qua 12 thời kỳ</summary><p>${guide.society} ${guide.culture}</p>${button('development','Xem dòng thời gian và hoạt động','button secondary')}${milestone()}</details>
  <section class="shift-status"><strong>Thưởng học tập của làng</strong><p>${Object.entries(bonusRates(state)).map(([k,n])=>'+'+n+'% '+CURRENCIES[k]).join(' · ')}</p><small>Phần thưởng lẻ được cộng dồn cho lần nhận tiếp theo.</small></section>
- <p>Một ngày trong làng kéo dài 20 phút, mỗi mùa gồm 4 ngày. Ánh sáng và thời tiết tự chuyển dần trong một phút.</p><h3>Ca làm việc của làng</h3><p>Chọn việc cho sân chung. Trong một ca, các nơi có lối đi từ nhà dân đều đưa sản phẩm vào kho chung. Làng giao mặt hàng em chọn và để dành hàng còn lại.</p>
- <p class="shift-status"><strong>${turns} lượt mở ca</strong> · Làng có một lượt đầu tiên. Mỗi câu đúng thêm một lượt.</p>
- <p>Nhà ở phục vụ ${f.people} người. Các điểm phân phát chuyển được ${f.dispatch} suất mỗi ca.</p>
- <div class="order-grid">${Object.entries(goods).map(([k,g])=>{
-  const art=({food:'garden',books:'library',craft:'workshop'})[k],qty=f.delivery[k];
-  return `<section><img src="${buildingSrc(art,state.era,period)}" alt=""><h4>${g.name}</h4><p>Trong kho <b>${f.stock[k]}</b> · Làm thêm <b>${f.output[k]}</b></p><p>Ca này giao được <b>${qty} ${g.use}</b>.</p><small class="service-goal"><b>${g.place} · ${Math.min(8,r?.served[k]||0)}/8</b> ${g.benefit}</small><button class="button primary" data-act="serve-town" data-value="${state.active}/${k}/${turnNumber(state)}" ${qty&&turns?'':'disabled'}>${g.order}</button>${!qty&&!f.stock[k]&&!f.output[k]?'<small>Cần '+BUILDINGS[k==='books'?'school':art].name.toLowerCase()+' có lối đi.</small>':''}</section>`;
- }).join('')}</div>
- ${f.idle.length?`<details><summary>${f.idle.length} công trình thiếu lối đi</summary><p>${f.idle.map(b=>getBuildName(b.type,state.race)+' ('+b.x+', '+b.y+')').join(' · ')}</p></details>`:''}
- ${r?`<div class="service-results"><strong>Đã phục vụ qua ${r.runs} ca</strong><p>${Object.entries(goods).map(([k,g])=>r.served[k]+' '+g.use).join(' · ')}</p>${button('see-service','Ghé sân chung','button secondary')}</div>`:''}
- ${!turns?button('learn','Luyện tập để mở ca tiếp','button secondary'):''}`};
+ <p>Một ngày trong làng kéo dài 20 phút, mỗi mùa gồm 4 ngày. Ánh sáng và thời tiết tự chuyển dần trong một phút.</p>`};
 }
 function projectAdvice(){
  const type=activeVillage(state).planned;
@@ -1205,12 +1201,15 @@ const menuActions={
   scene.production.controls=controls;
   controls[scene.reduce?2:3].setAttribute('aria-pressed','true');
  },
- 'serve-town':value=>{
-  const [planet,kind,turn]=value.split('/');
-  transact(s=>planet===s.active?serve(s,kind,Number(turn)):'Em hãy mở lại ca của làng này.',r=>{
-   show('shift-report');sound('good');
-  });
+ 'plan-shift':value=>{
+  const [key,arg]=value.split('/');
+  if(key==='recipe'){shiftChoice.recipe=arg;shiftChoice.batches=1;}
+  if(key==='batches')shiftChoice.batches=Number(arg);
+  if(key==='kind')shiftChoice.kind=arg;
+  if(key==='size')shiftChoice.one=arg==='one';
+  renderDialog();
  },
+ 'serve-town':value=>transact(s=>openShift(s,value),()=>{show('shift-report');sound('good');}),
  barter:()=>transact(s=>barter(s,activeVillage(s)),()=>{show('economy');toast('Đã đổi ba giỏ thực phẩm lấy một kiện dụng cụ.');}),
  crop:op=>transact(s=>tend(s,activeVillage(s),op),()=>{show('economy');sound('good');}),
  'wild-view':()=>{close();const trail=scene.woodTrail;if(trail.length){[scene.cx,scene.cy]=trail[Math.floor(trail.length*.7)];scene.zoom=2;}},
@@ -1419,6 +1418,7 @@ window.addEventListener('storage',e=>{
  stored=raw;
  const moved=current.active!==state.active;
  state=current;syncGame(moved);
+ if(layer==='economy')shiftChoice={};
  if(layer==='learn'&&learn.subject&&current.pending?.subject!==learn.subject){learn.subject='';learn.result=null;}
  if(layer==='learn'&&learn.subject&&current.pending&&current.pending.serial!==learn.serial)resumeLesson(current.pending);
  if(dialog.open&&layer)renderDialog();

@@ -1,4 +1,4 @@
-import {goods} from './village-economy.js';
+import {goods,recipes} from './village-economy.js';
 import {buildProgress} from './village-work.js';
 
 const steps={
@@ -18,21 +18,31 @@ export function stages(type,period){
  if(period<4&&type==='school')return ['Trải cuộn','Ghi chép','Buộc cuộn'];
  return steps[type];
 }
-const summary=made=>Object.entries(made).filter(([,n])=>n).map(([k,n])=>n+' '+goods[k].name.toLowerCase()).join(' · ');
+export const summary=made=>Object.entries(made).filter(([,n])=>n).map(([k,n])=>n+' '+goods[k].name.toLowerCase()).join(' · ');
 
 export function canReplay(v,site){
  if(!site)return false;
  const b=v.buildings[site.x+','+site.y];
  return b?.type===site.type&&b.level===site.level&&buildProgress(b)>=1;
 }
+export function ledger(r){
+ const keys=Object.keys(goods);
+ const row=(label,value)=>`<tr><th scope="row">${label}</th>${keys.map(k=>`<td>${value(k)}</td>`).join('')}</tr>`;
+ const minus=n=>n?'−'+n:'0';
+ return `<table class="stock-ledger"><thead><tr><th>Kho chung</th>${keys.map(k=>`<th scope="col">${goods[k].name}</th>`).join('')}</tr></thead>
+ <tbody>${row('Đầu ca',k=>r.before[k])}${row('Làm ra',k=>r.output[k]?'+'+r.output[k]:0)}
+ ${r.chain?row('Dùng',k=>minus(r.used[k])):''}${row('Giao',k=>minus(k===r.kind?r.sent:0))}
+ ${row('Còn lại',k=>r.after[k])}</tbody></table>`;
+}
 export function report(r,v,name,button){
- const rows=Object.entries(goods).map(([k,g])=>`<tr><th scope="row">${g.name}</th><td>${r.before[k]}</td><td>+${r.output[k]}</td><td>${k===r.kind?'−'+r.sent:'0'}</td><td><b>${r.after[k]}</b></td></tr>`).join('');
  const bonus=summary(r.bonus);
  const sites=r.sites.map((s,i)=>`<section><div><strong>${name(s.type)} · (${s.x}, ${s.y})</strong><p>${summary(s.made)}</p></div>
  ${canReplay(v,s)?button('watch-shift','Xem lại','button secondary',String(i)):'<small>Đang xây hoặc đã thay đổi</small>'}</section>`).join('');
  return {title:'Ca làm việc thứ '+r.number,glyph:'market',body:`<div class="shift-report">
  <h3>Đã giao ${r.sent} ${goods[r.kind].use} tại sân chung</h3>
- <table><thead><tr><th>Kho chung</th><th>Đầu ca</th><th>Làm ra</th><th>Giao</th><th>Còn</th></tr></thead><tbody>${rows}</tbody></table>
+ ${ledger(r)}
+ ${r.chain?`<p><b>${recipes[r.chain.recipe].label} · ${r.chain.batches} mẻ</b> tại ${name(r.chain.site.type)} (${r.chain.site.x}, ${r.chain.site.y}). Dùng ${summary(r.used)} để làm thêm ${r.chain.extra} ${goods[r.chain.recipe].name.toLowerCase()}. Đã tính vào hàng làm ra.</p>`:''}
+ ${r.after.food>=2?button('commons','Xem bếp bánh','button secondary'):''}
  <h3>Hàng đến từ đâu?</h3>
  ${sites||'<p>Ca này chỉ dùng hàng có sẵn trong kho.</p>'}
  ${bonus?'<p>Thưởng chung đã tính vào cột “Làm ra” · '+bonus+'</p>':''}
