@@ -1,10 +1,40 @@
+<a id="tien-do-39-46"></a>
+# Tiến độ 39–46 · Từ sân làng đến bữa cơm
+
+**Đối chiếu ngày 12/12/2026.** GitHub đã xác nhận [PR #40](https://github.com/linhhuynh3112-cyber/lang-trang/pull/40) cho Mục 38 trên [main](https://github.com/linhhuynh3112-cyber/lang-trang/commit/609f8da176ec6092da2cb0b14ddb8a880814e7b5). [PR #41](https://github.com/linhhuynh3112-cyber/lang-trang/pull/41) bảo trì biểu tượng đang mở tại mốc này. Xác minh lại [PR hiện tại](https://github.com/linhhuynh3112-cyber/lang-trang/pulls) trước mỗi phiên.
+
+Bắt đầu ở hàng đầu tiên chưa hợp nhất, sau khi đối chiếu [quy trình bàn giao](HANDOFF.md). Nếu mục đó có PR thì xử lý đúng PR hiện có. Cập nhật hàng tương ứng trong mỗi phiên, ghi nhánh hoặc PR, kết quả, bằng chứng, giới hạn và bước kế tiếp trong phần ghi chú bên dưới. Dùng [chuẩn chất lượng](QUALITY_STANDARDS.md) để ghi rõ phần chưa thử.
+
+| Phiếu thực hiện | Trạng thái | Nhánh hoặc PR | Kết quả và giới hạn |
+|---|---|---|---|
+| [39 · Sân làng bên suối](docs/39-46/39.md) | Chưa triển khai | — | — |
+| [40 · Ba công trình dễ nhận ra](docs/39-46/40.md) | Chưa triển khai | — | — |
+| [41 · Ánh sáng và chất liệu](docs/39-46/41.md) | Chưa triển khai | — | — |
+| [42 · Mầm biết kể chuyện](docs/39-46/42.md) | Chưa triển khai | — | — |
+| [43 · Máy quay và nút điều khiển](docs/39-46/43.md) | Chưa triển khai | — | — |
+| [44 · Xếp giỏ lên xe 3D](docs/39-46/44.md) | Chưa triển khai | — | — |
+| [45 · Từ chiếc xe đến bữa cơm](docs/39-46/45.md) | Chưa triển khai | — | — |
+| [46 · Bộ giỏ mới và lần tự làm](docs/39-46/46.md) | Chưa triển khai | — | — |
+
+## Nhật ký giai đoạn 39–46
+
+**Bàn giao kế hoạch · `codex/ke-hoach-39-46`.** PR tài liệu mở đường cho [Mục 39](docs/39-46/39.md). Bổ sung [lộ trình](ROADMAP.md#ke-hoach-39-46), tám phiếu, [tranh và ảnh gốc](GAME_DESIGN.md#san-lang), quy trình thử và duyệt. Không thay đổi `dist/`, bản lưu hoặc mã game.
+
+- Kiểm tra đường dẫn, ảnh, ba tiêu chí trên từng phiếu, lệnh thử và thứ tự chuyển tiếp. Node.js 22.24.0 trên nhánh từ `609f8da`, `npm test` đạt 257/257. Kiểm tra chỉ mục ngoại tuyến và diff.
+- Chạy thử hướng dẫn Mục 39 trên bản gốc. 26/26 kiểm thử liên quan đạt, Chromium mô phỏng 390 × 844 và 768 × 1024 hoàn thành kịch bản 3D. Đã chạy phép đo thời gian vẽ.
+- Các ảnh là tư liệu gốc để so sánh. Chưa thực hiện hoặc nghiệm thu Mục 39–46, chưa đo điện thoại thật và chưa thử với học sinh trong đợt này.
+
+---
+
+Phần dưới là nhật ký ở mốc Mục 38, bao gồm kết quả riêng của nhánh biểu tượng Trâu Trạng.
+
 # Tiến độ phát triển
 
-**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #39](https://github.com/linhhuynh3112-cyber/lang-trang/commit/60d52fcafbcdb736ae0838714da152fe97c6f62d)
+**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #40](https://github.com/linhhuynh3112-cyber/lang-trang/commit/609f8da176ec6092da2cb0b14ddb8a880814e7b5)
 
-**Mục 38 · Kiểm thử dài hạn, cân bằng và hoàn thiện** đang chờ duyệt trên nhánh `codex/long-term-balance`. Đây là mục cuối trong [lộ trình 15–38](ROADMAP.md).
+Đã hoàn tất [lộ trình 15–38](ROADMAP.md). **Bảo trì · Biểu tượng Trâu Trạng** đang chờ duyệt trên nhánh `codex/trau-trang-icon`.
 
-[PR #15](https://github.com/linhhuynh3112-cyber/lang-trang/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất 23 PR riêng cho các mục 15–37. [PR #21](https://github.com/linhhuynh3112-cyber/lang-trang/pull/21) chỉ bổ sung tài liệu bàn giao.
+[PR #15](https://github.com/linhhuynh3112-cyber/lang-trang/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất 24 PR riêng cho các mục 15–38. [PR #21](https://github.com/linhhuynh3112-cyber/lang-trang/pull/21) chỉ bổ sung tài liệu bàn giao.
 
 | Mục | PR đã hợp nhất | Phạm vi đã đưa vào main | Điểm cần nhớ |
 |---|---|---|---|
@@ -31,8 +61,15 @@
 | 35 | [#37](https://github.com/linhhuynh3112-cyber/lang-trang/pull/37) | Báo cáo phụ huynh theo ngày, môn và kỹ năng, nhật ký và in. | Giữ tối đa 300 câu trên máy. |
 | 36 | [#38](https://github.com/linhhuynh3112-cyber/lang-trang/pull/38) | Đổi tên thành Làng Trạng, cài ứng dụng, chơi và cập nhật ngoại tuyến. | Chờ báo sẵn sàng ở địa chỉ mới trước khi ngắt mạng. |
 | 37 | [#39](https://github.com/linhhuynh3112-cyber/lang-trang/pull/39) | Bản đồ, cư dân, công trình, phòng và sa bàn 3D. | Có chế độ 2D dự phòng. Chưa đo trên điện thoại thật. |
+| 38 | [#40](https://github.com/linhhuynh3112-cyber/lang-trang/pull/40) | Cân bằng lịch ôn và gợi ý giao hàng, kiểm thử qua nhiều phiên. | Sáu hành trình mô phỏng. Chưa thử dài hạn với học sinh. |
 
-## Mục 38 trên nhánh chờ duyệt
+## Bảo trì · Biểu tượng Trâu Trạng
+
+- Đổi hình ngôi nhà thành Trâu Trạng. Dùng PNG nền kín 180 × 180 cho Màn hình chính iOS, 32 × 32 cho favicon và 192 × 192, 512 × 512 cho ứng dụng web. Dùng tên tệp mới và cập nhật bộ nhớ đệm ngoại tuyến. Giữ nguyên định danh ứng dụng, địa chỉ mở game, luật chơi và bản lưu.
+- Node.js 22.24.0, `npm test` đạt 258/258. Kiểm tra kích thước, loại ảnh, liên kết, danh sách ngoại tuyến và diff. Chromium 158 tải lại khi mất mạng và giải mã được cả bốn ảnh đúng kích thước. `node tools/offline-smoke.mjs` đạt ở 390 × 844 và 768 × 1024, gồm cập nhật và mở lại làng.
+- Chưa thử ghim trên iPhone, iPad hoặc Android thật. Sau khi hợp nhất, kiểm tra bản Pages trên Safari và so biểu tượng khi ghim mới với bản đã ghim trước đây. Sao lưu làng trước khi thay đổi bản cài cũ.
+
+## Mục 38 đã hợp nhất
 
 ### Hai chỗ người chơi có thể mắc kẹt
 
@@ -64,6 +101,8 @@ Chạy `node --test checks/campaign.test.js` với Node.js 22.24.0. [Sáu hành 
 - Mở ca đầu giao 2 phần ăn. Ba ca kế giao 4 bộ sách mỗi ca. Sau ca thứ tư có 7 giỏ và 8 bộ học liệu. Góp 6 giỏ, còn 1 giỏ. Mỗi ngày làm một câu mỗi môn với gợi ý. Cả hai bản đạt [Thời công nghiệp](docs/du-an-dau-768.jpg) sau 30 câu, có 152 vàng, 127 năng lượng và 90 điểm ngoại giao. Chạy lại các kịch bản bản đồ 3D, sa bàn, điều hướng, báo cáo phụ huynh, âm thanh và cập nhật ngoại tuyến.
 - **Giới hạn.** 424 phiên và 2.160 câu trên sáu hành trình là mô phỏng bằng mã. Trình duyệt kiểm tra đến hết dự án đầu. Chưa theo dõi học sinh chơi dài ngày, thử trên iOS và Android thật hoặc đo FPS, pin và nhiệt trên máy yếu. Các kịch bản chỉ xây một số công trình, nên số dư sau câu 360 chưa đủ để kết luận giá và tốc độ học phù hợp với mọi người chơi.
 - **Sau khi hợp nhất.** Kiểm tra bản triển khai Pages và cập nhật ngoại tuyến từ bản trước. Mục 38 khép lại [lộ trình 15–38](ROADMAP.md). Đề xuất dùng phản hồi chơi thử để chọn ưu tiên tiếp theo.
+
+[Trở về bảng tiến độ Mục 39–46](#tien-do-39-46)
 
 ## Mục 37 đã hợp nhất
 

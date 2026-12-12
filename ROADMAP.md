@@ -1,6 +1,29 @@
 # Lộ trình nâng cấp Làng Trạng
 
-Làm lần lượt từ mục 15 đến 38. Cột ưu tiên giữ nguyên đánh giá ban đầu, không đổi thứ tự thực hiện. P0 là trọng tâm, P1 là phần mở rộng và P2 là hướng kỹ thuật cần đánh giá. Xem [tiến độ và PR thực tế](PROGRESS.md) trước khi chọn việc.
+<a id="ke-hoach-39-46"></a>
+## Mục 39–46 · Từ sân làng đến bữa cơm
+
+Hoàn thiện một cảnh chơi trên Trái Đất. Trẻ nhìn thấy Mầm cần giúp, tự cân xe, giao rau và thấy thay đổi trong làng. Thử lại bằng bộ giỏ khác để kiểm tra khả năng vận dụng. Mục 39–43 đặt nền mỹ thuật và điều khiển. Mục 44–46 hoàn thiện bài học.
+
+**Cách chọn việc.** Xem [tiến độ và PR](PROGRESS.md#tien-do-39-46), đọc [bàn giao](HANDOFF.md), [hình ảnh định hướng](GAME_DESIGN.md#san-lang) và [tiêu chuẩn chất lượng](QUALITY_STANDARDS.md). Mở liên kết ở cột đầu của đúng một mục. Mỗi phiếu có ảnh gốc, phạm vi, tệp gợi ý, kịch bản thử, tiêu chí và bằng chứng.
+
+| Mục và phiếu thực hiện | Sau mục | Ưu tiên | Điều người chơi phải thấy hoặc làm được |
+|---|---|---|---|
+| [39 · Sân làng bên suối](docs/39-46/39.md) | 38 | P0 | Từ góc mở đầu, mắt đi theo lối đất đến bếp rồi ra bờ suối. Sân vẫn rộng để trẻ nhận ra đường đi và chỗ có thể xây. |
+| [40 · Ba công trình dễ nhận ra](docs/39-46/40.md) | 39 | P0 | Trẻ phân biệt nơi trú, nơi lấy quả và nơi nghe kể chuyện nhờ dáng mái, lối vào và vật dụng, kể cả khi tắt tên công trình. |
+| [41 · Ánh sáng và chất liệu](docs/39-46/41.md) | 40 | P0 | Mặt người dễ đọc dưới nón, gỗ khác cỏ, mép nước có chiều sâu. Đến tối, bếp lửa dẫn mắt về sân và lối đi vẫn rõ. |
+| [42 · Mầm biết kể chuyện](docs/39-46/42.md) | 41 | P0 | Tắt lời thoại và âm thanh, người xem vẫn nhận ra Mầm vừa đánh rơi thứ gì, đang tìm và muốn được giúp. |
+| [43 · Máy quay và nút điều khiển](docs/39-46/43.md) | 42 | P0 | Trẻ chạm đúng người, thấy vật cần thao tác và có thể quay lại chính xác vị trí trước khi trò chuyện. |
+| [44 · Xếp giỏ lên xe 3D](docs/39-46/44.md) | 43 | P0 | Trẻ biết bên nào nặng hơn trước khi đọc lời giải, tự sửa mà không mất đồ và đưa chiếc xe đã cân bằng đến bước lên đường. |
+| [45 · Từ chiếc xe đến bữa cơm](docs/39-46/45.md) | 44 | P1 | Trẻ nhìn thấy chuyến rau đến tay Vừng, nhận ra món mình chọn và tìm lại việc đã hẹn sau khi mở game lần sau. |
+| [46 · Bộ giỏ mới và lần tự làm](docs/39-46/46.md) | 45 | P1 | Trẻ thử một bộ số mới, dự đoán rồi tự kiểm tra. Người lớn phân biệt được lần tự làm, tự sửa và lần cần gợi ý. |
+
+Thực hiện tuần tự theo số mục. P0 và P1 biểu thị trọng tâm. PR tài liệu, bảo trì và số do GitHub cấp không thay đổi thứ tự này.
+
+- Sau Mục 43, đối chiếu [độ mượt trên máy thật](QUALITY_STANDARDS.md#thiet-bi).
+- Sau Mục 46, đối chiếu [khả năng tự làm](QUALITY_STANDARDS.md#quan-sat). Nếu trẻ còn lạc hướng hoặc chỉ nhớ chỗ đặt giỏ, ưu tiên sửa cảnh đầu. Chỉ đề xuất mở rộng sang vườn, bếp bánh, các thời kỳ và hai hành tinh còn lại sau khi đánh giá kết quả. Giai đoạn này kết thúc ở 46.
+
+## Lưu trữ · Mục 15–38 đã hợp nhất
 
 Tên và thứ tự dưới đây theo đề xuất ban đầu. Cột cuối là gợi ý kiểm chứng khi triển khai, không phải kết quả đã nghiệm thu. Nhiều cơ chế đã có bản thử trong [PR #15](https://github.com/linhhuynh3112-cyber/lang-trang/pull/15). Hãy kiểm tra phần đã có trước khi bổ sung.
 
@@ -31,7 +54,7 @@ Tên và thứ tự dưới đây theo đề xuất ban đầu. Cột cuối là
 | 37 | Chuyển đổi hệ thống đồ họa 3D | P2 | Đối chiếu cảnh mẫu với Canvas 2D về tốc độ, độ rõ, vùng chạm và thiết bị yếu. |
 | 38 | Kiểm thử dài hạn, cân bằng và hoàn thiện | P0 | Chạy nhiều phiên qua các thời kỳ, kiểm tra tài nguyên, tiến trình, hồi quy và giới hạn còn lại. |
 
-## Chuẩn bị mục 20
+### Ghi chú lịch sử khi chuẩn bị mục 20
 
 Hiện đã có đường đi, hoạt động nghề nghiệp, gặp gỡ và lời thoại. Điểm cần làm rõ là **vì sao một cư dân chọn việc này vào lúc này**. Gợi ý bắt đầu bằng một ngày của người làm vườn. Khi đến bữa, cho người chơi thấy người đó đi đâu, khi nào quay lại làm và chuyện gì xảy ra nếu không có lối tới sân chung.
 
