@@ -1,6 +1,6 @@
 # Làng Trạng
 
-Bản web chơi đơn. Người chơi chọn hành tinh, địa hình, chủng tộc và thị trưởng. Tiến trình gồm ba môn học, tài nguyên dùng chung, xây dựng, nâng cấp, bốn thời kỳ và định cư trên cả ba hành tinh.
+Bản web chơi đơn. Người chơi chọn hành tinh, địa hình, chủng tộc và thị trưởng. Tiến trình gồm ba môn học, tài nguyên dùng chung, xây dựng, nâng cấp, 12 mốc phát triển qua bốn cấp kỹ thuật và định cư trên cả ba hành tinh.
 
 ## Chạy và kiểm tra
 
@@ -12,6 +12,12 @@ python3 -m http.server 4173 --directory dist
 ```
 
 Mở `http://localhost:4173/`. Thư mục `dist` có thể được triển khai bằng máy chủ tĩnh và không cần cài gói JavaScript bên ngoài.
+
+## Hoàn thành Bữa cơm đầu làng
+
+Trong **Xây dựng → Sinh hoạt & kinh tế**, mở ca đầu để giao phần ăn. Mỗi câu đúng thêm một lượt mở ca. Khi em quay lại, xem dòng **Còn lại** trong bảng dự báo. Chẳng hạn, [giao 4 bộ sách](docs/goi-y-ca-390.jpg) giúp em giữ lại thực phẩm. Em có thể đổi mặt hàng hoặc chọn **Chỉ giao 1** trước khi mở ca. Kéo xuống dự án **Bữa cơm đầu làng** và bấm **Góp** để chuyển đủ 6 giỏ, có thể góp nhiều lần.
+
+Vào **Làng em → Phát triển làng** để xem tiến độ. Em cần hoàn thành tổng cộng 30 bài và vận dụng ít nhất hai kỹ năng ở mỗi môn. Khi luyện luân phiên, game xen kẽ kỹ năng mới với bài đến hạn. Em vẫn có thể chọn bài trong **Lịch ôn của em** hoặc tự chọn kỹ năng. Khi đủ điều kiện, làng chuyển sang [Thời công nghiệp](docs/du-an-dau-768.jpg).
 
 ## Cài Làng Trạng và chơi ngoại tuyến
 

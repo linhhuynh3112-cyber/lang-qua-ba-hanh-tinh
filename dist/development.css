@@ -201,7 +201,7 @@
 .plan-options button[aria-pressed=true]{background:#22594f;color:#fff;border-color:#164138;box-shadow:inset 0 -3px #f6bd56}
 .planner button:focus-visible{outline:3px solid #1b70b6;outline-offset:2px}
 .plan-result{display:grid;gap:.5rem}
-.plan-result .plan-hint{padding:.45rem .65rem;background:#fff0ce;border-left:3px solid #b47d36}
+.planner .plan-hint{padding:.45rem .65rem;background:#fff0ce;border-left:3px solid #b47d36}
 @media(max-width:575px){
  .planner{gap:.38rem}
  .planner header{padding:.42rem .66rem}

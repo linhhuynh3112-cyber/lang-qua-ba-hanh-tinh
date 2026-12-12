@@ -1,4 +1,5 @@
 import {SKILLS} from './questions.js';
+import {appliedSkill} from './town-projects.js';
 
 const day=86400000;
 export const intervals=[1,7,14,30];
@@ -55,10 +56,19 @@ export function reviewQueue(s,now=Date.now()){
 }
 
 export function rotatingSkill(s,subject,level,now=Date.now()){
- const review=reviewQueue(s,now).due.find(r=>r.subject===subject);
- if(review)return review.id;
- // Rotate within each subject so alternating subjects never skips a skill.
+ const due=reviewQueue(s,now).due.filter(r=>r.subject===subject);
  const skills=SKILLS[subject].filter(k=>k.rank<=Math.min(2,level+1));
+ if(due.length){
+  // A daily hint schedules the same skill for tomorrow. Leave one turn in
+  // three for another skill without clearing or postponing any due review.
+  if(s.counts[subject]%3===2&&appliedSkill(s,subject,due[0].id)){
+   const missing=k=>!appliedSkill(s,subject,k.id);
+   const next=due.find(missing)??skills.find(k=>missing(k)&&!reviewFor(s,subject,k.id));
+   if(next)return next.id;
+  }
+  return due[0].id;
+ }
+ // Rotate within each subject so alternating subjects never skips a skill.
  const last=k=>s.practiceLog?.[k.id]?.serial??-1;
  return skills.reduce((best,k)=>last(k)<last(best)?k:best).id;
 }
