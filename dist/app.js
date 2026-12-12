@@ -52,8 +52,7 @@ import {
 } from './world.js';
 import {guidedStep} from './guided-step.js';
 import {epoch,community,currentStage,timeline} from './inventions.js';
-import {model} from './model.js';
-let turn=0;
+import {modelPanel,openModel} from './model-view.js';
 import {describeDay} from './resident-routines.js';
 import {spacePanel,newFlight} from './space-panel.js';
 import {fly} from './space-trade.js';
@@ -113,6 +112,7 @@ async function replaceWorld(draft){
  }catch(e){showError(storageMessage(e));busy=false;}
 }
 let roomVisit,panelOpener,backToVillage=false;
+let disposeModel;
 let scene,mode='',dialog,layer=null,filter='all',plan=null,picked=null;
 let learn={subject:'',skill:'',level:0,chosen:'',result:null};
 let flight;
@@ -343,6 +343,7 @@ function enterGame(){
  dialog.addEventListener('keydown',submitField);
  dialog.addEventListener('close',()=>{
   if(dialog.open)return;
+  disposeModel?.();disposeModel=null;
   clearTimeout(fairTimer);audio.stopVoice();
   if(roomVisit){
    roomVisit=null;
@@ -465,6 +466,7 @@ function seasonalView(){
  return seasonPanel(state,button,current,fairDraft);
 }
 function renderDialog(){
+ disposeModel?.();disposeModel=null;
  audio.stopVoice();
  clearTimeout(fairTimer);
  const focused=document.activeElement;
@@ -473,9 +475,7 @@ function renderDialog(){
  const views={
   village:()=>villageMenu(state,villageName(activeVillage(state)),button),
   room:()=>roomPanel(state,roomVisit,getBuildName(roomVisit.type,state.race),button,localPeople()),
-  model:()=>({title:'Sa bàn 3D',glyph:'home',style:'wide',body:`
-   <canvas class="town-model" width="1000" height="680" aria-label="Mô hình địa hình và nhà quanh ô đã chọn"></canvas>
-   <div class="model-actions">${button('turn-model','Xoay trái','button secondary','3')}${button('commons','Sổ làng','button secondary')}${button('turn-model','Xoay phải','button secondary','1')}</div>`}),
+  model:()=>modelPanel(activeVillage(state),villageName(activeVillage(state)),type=>getBuildName(type,state.race),button,round),
   'shift-report':()=>scene.receipt?report(scene.receipt,activeVillage(state),type=>getBuildName(type,state.race),button):economyPanel(),
   commons:()=>villageBook(state,button),
   space:()=>spacePanel(state,button,sphere,flight),
@@ -507,7 +507,8 @@ function renderDialog(){
  refreshAudio();
  if(layer==='settings')offline.refresh();
  dialog.querySelector('.panel-body').scrollTop=former;
- if(layer==='model')model(dialog.querySelector('.town-model'),activeVillage(state),turn,picked||{x:0,y:0});
+ if(layer==='model')disposeModel=openModel(dialog,activeVillage(state),periodIndex(state),
+  picked||{x:scene.cx,y:scene.cy},type=>getBuildName(type,state.race),scene.budget.mode==='eco',goToTile);
  if(layer==='kite')paintKitePanel(dialog);
  if(layer==='nature')paintNotebook(dialog,activeVillage(state));
  if(layer==='resident')drawPortrait();
@@ -804,6 +805,12 @@ function renderPlan(el,v){
 }
 function cancelPlan(){
  scene.watch=null;stopWorkVisit();plan=null;picked=null;renderCallout();scene.canvas.focus({preventScroll:true});
+}
+function goToTile({x,y}){
+ close();scene.cx=x;scene.cy=y;tileClick({x,y});
+ (document.querySelector('#build-callout button:not(:disabled)')||scene.canvas).focus({preventScroll:true});
+ const t=terrainAt(activeVillage(state),x,y),name=terrainWater(activeVillage(state),x,y)?'mặt nước':t.shore?'ven bờ':'đất';
+ if(!plan&&!scene.watch)toast(`Đã chọn ô (${x}, ${y}) · ${name}.`);
 }
 function tileClick(tile){
  if(tile&&!plan&&!scene.watch&&!scene.visit&&!activeVillage(state).buildings[key(tile.x,tile.y)]){
@@ -1241,7 +1248,6 @@ const menuActions={
  'reset-frames':()=>{scene.budget.reset();close();toast('Đang đo lại độ mượt bản đồ.');},
  'report-print':()=>window.print(),
  model:()=>show('model'),
- 'turn-model':v=>{turn=(turn+Number(v))%4;renderDialog();},
  room:()=>{
   roomVisit=enterRoom(state,picked);
   if(roomVisit)show('room');
@@ -1644,10 +1650,7 @@ const menuActions={
  'coordinate-confirm':()=>{
   const x=document.querySelector('#coord-x').valueAsNumber,y=document.querySelector('#coord-y').valueAsNumber,r=activeVillage(state).radius;
   if(!Number.isInteger(x)||!Number.isInteger(y)||Math.abs(x)>r||Math.abs(y)>r){showError('Em hãy nhập hai số nguyên trong phạm vi làng.');return;}
-  close();scene.cx=x;scene.cy=y;tileClick({x,y});
-  (document.querySelector('#build-callout button:not(:disabled)')||scene.canvas).focus({preventScroll:true});
-  const t=terrainAt(activeVillage(state),x,y),name=terrainWater(activeVillage(state),x,y)?'mặt nước':t.shore?'ven bờ':'đất';
-  if(!plan&&!scene.watch)toast(`Đã chọn ô (${x}, ${y}) · ${name}.`);
+  goToTile({x,y});
  },
  'square-show':()=>{close();startSquareShow(scene);},
  'join-event':()=>{const e=scene.event;if(!joinEvent(scene))return;document.querySelector('#life-notice').replaceChildren();sound('good');toast(e.words[2],'success');},
@@ -1749,6 +1752,10 @@ window.addEventListener('storage',e=>{
  stored=raw;
  const moved=current.active!==state.active;
  state=current;syncGame(moved);
+ if(layer==='model'){
+  close();
+  toast('Làng vừa thay đổi ở thẻ khác. Em hãy mở lại sa bàn.');
+ }
  if(layer==='space'){
   close();
   toast('Làng đã thay đổi ở thẻ khác. Em hãy xem lại chuyến tàu.');

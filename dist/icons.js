@@ -1,4 +1,5 @@
 const paths={
+ turn:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>',
  fullscreen:'<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>',
  home:'<path d="M3 11 12 4l9 7M5.5 10v10h13V10M10 20v-6h4v6"/>',
  coin:'<circle cx="12" cy="12" r="8.5"/><path d="M12 16V9m0 4c-3 0-4-2-4-3 2 0 4 1 4 3Zm0 1c3 0 4-2 4-3-2 0-4 1-4 3Z"/>',

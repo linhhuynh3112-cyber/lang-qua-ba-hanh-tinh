@@ -13,7 +13,7 @@ test('Every main action has a visible label and village shortcuts have one desti
  assert.deepEqual(actions(bar),['village','build','learn','quest','world']);
  for(const label of ['Làng em','Xây dựng','Luyện tập','Nhiệm vụ','Bản đồ'])assert.ok(bar.includes(label));
  const view=villageMenu(s,'Làng Bên Suối',button);
- assert.deepEqual(actions(view.body),['commons','villagers','development','coordinates']);
+ assert.deepEqual(actions(view.body),['commons','villagers','development','coordinates','model']);
  assert.match(view.body,/6 công trình · 6 chỗ ở · 1 lượt/);
 });
 

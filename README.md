@@ -23,6 +23,12 @@ Mở [Làng Trạng](https://linhhuynh3112-cyber.github.io/lang-trang/) khi có 
 
 Trình duyệt có thể thu hồi bộ nhớ đệm. Không xóa dữ liệu trang để cập nhật game. Xem phần [sao lưu](#lưu-và-khôi-phục-làng) để giữ riêng một bản làng.
 
+## Ngắm làng trên sa bàn 3D
+
+Vào **Làng em → Sa bàn 3D** để xem 11 × 11 ô quanh ô đang chọn hoặc giữa bản đồ. Kéo ngang để xoay, kéo dọc để nghiêng. Chụm hoặc tách hai ngón, lăn chuột hoặc dùng nút − và + để thu phóng. Chạm vào mái nhà hoặc chọn tên trong **Tìm công trình trong làng** rồi bấm **Đến ô này** để trở về đúng nơi trên bản đồ. Chạm số phần trăm để trở lại góc nhìn và ô ban đầu.
+
+Dùng Tab tới mô hình, nhấn Q hoặc E để xoay, phím mũi tên để chọn ô, − và + để thu phóng, Home để xem lại từ đầu, Enter để đến ô và Escape để đóng. Máy không hỗ trợ WebGL sẽ tự dùng Canvas 2D. Nếu máy chậm, chọn **Cài đặt → Độ mượt bản đồ → Tiết kiệm** trước khi mở sa bàn. Cả hai chế độ đều dùng được khi chơi ngoại tuyến.
+
 ## Nội dung
 
 Câu hỏi và lời giải được biên soạn mới. Thông tin nguồn theo kỹ năng nằm ở `dist/questions.js`. Các bản PDF và đề thi mẫu không được đóng gói với game.
