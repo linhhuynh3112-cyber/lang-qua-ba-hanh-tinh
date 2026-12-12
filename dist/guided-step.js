@@ -46,6 +46,7 @@ const steps = {
  'en-before-after': ['“I wash before I eat.” Việc nào xảy ra trước?', 'Rửa', 'Ăn'],
  'en-need': ['Trong “I need to read”, từ nào chỉ hành động cần làm?', 'read', 'I']
 };
+export const stepPrompt=skill=>steps[skill][0];
 export function guidedStep(q) {
  const [prompt, right, other] = steps[q.skill];
  const serial = Number(q.id.split('-').at(-1));

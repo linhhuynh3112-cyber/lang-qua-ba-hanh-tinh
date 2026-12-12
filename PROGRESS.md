@@ -1,10 +1,10 @@
 # Tiến độ phát triển
 
-**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #35](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/commit/3e298883c10eb9ab52235e06072bb7bd9fd09d27)
+**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #36](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/commit/0301aa598c0405b19dbae89790994e7e440facef)
 
-**Mục 34 · Âm nhạc và âm thanh môi trường** đang chờ duyệt trên [nhánh codex/village-audio](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pulls?q=is%3Apr+head%3Acodex%2Fvillage-audio). Sau khi GitHub xác nhận hợp nhất, chuyển sang [mục 35 · Hệ thống phụ huynh và báo cáo](ROADMAP.md).
+**Mục 35 · Hệ thống phụ huynh và báo cáo** đang chờ duyệt trên [nhánh codex/parent-report](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pulls?q=is%3Apr+head%3Acodex%2Fparent-report). Sau khi GitHub xác nhận hợp nhất, chuyển sang [mục 36 · PWA và chơi ngoại tuyến](ROADMAP.md).
 
-[PR #15](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất 19 PR riêng cho các mục 15–33. [PR #21](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/21) chỉ bổ sung tài liệu bàn giao.
+[PR #15](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất 20 PR riêng cho các mục 15–34. [PR #21](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/21) chỉ bổ sung tài liệu bàn giao.
 
 | Mục | PR đã hợp nhất | Phạm vi đã đưa vào main | Điểm cần nhớ |
 |---|---|---|---|
@@ -27,8 +27,22 @@
 | 31 | [#33](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/33) | Làm cờ, đèn hoặc bồn hoa trong phòng và đặt ngoài cửa. | Một món cho mỗi công trình. Mẫu chưa đặt chỉ giữ khi đang làm. |
 | 32 | [#34](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/34) | Cối đá trăng, Lò gương và chuyển bột, bánh hai chiều giữa các bếp. | Tàu giao ngay khi xác nhận. Bánh trên xe giữ chỗ ở bếp gốc. |
 | 33 | [#35](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/35) | Thanh điều hướng, bảng Làng em, nhập số và điều khiển bằng bàn phím. | Chữ số chưa nộp chỉ giữ khi đang làm bài. |
+| 34 | [#36](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/36) | Nhạc nền và tiếng môi trường theo cảnh, âm lượng riêng cho bốn kênh. | Cài đặt âm thanh ở từng trình duyệt. Khi mở lại, chạm hoặc nhấn phím để phát nhạc. |
 
-## Mục 34 trên nhánh chờ duyệt
+## Mục 35 trên nhánh chờ duyệt
+
+- Mở **Cài đặt → Góc phụ huynh → [Báo cáo luyện tập](docs/bao-cao-luyen-tap.jpg)**. Chọn hôm nay, 7 ngày hoặc 30 ngày theo lịch máy, xem cả ba môn hoặc chọn từng môn. Mở **Kết quả theo kỹ năng** để xem những lần luyện cùng một kỹ năng. Thử câu hỏi ngắn với con, mở lại bài đang làm hoặc ôn một kỹ năng theo lịch. Khi có bài dở ở môn khác, báo cáo giữ nguyên bài đó.
+- Từ làng Người mới, chọn **Luyện tập → Toán**. Làm đúng ngay câu đầu. Chọn **Luyện thêm** sau mỗi câu. Câu hai thử sai rồi tự sửa, câu ba thử sai và dùng gợi ý rồi sửa đúng. Câu bốn chọn gợi ý, làm bước đầu rồi xem lời giải. [Nhật ký từng câu](docs/nhat-ky-tung-cau.jpg) ghi 3 câu đúng, mỗi cách 1 câu, và 1 bài mẫu. Có 2 câu dùng gợi ý, gồm cả bài mẫu. Ví tăng từ 28 lên 65 vàng, vẫn còn 20 năng lượng và 8 điểm ngoại giao.
+- Mỗi câu trong Luyện tập có một dòng từ khi thử sai, dùng gợi ý hoặc làm đúng. Thử sai nhiều lần vẫn là một câu. Khi trạng thái đổi, dòng đó chuyển sang ngày cập nhật mới. Đổi bài khi chưa làm xong vẫn giữ dòng đã ghi. Các nhiệm vụ trong làng và biểu đồ hoạt động bảy ngày có phạm vi riêng. Lần gần nhất theo kỹ năng vẫn hiển thị bên dưới kể cả với bản lưu cũ. Không gán ngày cho dữ liệu cũ.
+- Bản lưu phiên bản 1 thêm `practiceHistory` và cờ `historyTrimmed` khi đã lược bớt dữ liệu. Giữ tối đa 300 câu chung cho ba môn. Dùng hạt giống và thông tin từng câu để tạo lại đề, không lưu nội dung con nhập. Đề hiển thị có thể thay đổi nếu bộ tạo câu thay đổi về sau. Báo cáo dùng dữ liệu trên máy. **In hoặc lưu PDF** dùng bộ lọc hiện tại, mặc định kèm nhật ký khi có tối đa 20 câu. Với nhiều câu hơn, đánh dấu **In kèm nhật ký** nếu cần xem chi tiết.
+
+### Kiểm thử mục 35
+
+- Linux, Node.js 22.24.0, `npm test` đạt 226/226 so với 218/218 trên main. [8 bài mới](checks/parent-report.test.js) kiểm tra 45 kỹ năng ở hai mức, câu lặp, tự sửa, gợi ý, bài mẫu, đổi ngày và môn, giới hạn lưu, dữ liệu lỗi, bản cũ, hai thẻ và khôi phục. Đạt `node checks/offline.mjs --check`, `git diff --check` và `git diff --cached --check`.
+- [Kiểm thử báo cáo](tools/parent-report-smoke.mjs) và [điều hướng](tools/navigation-smoke.mjs) trên Chromium 158, Playwright Core 1.66.0 mô phỏng 390 × 844 và 768 × 1024, giảm chuyển động ở cỡ lớn. Thử chuột, bàn phím, cảm ứng, quay lại, đóng, làng mới, bản lưu thiếu lịch sử, hai thẻ, tải lại ngoại tuyến, lọc và xuất PDF. Kiểm tra thêm chiều rộng ở 320 × 568. Không ghi nhận lỗi console. Dùng dữ liệu thử 315 câu, kiểm tra PDF chi tiết có đủ 300 câu gần nhất, bản tóm tắt còn 4 trang trên Chromium.
+- Chưa thử trên iOS, Android, máy in thật hoặc với học sinh và phụ huynh. Chưa theo dõi người chơi trong 30 ngày.
+
+## Mục 34 đã hợp nhất
 
 - Chọn **Cài đặt → [Âm thanh](docs/am-thanh-lang.jpg)**. Đánh dấu Nhạc nền và Môi trường để nghe ngay. Thử kéo một thanh về 0, bật Phản hồi, rồi **Tắt tất cả → Bật lại**. Bốn kênh giữ thiết lập riêng, kể cả Lời nói. Làng mới mặc định chỉ bật lời nói khi người chơi yêu cầu. Khi mở lại trang, chạm hoặc nhấn phím để cho phép phát nhạc.
 - [Nghe thử ba cảnh](docs/ba-giai-dieu.mp3) trong khoảng 24 giây. Trái Đất có *Đường về bên suối* và tiếng chim. Khoảng giây 8 là *Chuông dưới ánh trăng* vào ban đêm. Khoảng giây 16 là *Qua đồi cát đỏ* trong gió bụi Sao Hỏa. Bản thu từ Chromium dùng nhạc 100% và môi trường 60%, tăng 12 dB khi xuất MP3 và giảm dần cuối mỗi đoạn. Game tự tạo âm bằng Web Audio, không tải bản thu này.
