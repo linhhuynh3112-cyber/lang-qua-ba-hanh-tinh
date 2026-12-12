@@ -1,10 +1,10 @@
 # Tiến độ phát triển
 
-**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #31](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/commit/0040edd06a7e9dcdf660c0811af8f8197df7f1c6)
+**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #32](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/commit/a985d19c63d2ad253176062468f9b92a717ddfd8)
 
-**Mục 30 · Lễ hội và sự kiện theo mùa** đang chờ duyệt trên [nhánh codex/seasonal-fairs](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pulls?q=is%3Apr+head%3Acodex%2Fseasonal-fairs). Sau khi GitHub xác nhận hợp nhất, chuyển sang [mục 31 · Nội thất và hoạt động bên trong công trình](ROADMAP.md).
+**Mục 31 · Nội thất và hoạt động bên trong công trình** đang chờ duyệt trên [nhánh codex/building-interiors](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pulls?q=is%3Apr+head%3Acodex%2Fbuilding-interiors). Sau khi GitHub xác nhận hợp nhất, chuyển sang [mục 32 · Nâng cấp Mặt Trăng, Sao Hỏa và giao thương vũ trụ](ROADMAP.md).
 
-[PR #15](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất 15 PR riêng cho các mục 15–29. [PR #21](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/21) chỉ bổ sung tài liệu bàn giao.
+[PR #15](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất 16 PR riêng cho các mục 15–30. [PR #21](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/21) chỉ bổ sung tài liệu bàn giao.
 
 | Mục | PR đã hợp nhất | Phạm vi đã đưa vào main | Điểm cần nhớ |
 |---|---|---|---|
@@ -23,8 +23,22 @@
 | 27 | [#29](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/29) | Tìm manh mối qua ba làng, mở thư của bà Thu và ngắm chậu hoa ba màu. | Một dấu bất kỳ tại mỗi làng là đủ. Kỷ vật không tốn ô xây dựng. |
 | 28 | [#30](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/30) | Đọc thư của Vy, chia ruy băng và chọn diều cho bạn mới ở từng làng. | Mỗi bước thưởng một lần theo môn, giữ nguyên câu luyện tập đang làm. |
 | 29 | [#31](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/31) | Tự điều chỉnh độ khó và xếp lịch ôn cho 45 kỹ năng. | Giữ câu đang làm và mức cố định của từng môn. |
+| 30 | [#32](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/32) | Bốn hội theo mùa của mỗi làng, sổ dấu và góp bánh mời khách. | Đổi mùa không mở lại lượt góp bánh trong ngày. |
 
-## Mục 30 trên nhánh chờ duyệt
+## Mục 31 trên nhánh chờ duyệt
+
+- Chọn **Lều kể chuyện (1, −1) → Vào trong** ở làng Người mới trên Trái Đất, thung lũng, hạt giống 82. Bản thử trước đặt hình công trình trên bàn và mở lối tắt. Giờ [bàn thủ công](docs/ban-thu-cong.jpg) có lời gợi ý theo công trình và danh sách cư dân sống hoặc làm việc ở đó. Chọn tên để trò chuyện. Danh sách dựa trên nhà và việc làm, không biểu thị người đó đang có mặt trong phòng.
+- Chọn **Cờ đuôi cá → Cán cờ → Vải cờ → Dây buộc**. Chọn nhầm để đọc gợi ý. Bấm **Đặt ngoài cửa → Ra ngoài** để thấy [cờ tại đúng ô vừa vào](docs/co-truoc-leu.jpg). Chọn **Xoay và trang trí** để kiểm tra hoặc tháo cờ. Đóng bảng, nhấn Escape hoặc chọn món khác khi chưa xác nhận sẽ bỏ phần làm thử.
+- Thử [đèn lồng](docs/lam-den-long.jpg) với khung tre, giấy màu rồi bóng đèn. Làm [bồn hoa ở vườn](docs/bon-hoa-trong-vuon.jpg) với bồn gỗ, đất mùn rồi cây hoa. Khi đã có đồ, bảng cho biết món sẽ bị thay. Mỗi công trình giữ một món trong trường `ornament` của phần quy hoạch. Làm lại cùng món không ghi thêm. Nếu thẻ khác cập nhật làng, phòng đóng để em chọn lại.
+- Cả 13 loại công trình có thể vào đều dùng ba hoạt động trên cùng kiểu bàn, thay đổi đồ trên kệ, màu rèm và lời gợi ý theo nơi đến. Cửa sổ nhìn ra phong cảnh theo hành tinh. Cầu và lối lát không có phòng. Vật liệu làm thử miễn phí, không đổi kho, ví, lượt hay câu luyện tập. Giữ nguyên định dạng bản lưu và các lối tắt đến bài học, truyện, luống hoa và bếp.
+
+### Kiểm thử mục 31
+
+- Linux, Node.js 22.24.0, `npm test` đạt 201/201 so với 193/193 trên main. [8 bài mới](checks/interiors.test.js) kiểm tra 13 loại công trình trên ba hành tinh, danh sách cư dân, thứ tự vật liệu, nhấn lặp, hết lượt, bản lưu cũ, di chuyển và tháo đồ, hai thẻ và khôi phục. Đạt `node checks/offline.mjs --check`, `git diff --check` và `git diff --cached --check`.
+- Chromium 158 trên Linux mô phỏng 390 × 844 và 768 × 1024, bật giảm chuyển động ở cỡ lớn. Thử chuột, bàn phím, cảm ứng, kéo và thu phóng bản đồ, theo chân, đổi buổi, chọn ô, đóng và mở lại, vùng chạm và tiêu điểm. Làm cờ ở trường, trò chuyện với Bìa, ghé luống hoa rồi trở ra đúng ô, đặt bồn hoa ở vườn và mở lại ngoại tuyến.
+- Với bản lưu thử thiếu lịch sử và đang làm bài Toán, cho hai thẻ cùng làm đèn tại trường rồi nhấn đúp thay bồn hoa. Chỉ ghi một lần. Đổi sang Mặt Trăng từ thẻ khác khi phòng đang mở, làm bồn hoa tại cùng tọa độ. Trái Đất giữ đèn, câu Toán và ví vẫn như cũ. Không ghi nhận lỗi console. Sao Hỏa được kiểm tra bằng mã. Chưa thử trên thiết bị iOS, Android thật hoặc với học sinh.
+
+## Mục 30 đã hợp nhất
 
 - Mở **Nhiệm vụ → Lễ hội bốn mùa** hoặc **Sổ làng → Xem hội mùa này**. Bản trước chỉ đổi tên hội theo tháng ngoài đời và nhận bánh. Giờ mỗi làng tổ chức hội theo mùa tự nhiên của mình. Một mùa dài bốn ngày trong làng, tức 80 phút. Bảng ghi giờ mở hội kế tiếp theo giờ Việt Nam. Xem thử bầu trời không đổi lịch hội.
 - Chọn ba ô theo lời nhờ rồi bấm **Xem kết quả**. Chạm lại để bỏ chọn. Thử [trồng hoa xuân](docs/hoi-hoa-xuan.jpg) ở ô 1, 2, 3 để đọc gợi ý rồi đổi ô 2 thành 5. Mùa hạ đón thuyền ở 2, 3, 4. Mùa thu treo đèn sao ở 1, 2, 5. Mùa đông đặt bếp ở 2, 3, 5.

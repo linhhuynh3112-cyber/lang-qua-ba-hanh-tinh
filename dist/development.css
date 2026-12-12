@@ -107,10 +107,6 @@
  .stage-body{padding:.6rem}
  .era-goals{grid-template-columns:1fr}
 }
-.inside-room{height:220px;position:relative;overflow:hidden;background:linear-gradient(#0000 62%,#855337 62% 66%,#cea470 66%),repeating-linear-gradient(90deg,#e9c795 0 36px,#cc996e 36px 39px);border-radius:12px}
-.room-window{position:absolute;left:15%;top:12%;width:32%;height:41%;border:6px solid #864e36;background:linear-gradient(90deg,transparent 46%,#864e36 46% 52%,transparent 52%),linear-gradient(#83c7d8 47%,#864e36 47% 53%,#99c780 53%)}
-.room-table{position:absolute;bottom:18%;left:20%;width:63%;height:14%;background:#c1814e;border-bottom:10px solid #784332;box-shadow:0 26px 0 -8px #72432d}
-.room-table img{position:absolute;bottom:18%;right:10%;height:100px;max-width:85%;object-fit:contain}
 
 .village-book .panel-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:12px;background:#faf3df;align-content:start}
 .village-book .dev-hero{grid-column:1/-1}
@@ -131,10 +127,6 @@
 .model-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
 .model-actions button{min-height:44px}
 
-.room-school .room-window,.room-library .room-window{background:repeating-linear-gradient(0deg,#305845 0 12px,#8da98c 12px 13px)}
-.room-garden .room-window,.room-greenhouse .room-window{background:radial-gradient(circle at 75% 22%,#ffe293 9%,transparent 10%),linear-gradient(#8ed4e8 58%,#79ab51 58%)}
-.room-market .room-window,.room-plaza .room-window{background:repeating-linear-gradient(90deg,#ce6443 0 15px,#fff5cf 15px 30px)}
-.room-house .room-table:before{content:'';position:absolute;bottom:100%;left:15%;background:#e4ae50;width:15%;height:50%;border-radius:0 0 50% 50%}
 .map-performance[open]{padding:0 0 .8rem;border-bottom:1px solid #cab990}
 .map-performance summary{cursor:pointer;min-height:44px;line-height:44px;font-weight:700}
 .map-performance select{min-height:44px;max-width:60%}
@@ -348,3 +340,23 @@
 .seed-page details{margin-top:1rem;border-top:1px solid #ccb990}
 .seed-page>.text-button{display:block;margin-top:.5rem}
 .seed-routes{display:flex;flex-wrap:wrap;gap:.6rem}
+
+/* The scene and material tray stay in the same dialog as the building. */
+.interior .panel-body{padding:0 0 1rem;text-align:center}
+.interior .panel-heading .round-button{width:44px;height:44px}
+.room-scene{display:block;width:100%;background:#d5a06d}
+.room-status{padding:.42rem;color:#fff4cb;background:#69412c;font-size:.91rem;font-weight:bold}
+.room-task{padding:.9rem .8rem 0}
+.room-task h3{font:700 1.35rem Georgia,serif}
+.room-task p{margin:.35rem 0 .7rem;line-height:1.4}
+.room-tray{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem;margin-bottom:.6rem}
+.room-tray button{display:grid;justify-items:center;align-content:start;gap:.22rem;min-height:80px;background:#fff5d7;border:1px solid #c89b60;border-bottom-width:4px;border-radius:12px;font-size:clamp(.86rem,3.7vw,1rem);font-weight:bold;padding:.4rem .12rem}
+.room-tray button:enabled:hover{background:#ffe9aa;border-color:#875532}
+.room-tray button:disabled{background:#dae8d4;border-color:#74976e}
+.room-tray svg{width:clamp(52px,15vw,72px)}
+.interior nav{display:flex;gap:1rem;justify-content:center;align-items:center;margin:.8rem .6rem}
+.room-roster{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.2rem;margin:0 .8rem .5rem;border-top:1px solid #ccb88f;font-size:.9rem}
+.room-roster button{min-width:44px}
+.interior small{display:block;color:var(--soft);line-height:1.45}
+.interior .panel-body>small{padding:0 1rem}
+@media(max-height:600px){.room-scene{max-height:30dvh}}

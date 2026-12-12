@@ -29,6 +29,8 @@ import {buildingSrc} from './era-buildings.js';
 import {characterAsset} from './art.js';
 import {contribution,goods,forecast,schoolOrder,practicalOrder,availableTurns} from './village-economy.js';
 import {startPlan,previewPlan,applyPlan,ornaments} from './plot-plan.js';
+import {enterRoom,roomPlot,crafts,useMaterial,displayProject} from './interiors.js';
+import {roomPanel} from './interior-view.js';
 import {workVisit} from './residents.js';
 import {field,plan as fieldPlan,flowers,applyField,chef,guestRequest} from './field.js';
 import {kitchen,garden,fieldReport,waterBudget} from './field-view.js';
@@ -106,6 +108,7 @@ async function replaceWorld(draft){
   location.reload();
  }catch(e){showError(storageMessage(e));busy=false;}
 }
+let roomVisit;
 let scene,mode='',dialog,layer=null,filter='all',plan=null,picked=null;
 let learn={subject:'',skill:'',level:0,chosen:'',result:null};
 let worldForm={planet:'',terrain:'valley'};
@@ -130,7 +133,7 @@ function objective(){
 function travel(where){
  if(where==='archive'||where==='flowerFair'){show(where);return;}
  const spot=where==='cake'?scene.guides.find(g=>g.guide===0):starter(activeVillage(state),'garden');
- if(spot){scene.cx=spot.x;scene.cy=spot.y;scene.zoom=Math.max(scene.zoom,1.5);}
+ if(spot&&layer!=='room'){scene.cx=spot.x;scene.cy=spot.y;scene.zoom=Math.max(scene.zoom,1.5);}
  transact(s=>applyField(s,'where',where),()=>show(where));
 }
 function valveDraft(){
@@ -344,7 +347,15 @@ function enterGame(){
   if(e.key==='-')scene.changeZoom(-1);
  });
  dialog=document.querySelector('dialog');
- dialog.addEventListener('close',()=>{if(!dialog.open){clearTimeout(fairTimer);guestVoice?.pause();layer=null;scene.paused=false;scene.eventsPaused=false;highlightDock();}});
+ dialog.addEventListener('close',()=>{
+  if(dialog.open)return;
+  clearTimeout(fairTimer);guestVoice?.pause();
+  if(roomVisit){
+   roomVisit=null;
+   (document.querySelector('#build-callout [data-act="room"]')||scene.canvas).focus({preventScroll:true});
+  }
+  layer=null;scene.paused=false;scene.eventsPaused=false;highlightDock();
+ });
  syncGame(true);
 }
 function villageName(v){return v.planet===state.origin?{valley:'Làng Bên Suối',plain:'Làng Đồng Xanh',plateau:'Làng Trên Đồi',coast:'Làng Ven Biển'}[v.terrain]:`Làng ${PLANETS[v.planet].name}`;}
@@ -396,6 +407,7 @@ function highlightDock(){
  document.querySelectorAll('.dock-button').forEach(el=>el.classList.toggle('current',el.dataset.act===layer||(el.dataset.act==='build'&&!!plan)));
 }
 function show(name){
+ if(name!=='room')roomVisit=null;
  if(scene?.watch)cancelPlan();
  if(name==='economy')shiftChoice={};
  if(scene?.production?.replay)renderCallout();
@@ -454,14 +466,7 @@ function renderDialog(){
  const former=dialog.querySelector('.panel-body')?.scrollTop??0;
  const returnKey=focused?.dataset.act?{act:focused.dataset.act,value:focused.dataset.value}:null;
  const views={
-  room:()=>{
-   const b=activeVillage(state).buildings[key(picked.x,picked.y)];
-   if(!b)return villageBook(state,button);
-   const title=getBuildName(b.type,state.race);
-   const [action,label]=({school:['learn','Ngồi vào bàn học'],library:['archive','Mở truyện làng'],house:['villagers','Thăm cư dân'],garden:['field-go','Ghé luống hoa'],plaza:['commons','Mở bếp bánh'],market:['commons','Xem đơn hàng']})[b.type]||['economy','Xem ca sản xuất'];
-   return {title,glyph:BUILDINGS[b.type].icon,body:`<div class="inside-room room-${b.type}"><div class="room-window"></div><div class="room-table"><img src="${buildingSrc(b.type,state.era,periodIndex(state))}" alt=""></div></div>
-    <p>${contribution(b,state.race)}</p>${button(action,label,'button primary',b.type==='garden'?'garden':'')}`};
-  },
+  room:()=>roomPanel(state,roomVisit,getBuildName(roomVisit.type,state.race),button,localPeople()),
   model:()=>({title:'Sa bàn 3D',glyph:'home',style:'wide',body:`
    <canvas class="town-model" width="1000" height="680" aria-label="Mô hình địa hình và nhà quanh ô đã chọn"></canvas>
    <div class="model-actions">${button('turn-model','Xoay trái','button secondary','3')}${button('commons','Sổ làng','button secondary')}${button('turn-model','Xoay phải','button secondary','1')}</div>`}),
@@ -734,7 +739,7 @@ function renderCallout(){
   const taskAt={garden:'water',school:'shelf',plaza:'portions',market:'order',hall:'order',library:'sign',house:'message'}[existing.type];
   const journey=trip(state);
   const b=BUILDINGS[existing.type],cap=capacity(existing,state.race),available=upgrades(existing);
-  el.innerHTML=`<section class="build-inspector"><header><span class="tile-icon ${existing.type}">${icon(b.icon)}</span><div><h2>${getBuildName(existing.type,state.race)}</h2><p>Cấp ${existing.level}</p></div>${round('cancel-build','close','Đóng chi tiết')}</header>
+  el.innerHTML=`<section class="build-inspector"><header><span class="tile-icon ${existing.type}">${icon(b.icon)}</span><div><h2>${getBuildName(existing.type,state.race)}</h2><p>Cấp ${existing.level}${existing.ornament&&existing.ornament!=='none'?' · '+ornaments[existing.ornament]:''}</p></div>${round('cancel-build','close','Đóng chi tiết')}</header>
    ${buildProgress(existing)<1?`<section class="site-clock"><strong>Nhật trình thi công</strong><progress max="100" value="${Math.round(buildProgress(existing)*100)}" data-build-clock="${key(existing.x,existing.y)}"></progress><small>Đang chuẩn bị</small></section>`:''}
    ${!b.infra?button('room','Vào trong','button secondary'):''}
    ${!b.infra?button('plan-edit',existing.starter?'Xoay và trang trí':'Di chuyển, xoay và trang trí','button secondary',key(existing.x,existing.y)):''}
@@ -1162,6 +1167,13 @@ function ask(subject,skill='',fresh=false,selection,guide){
   show('learn');
  });
 }
+function refreshRoom(){
+ renderDialog();
+ const task=dialog.querySelector('.room-task h3');
+ task.tabIndex=-1;
+ task.focus({preventScroll:true});
+ task.scrollIntoView({block:'nearest'});
+}
 function showError(message){
  toast(message,'error');
 }
@@ -1170,7 +1182,37 @@ const menuActions={
  'report-print':()=>window.print(),
  model:()=>show('model'),
  'turn-model':v=>{turn=(turn+Number(v))%4;renderDialog();},
- room:()=>show('room'),
+ room:()=>{
+  roomVisit=enterRoom(state,picked);
+  if(roomVisit)show('room');
+ },
+ 'room-project':project=>{
+  if(busy||!roomPlot(state,roomVisit)||!Object.hasOwn(crafts,project))return;
+  Object.assign(roomVisit,{project,step:0});
+  refreshRoom();
+ },
+ 'room-reset':()=>{
+  if(busy||!roomVisit)return;
+  Object.assign(roomVisit,{project:null,step:0});
+  refreshRoom();
+ },
+ 'room-piece':id=>{
+  if(busy||!roomPlot(state,roomVisit))return;
+  const hint=useMaterial(roomVisit,id);
+  if(hint){toast(hint);return;}
+  refreshRoom();
+ },
+ 'room-display':()=>{
+  const visit=roomVisit;
+  if(layer!=='room'||!visit||busy)return;
+  transact(s=>displayProject(s,visit),()=>{
+   if(layer!=='room'||roomVisit!==visit)return;
+   roomVisit=enterRoom(state,picked);
+   refreshRoom();
+   sound('build');
+   toast('Đã đặt '+ornaments[visit.project].toLowerCase()+' ngoài cửa.','success');
+  });
+ },
  'review-skill':value=>{const [subject,id]=value.split('/');ask(subject,id,questionFrom(state)?.skill!==id);},
  kite:()=>show('kite'),
  'kite-count':v=>updateCord(dialog,Number(v)),
@@ -1605,6 +1647,10 @@ window.addEventListener('storage',e=>{
  stored=raw;
  const moved=current.active!==state.active;
  state=current;syncGame(moved);
+ if(layer==='room'){
+  close();
+  toast('Làng đã thay đổi ở thẻ khác. Em hãy vào lại phòng.');
+ }
  if(layer==='economy')shiftChoice={};
  if(layer==='learn'&&learn.subject&&current.pending?.subject!==learn.subject){learn.subject='';learn.result=null;}
  if(layer==='learn'&&learn.subject&&current.pending&&current.pending.serial!==learn.serial)resumeLesson(current.pending);
