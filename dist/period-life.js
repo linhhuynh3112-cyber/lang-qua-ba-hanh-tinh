@@ -10,11 +10,21 @@ const customs=[
  {field:'probe',desk:'record',farmer:'Đất trên mặt khô mà đầu dò vẫn báo ẩm. Hôm nay mình để luống nghỉ tưới.',pupil:'Bà ơi, cháu bấm ghi rồi. Bà kể lại tiếng trống hội năm ấy nhé!',trader:'Mình nghe lại bản thu trước khi đưa vào thư viện số. Bạn nghe cùng nhé?'},
  {field:'dockCell',desk:'orbitPlot',farmer:'Khóa khay pin đã khớp. Vườn trên trạm có điện cho ca trồng tiếp theo!',pupil:'Chấm sáng thứ ba là trạm nhận hàng. Mình nối nốt đường bay đây.',trader:'Kiện hàng đã gài chốt. Mình gửi tọa độ để các bạn ngoài quỹ đạo ra đón.'}
 ];
-export function eraGreeting(period,role){return customs[period][role]||customs[period].trader;}
-export function eraActivity(period,role){return customs[period][role==='pupil'?'desk':'field'];}
-export function localWork(p,period){
+const workshops={
+ mill:{field:'grind',desk:'sift',farmer:'Cậu xoay tay quay nhé, mình đổ hạt vào giữa hai thớt đá.',pupil:'Rây thêm một lần, vỏ hạt sẽ nằm lại trên lưới.',trader:'Từng ấy thóc mà hôm nay mình chở về được hai túi bột!'},
+ sail:{field:'hoist',desk:'chart',farmer:'Gió căng buồm rồi! Mình kéo dây cho thuyền rời bến.',pupil:'Tớ đánh dấu bãi đá trên hải đồ để thuyền đi vòng.',trader:'Còn một chỗ trên xe. Để mình xếp nốt chiếc bánh này.'},
+ light:{field:'bake',desk:'circuit',farmer:'Đèn lò đã sáng. Bốn chiếc bánh sắp thơm rồi!',pupil:'Khi nối kín mạch trong mô hình, bóng đèn sáng lên đấy!',trader:'Bánh ra lò rồi! Mình đem đến lớp học buổi tối đây.'},
+ green:{field:'replant',desk:'reuse',farmer:'Cái thùng cũ vừa khéo làm bồn cây. Cậu xem mầm xanh này!',pupil:'Mình ghép những tấm gỗ cũ lại thành kệ đựng bột.',trader:'Kho có thêm sáu chỗ để bánh nhờ những kệ gỗ này.'}
+};
+function custom(period,motif){return workshops[motif]||customs[period];}
+export function eraGreeting(period,role,motif){
+ const work=custom(period,motif);
+ return work[role]||work.trader;
+}
+export function eraActivity(period,role,motif){return custom(period,motif)[role==='pupil'?'desk':'field'];}
+export function localWork(p,period,motif){
  if(!p.working||p.walking||p.activity==='chat'||p.id<0)return p;
  // Alternate signature work and ordinary gestures without changing a route or its pause.
  if((Math.floor(p.time/7)+p.id)%3===2)return p;
- return {...p,activity:eraActivity(period,p.role),historical:true};
+ return {...p,activity:eraActivity(period,p.role,motif),historical:true};
 }

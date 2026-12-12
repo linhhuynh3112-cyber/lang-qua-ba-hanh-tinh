@@ -16,7 +16,7 @@ export function projectGoals(s,era){
  const goals=Object.entries(chapter.loads).map(([kind,target])=>({
   label:'Góp '+cargoNames[kind],value:village.shipments?.[era]?.[kind]||0,target,kind
  }));
- goals.push({label:'Bài đã hoàn thành',value:Object.values(s.counts).reduce((a,b)=>a+b,0),target:chapter.lessons});
+ goals.push({label:'Bài đã hoàn thành',lessons:true,value:Object.values(s.counts).reduce((a,b)=>a+b,0),target:chapter.lessons});
  for(const [subject,name] of Object.entries(subjects))goals.push({label:'Kỹ năng đã vận dụng · '+name,value:mastered(s,subject),target:chapter.skills,subject});
  if(era===1)goals.push({label:'Suất ăn đã giao cho cư dân',value:served.food||0,target:1});
  if(era===2)goals.push({label:'Loại hàng đã giao',value:Object.values(served).filter(Boolean).length,target:2},

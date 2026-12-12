@@ -1,23 +1,28 @@
 import {periods,periodIndex} from './human-history.js';
-const advances=[
- [2,14,'Thời đồ sắt','Cối xay',1],
- [4,27,'Đại hàng hải','Xe hàng',1],
- [5,70,'Điện khí hóa','Lò bánh',1],
- [6,164,'Sinh thái tương lai','Kho tuần hoàn',6]
-];
+// The atlas and saved celebrations use the eight original indices. A motif
+// changes only the current scene. Its production bonus survives later stages.
+const advances={
+ 2:{lessons:14,name:'Thời đồ sắt',invention:'Cối xay',bonus:1,motif:'mill',
+    benefit:'Xay 2 giỏ thực phẩm được 2 túi bột thay vì 1.',landmark:'Cánh quạt gỗ và trục sắt bên sân'},
+ 4:{lessons:27,name:'Đại hàng hải',invention:'Xe hàng',bonus:1,motif:'sail',
+    benefit:'Xe chở thêm 1 bánh mỗi chuyến khi có lối tới sân chung hoặc chợ.',landmark:'Cánh buồm vải trên cột gỗ'},
+ 5:{lessons:70,name:'Điện khí hóa',invention:'Lò bánh',bonus:1,motif:'light',
+    benefit:'Nướng 2 túi bột được 4 bánh thay vì 3.',landmark:'Đèn điện trên cột thép'},
+ 6:{lessons:164,name:'Sinh thái tương lai',invention:'Kho tuần hoàn',bonus:6,motif:'green',
+    benefit:'Mỗi làng có thêm 6 chỗ chứa bột và 6 chỗ chứa bánh.',landmark:'Giàn cây trên khung tái chế'}
+};
+const stages=periods.flatMap((p,period)=>{
+ const base={period,era:Math.max(0,period-4)};
+ const row={...base,name:p.name,lessons:p.lessons};
+ return advances[period]?[row,{...base,...advances[period]}]:[row];
+});
 export function timeline(s){
  const base=periodIndex(s),total=Object.values(s.counts).reduce((a,b)=>a+b,0);
- return periods.flatMap((p,i)=>{
-  const rows=[{name:p.name,open:base>=i}];
-  const tech=advances.find(a=>a[0]===i);
-  if(tech){
-   const [,lessons,name,invention,bonus]=tech;
-   rows.push({name,invention,lessons,bonus,open:base>i||base===i&&total>=lessons});
-  }
-  return rows;
- });
+ return stages.map(row=>({...row,open:base>row.period||
+  (base===row.period&&(!row.invention||total>=row.lessons))}));
 }
-export function epoch(s){return timeline(s).filter(row=>row.open).at(-1).name;}
+export function currentStage(s){return timeline(s).findLast(row=>row.open);}
+export function epoch(s){return currentStage(s).name;}
 export function technology(s,name){
  return timeline(s).find(row=>row.open&&row.invention===name)?.bonus||0;
 }
@@ -44,7 +49,7 @@ const communities={
   voice:'Thùng gỗ cũ thành kệ mới rồi. Kho của mình xếp thêm được sáu chiếc bánh đấy!'
  }
 };
-export function community(s){
- const current=timeline(s).filter(row=>row.open).at(-1);
- return communities[current.invention]||periods[periodIndex(s)];
+export function community(s){return stageCommunity(currentStage(s));}
+export function stageCommunity(current){
+ return communities[current.invention]||periods[current.period];
 }

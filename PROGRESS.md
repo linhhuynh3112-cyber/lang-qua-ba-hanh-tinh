@@ -1,10 +1,10 @@
 # Tiến độ phát triển
 
-**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #24](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/commit/327cc32801c49a64bc2443e75737d1881c55d670)
+**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #25](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/commit/946b29cc17bc9cbb5d9b92fa8237e948a450d832)
 
-**Mục 23 · Kho hàng, vận chuyển, giao thương và cung cầu** đang chờ duyệt trên [nhánh codex/bakery-deliveries](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pulls?q=is%3Apr+head%3Acodex%2Fbakery-deliveries). Sau khi GitHub xác nhận hợp nhất, chuyển sang [mục 24 · Mở rộng 12 thời kỳ và cây công nghệ](ROADMAP.md).
+**Mục 24 · Mở rộng 12 thời kỳ và cây công nghệ** đang chờ duyệt trên [nhánh codex/epoch-tree](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pulls?q=is%3Apr+head%3Acodex%2Fepoch-tree). Khi GitHub xác nhận hợp nhất, chuyển sang [mục 25 · Quy hoạch, di chuyển, xoay và trang trí công trình](ROADMAP.md).
 
-[PR #15](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất tám PR riêng cho các mục 15–22. [PR #21](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/21) chỉ bổ sung tài liệu bàn giao.
+[PR #15](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất chín PR riêng cho các mục 15–23. [PR #21](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/21) chỉ bổ sung tài liệu bàn giao.
 
 | Mục | PR đã hợp nhất | Phạm vi đã đưa vào main | Điểm cần nhớ |
 |---|---|---|---|
@@ -16,8 +16,22 @@
 | 20 | [#22](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/22) | Lịch sinh hoạt, giờ nghỉ, phản ứng khi sân bị chặn và xem buổi khi theo chân. | [Ảnh sinh hoạt](docs/sinh-hoat-cu-dan.jpg). Giờ xem thử không đổi tiến trình. |
 | 21 | [#23](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/23) | Gia đình, bạn cùng làm, ký ức và hội thoại sau khi giúp cư dân. | [Ảnh kỷ niệm](docs/ky-niem-cu-dan.jpg). Chỉ làm qua lời nhờ của cư dân mới ghi công giúp người đó. |
 | 22 | [#24](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/24) | Dự báo ca, ba công thức, chọn lượng giao và đối soát kết quả theo cơ sở. | [Ảnh ca chế tạo](docs/chuoi-san-xuat.jpg). Hàng chung dùng cho cả ba làng. Bột và bánh ở từng bếp. |
+| 23 | [#25](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/25) | Xe bánh, sức chứa, đổi tuyến, giao cho trường, chợ hoặc làng khác. | Xe giữ chỗ tại kho gốc. Chỉ thanh toán khi người chơi xác nhận giao. |
 
-## Mục 23 trên nhánh chờ duyệt
+## Mục 24 trên nhánh chờ duyệt
+
+- Từ bản đồ, mở **Phát triển làng** hoặc **Sổ làng → Xem cây công nghệ**. [Chọn một phát minh](docs/cay-cong-nghe.jpg) để xem điều kiện và tác dụng. Chạm **Xem mốc kế tiếp** để tìm việc còn thiếu. Mỗi mốc có cảnh minh họa, lời kể, hoạt động và lối đến bài học, dự án hoặc nơi dùng phát minh.
+- Thử từ làng mới sau 13 bài đúng. Làm đúng bài thứ 14 ở bất kỳ môn nào để sang Thời đồ sắt. Xem cối xay ở sân chung và trường, vào bếp xay 2 giỏ thành 2 túi bột. Sang Thành thị cổ đại ở bài thứ 17, cối xay vẫn có tác dụng. Từ bài 27, xe chở thêm 1 bánh nếu có điểm giao có lối đi.
+- Chọn **Lò bánh** khi còn ở Đại hàng hải. Kiểm tra cả số bài và dự án Bữa cơm đầu làng. Khi đạt Thời công nghiệp và đủ 70 bài, [Điện khí hóa](docs/dien-khi-hoa.jpg) cho phép nướng 4 bánh từ 2 túi bột. [Đèn điện trong làng](docs/lang-co-dien.jpg) xuất hiện bên sân và trường. Sau Phiên chợ liên làng và đủ 164 bài, Kho tuần hoàn thêm 6 chỗ cho mỗi loại bột và bánh tại từng làng.
+- Giữ bốn cấp kỹ thuật và ba dự án. Tám thời kỳ nền giữ nguyên chỉ số lưu hoạt động cộng đồng, tiền thưởng một lần và hiệu ứng theo ca đến trước thời kỳ nền tiếp theo. Bốn mốc xen giữa dùng lại nhà và trang phục nền, thêm chi tiết ở sân và trường, đai áo, động tác, đạo cụ và lời thoại. Phát minh tự mở và được giữ ở các thời kỳ sau. Không thêm phí nghiên cứu, không đổi định dạng lưu. Làng cũ thiếu lịch sử vẫn giữ mốc đã đạt.
+
+### Kiểm thử mục 24
+
+- Node.js 22.24.0 trên Linux, `npm test` đạt 144/144, mốc trên main là 137/137. [7 bài mới](checks/epoch-tree.test.js) kiểm tra 12 mốc, 24 động tác, 36 lời thoại theo vai, trả lời lặp, điều kiện dự án khi thừa bài nhưng thiếu hàng, thưởng theo ca, bản lưu cũ và tác dụng phát minh tại ba làng. Đã chạy `node checks/offline.mjs --check`, `git diff --check` và `git diff --cached --check`.
+- Chromium 158 trên Linux mô phỏng 390 × 844 và 768 × 1024. Dùng chuột, bàn phím, cảm ứng, mở đủ 12 mốc, kiểm tra không tràn ngang, kéo, thu phóng, chọn ô, hỏi chuyện, theo chân và đổi buổi. Thử giảm chuyển động ở 768 × 1024. Đã thử nhấn đúp khi hai thẻ cùng mở hoạt động, tải lại ngoại tuyến và mở làng thiếu trường lịch sử.
+- Với bản lưu thử ở ngay trước từng ngưỡng phát minh, trả lời đúng câu Tiếng Anh thứ 14, 27, 70 và 164 trên Chromium 768 × 1024, kiểm tra tên mốc trên bản đồ và tải lại. Chưa chơi liên tục từ đầu đến cuối bằng trình duyệt, chưa thử trên iOS, Android thật hoặc với học sinh.
+
+## Mục 23 đã hợp nhất
 
 - Mở **Sổ làng → Chọn tuyến giao bánh**. Tại làng Người, Trái Đất, thung lũng, hạt giống 82, làm theo ví dụ nướng 3 bánh ở mục 22 bên dưới. Phiên chợ trả 4 vàng mỗi bánh, trường cần 2 bánh và trả 6 vàng mỗi bánh. Xếp 1 bánh đi chợ, đổi tuyến tới trường rồi tải lại. Vào **Sổ làng → Theo dõi chuyến xe** để giao. Kho còn 2 bánh, ví tăng 6 vàng, trường cần thêm 1 bánh.
 - Mỗi làng có một xe. Chọn 1 bánh hoặc số tối đa theo tải xe, bánh trong kho và nơi nhận. Khi xếp xe, bánh rời kho và giữ chỗ để có thể trả về. Sổ cộng bánh trong kho và trên xe của từng làng. Tiếp tế chỉ chuyển bánh giữa hai bếp, không trả vàng. Ví và thực phẩm vẫn dùng chung.

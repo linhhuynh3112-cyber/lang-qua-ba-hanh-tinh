@@ -7,6 +7,8 @@ const workplaces={
 };
 const home=['sweep','tea','shuttle'];
 export const activityNames={
+ grind:'Đang xay hạt',sift:'Đang rây bột',hoist:'Đang kéo buồm',chart:'Đang vẽ hải đồ',
+ bake:'Đang canh lò bánh',circuit:'Đang thử mạch đèn',replant:'Đang trồng cây trong thùng cũ',reuse:'Đang ghép kệ gỗ',
  meal:'Đang ăn trưa',sleep:'Đang ngủ',
  berrySort:'Đang nhặt quả rừng',trackSketch:'Đang vẽ dấu chân thú',seedSow:'Đang gieo hạt giống',potCoil:'Đang cuộn đất làm vò',
  ingotWeigh:'Đang cân thỏi đồng',claySeal:'Đang lăn dấu lên đất sét',olivePress:'Đang ép dầu',scrollRead:'Đang mở cuộn bản thảo',
@@ -60,6 +62,40 @@ export function paintActivity(c,p,x,y,h){
  };
 
  switch(p.activity){
+ case 'grind':
+  for(const dy of [-.11,-.20])block(.17,dy,.33,.08,.055,'#c8c5b3','#918b7d','#64594b');
+  line(.34,-.22,.34,-.34,wood);
+  line(.34,-.34,.18+.28*wave,-.36,wood,.05);dot(.18+.28*wave,-.36,.042,gold);break;
+ case 'sift':
+  basket();
+  block(.11+.14*wave,-.44,.32,.055,.05,paper,'#aa794a',wood);
+  for(let i=0;i<4;i++)dot(.23+i*.055,-.35+.12*((p.beat*4+i*.29)%1),.014,paper);
+  break;
+ case 'hoist':
+  line(.44,-.11,.44,-.72,wood);
+  face([[.42,-.69+.13*wave],[.42,-.24+.08*wave],[.18,-.25+.08*wave]],paper);
+  line(.42,-.68,.17,-.38+.14*wave,gold,.022);break;
+ case 'chart':
+  block(.14,-.52,.37,.23,.04,paper,'#82d3da','#387a94');
+  dot(.23,-.44,.044,green);dot(.42,-.37,.032,green);
+  line(.20,-.33,.23+.23*wave,-.34-.12*wave,wood,.02);break;
+ case 'bake':
+  block(.17,-.34,.36,.27,.06,'#abd2cd','#436170','#303f53');
+  rect(.20,-.3,.30,.15,'#e46d30');
+  for(let i=0;i<4;i++)dot(.24+.07*i,-.20-.033*wave,.033,paper);
+  line(.20,-.12,.49,-.12,gold);break;
+ case 'circuit':
+  block(.14,-.28,.38,.13,.04,'#86beba','#2b776d','#294857');
+  line(.20,-.30,.34,-.30-.07*(1-wave),wood);
+  if(wave>.65)dot(.43,-.38,.14,'#ffdd6655');
+  dot(.43,-.38,.078,wave>.65?'#fff185':'#abb6be');break;
+ case 'replant':
+  basket();line(.32,-.22,.32,-.52+.09*wave,green,.026);
+  dot(.26,-.46+.09*wave,.063,green);dot(.37,-.51+.09*wave,.065,'#9bd44d');break;
+ case 'reuse':
+  for(const x of [.20,.47])block(x,-.40,.044,.34,.03,paper,wood,'#5b402e');
+  for(const y of [-.13,-.27,-.54+.13*wave])block(.17,y,.37,.047,.045,paper,'#b58143',wood);
+  break;
  case 'berrySort':
   basket();
   for(let i=0;i<4;i++)dot(.22+i*.06,-.235,.033,i%2?'#b54d55':'#873f57');
