@@ -1,8 +1,8 @@
-# Lộ trình nâng cấp Làng Qua Ba Hành Tinh
+# Lộ trình nâng cấp Làng Trạng
 
 Làm lần lượt từ mục 15 đến 38. Cột ưu tiên giữ nguyên đánh giá ban đầu, không đổi thứ tự thực hiện. P0 là trọng tâm, P1 là phần mở rộng và P2 là hướng kỹ thuật cần đánh giá. Xem [tiến độ và PR thực tế](PROGRESS.md) trước khi chọn việc.
 
-Tên và thứ tự dưới đây theo đề xuất ban đầu. Cột cuối là gợi ý kiểm chứng khi triển khai, không phải kết quả đã nghiệm thu. Nhiều cơ chế đã có bản thử trong [PR #15](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/15). Hãy kiểm tra phần đã có trước khi bổ sung.
+Tên và thứ tự dưới đây theo đề xuất ban đầu. Cột cuối là gợi ý kiểm chứng khi triển khai, không phải kết quả đã nghiệm thu. Nhiều cơ chế đã có bản thử trong [PR #15](https://github.com/linhhuynh3112-cyber/lang-trang/pull/15). Hãy kiểm tra phần đã có trước khi bổ sung.
 
 | Mục | Nội dung | Ưu tiên | Cách kiểm chứng đề xuất |
 |---|---|---|---|

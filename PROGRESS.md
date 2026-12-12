@@ -1,35 +1,50 @@
 # Tiến độ phát triển
 
-**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #36](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/commit/0301aa598c0405b19dbae89790994e7e440facef)
+**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #37](https://github.com/linhhuynh3112-cyber/lang-trang/commit/cda5f48a1edb556a2aebcf6a24c90d279442848e)
 
-**Mục 35 · Hệ thống phụ huynh và báo cáo** đang chờ duyệt trên [nhánh codex/parent-report](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pulls?q=is%3Apr+head%3Acodex%2Fparent-report). Sau khi GitHub xác nhận hợp nhất, chuyển sang [mục 36 · PWA và chơi ngoại tuyến](ROADMAP.md).
+**Mục 36 · PWA và chơi ngoại tuyến** đang chờ duyệt trên [nhánh codex/lang-trang-offline](https://github.com/linhhuynh3112-cyber/lang-trang/pulls?q=is%3Apr+head%3Acodex%2Flang-trang-offline). Sau khi GitHub xác nhận hợp nhất, chuyển sang [mục 37 · Chuyển đổi hệ thống đồ họa 3D](ROADMAP.md).
 
-[PR #15](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất 20 PR riêng cho các mục 15–34. [PR #21](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/21) chỉ bổ sung tài liệu bàn giao.
+[PR #15](https://github.com/linhhuynh3112-cyber/lang-trang/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất 21 PR riêng cho các mục 15–35. [PR #21](https://github.com/linhhuynh3112-cyber/lang-trang/pull/21) chỉ bổ sung tài liệu bàn giao.
 
 | Mục | PR đã hợp nhất | Phạm vi đã đưa vào main | Điểm cần nhớ |
 |---|---|---|---|
-| 15 | [#16](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/16) | Tái sử dụng nền khi kéo bản đồ, điều chỉnh độ nét theo tải. | Dùng [phép đo bản đồ](tools/map-benchmark.mjs) để so cùng máy. Thời gian vẽ không phải FPS trên máy thật. |
-| 16 | [#17](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/17) | Sổ lưu làng, mốc tự động, xuất và khôi phục. | Dữ liệu lưu cục bộ. Xem [quy trình khôi phục](README.md#lưu-và-khôi-phục-làng). |
-| 17 | [#18](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/18) | Tìm đường, nhường nhau, theo chân và giãn khoảng cách công trình đầu game. | Giữ bố cục bản lưu cũ. [Ảnh đối chiếu](docs/loi-di-lang.jpg). |
-| 18 | [#19](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/19) | Bóng sát chân, đèn, phản chiếu, thời tiết và ánh sáng theo giờ. | [Cùng cảnh ở ba thời điểm](docs/anh-sang-18.jpg). Chưa kiểm tra trực tiếp trên iOS và Android. |
-| 19 | [#20](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/20) | [Kết quả ca](docs/ca-lam-viec.jpg) và ba bước sản xuất cho tám loại cơ sở. | Chỉ xem lại ca gần nhất trong phiên ở làng hiện tại. Đã thử vườn và trường trên Chromium mô phỏng, sáu loại khác có kiểm thử hàm vẽ. |
-| 20 | [#22](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/22) | Lịch sinh hoạt, giờ nghỉ, phản ứng khi sân bị chặn và xem buổi khi theo chân. | [Ảnh sinh hoạt](docs/sinh-hoat-cu-dan.jpg). Giờ xem thử không đổi tiến trình. |
-| 21 | [#23](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/23) | Gia đình, bạn cùng làm, ký ức và hội thoại sau khi giúp cư dân. | [Ảnh kỷ niệm](docs/ky-niem-cu-dan.jpg). Chỉ làm qua lời nhờ của cư dân mới ghi công giúp người đó. |
-| 22 | [#24](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/24) | Dự báo ca, ba công thức, chọn lượng giao và đối soát kết quả theo cơ sở. | [Ảnh ca chế tạo](docs/chuoi-san-xuat.jpg). Hàng chung dùng cho cả ba làng. Bột và bánh ở từng bếp. |
-| 23 | [#25](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/25) | Xe bánh, sức chứa, đổi tuyến, giao cho trường, chợ hoặc làng khác. | Xe giữ chỗ tại kho gốc. Chỉ thanh toán khi người chơi xác nhận giao. |
-| 24 | [#26](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/26) | Cây công nghệ 12 mốc, bốn phát minh và thay đổi trong làng. | Giữ tám thời kỳ nền, bốn cấp kỹ thuật và các điều kiện dự án. |
-| 25 | [#27](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/27) | Xem trước, chuyển, xoay và trang trí công trình. | Công trình đầu làng giữ vị trí. Kiểm tra đường đi và lối vào trước khi xác nhận. |
-| 26 | [#28](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/28) | Theo dấu, quan sát con vật và ghi sổ tay theo địa hình từng làng. | Giữ thứ tự địa điểm cũ. Quan sát một nơi là đủ để tìm hạt tại làng đó. |
-| 27 | [#29](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/29) | Tìm manh mối qua ba làng, mở thư của bà Thu và ngắm chậu hoa ba màu. | Một dấu bất kỳ tại mỗi làng là đủ. Kỷ vật không tốn ô xây dựng. |
-| 28 | [#30](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/30) | Đọc thư của Vy, chia ruy băng và chọn diều cho bạn mới ở từng làng. | Mỗi bước thưởng một lần theo môn, giữ nguyên câu luyện tập đang làm. |
-| 29 | [#31](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/31) | Tự điều chỉnh độ khó và xếp lịch ôn cho 45 kỹ năng. | Giữ câu đang làm và mức cố định của từng môn. |
-| 30 | [#32](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/32) | Bốn hội theo mùa của mỗi làng, sổ dấu và góp bánh mời khách. | Đổi mùa không mở lại lượt góp bánh trong ngày. |
-| 31 | [#33](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/33) | Làm cờ, đèn hoặc bồn hoa trong phòng và đặt ngoài cửa. | Một món cho mỗi công trình. Mẫu chưa đặt chỉ giữ khi đang làm. |
-| 32 | [#34](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/34) | Cối đá trăng, Lò gương và chuyển bột, bánh hai chiều giữa các bếp. | Tàu giao ngay khi xác nhận. Bánh trên xe giữ chỗ ở bếp gốc. |
-| 33 | [#35](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/35) | Thanh điều hướng, bảng Làng em, nhập số và điều khiển bằng bàn phím. | Chữ số chưa nộp chỉ giữ khi đang làm bài. |
-| 34 | [#36](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/36) | Nhạc nền và tiếng môi trường theo cảnh, âm lượng riêng cho bốn kênh. | Cài đặt âm thanh ở từng trình duyệt. Khi mở lại, chạm hoặc nhấn phím để phát nhạc. |
+| 15 | [#16](https://github.com/linhhuynh3112-cyber/lang-trang/pull/16) | Tái sử dụng nền khi kéo bản đồ, điều chỉnh độ nét theo tải. | Dùng [phép đo bản đồ](tools/map-benchmark.mjs) để so cùng máy. Thời gian vẽ không phải FPS trên máy thật. |
+| 16 | [#17](https://github.com/linhhuynh3112-cyber/lang-trang/pull/17) | Sổ lưu làng, mốc tự động, xuất và khôi phục. | Dữ liệu lưu cục bộ. Xem [quy trình khôi phục](README.md#lưu-và-khôi-phục-làng). |
+| 17 | [#18](https://github.com/linhhuynh3112-cyber/lang-trang/pull/18) | Tìm đường, nhường nhau, theo chân và giãn khoảng cách công trình đầu game. | Giữ bố cục bản lưu cũ. [Ảnh đối chiếu](docs/loi-di-lang.jpg). |
+| 18 | [#19](https://github.com/linhhuynh3112-cyber/lang-trang/pull/19) | Bóng sát chân, đèn, phản chiếu, thời tiết và ánh sáng theo giờ. | [Cùng cảnh ở ba thời điểm](docs/anh-sang-18.jpg). Chưa kiểm tra trực tiếp trên iOS và Android. |
+| 19 | [#20](https://github.com/linhhuynh3112-cyber/lang-trang/pull/20) | [Kết quả ca](docs/ca-lam-viec.jpg) và ba bước sản xuất cho tám loại cơ sở. | Chỉ xem lại ca gần nhất trong phiên ở làng hiện tại. Đã thử vườn và trường trên Chromium mô phỏng, sáu loại khác có kiểm thử hàm vẽ. |
+| 20 | [#22](https://github.com/linhhuynh3112-cyber/lang-trang/pull/22) | Lịch sinh hoạt, giờ nghỉ, phản ứng khi sân bị chặn và xem buổi khi theo chân. | [Ảnh sinh hoạt](docs/sinh-hoat-cu-dan.jpg). Giờ xem thử không đổi tiến trình. |
+| 21 | [#23](https://github.com/linhhuynh3112-cyber/lang-trang/pull/23) | Gia đình, bạn cùng làm, ký ức và hội thoại sau khi giúp cư dân. | [Ảnh kỷ niệm](docs/ky-niem-cu-dan.jpg). Chỉ làm qua lời nhờ của cư dân mới ghi công giúp người đó. |
+| 22 | [#24](https://github.com/linhhuynh3112-cyber/lang-trang/pull/24) | Dự báo ca, ba công thức, chọn lượng giao và đối soát kết quả theo cơ sở. | [Ảnh ca chế tạo](docs/chuoi-san-xuat.jpg). Hàng chung dùng cho cả ba làng. Bột và bánh ở từng bếp. |
+| 23 | [#25](https://github.com/linhhuynh3112-cyber/lang-trang/pull/25) | Xe bánh, sức chứa, đổi tuyến, giao cho trường, chợ hoặc làng khác. | Xe giữ chỗ tại kho gốc. Chỉ thanh toán khi người chơi xác nhận giao. |
+| 24 | [#26](https://github.com/linhhuynh3112-cyber/lang-trang/pull/26) | Cây công nghệ 12 mốc, bốn phát minh và thay đổi trong làng. | Giữ tám thời kỳ nền, bốn cấp kỹ thuật và các điều kiện dự án. |
+| 25 | [#27](https://github.com/linhhuynh3112-cyber/lang-trang/pull/27) | Xem trước, chuyển, xoay và trang trí công trình. | Công trình đầu làng giữ vị trí. Kiểm tra đường đi và lối vào trước khi xác nhận. |
+| 26 | [#28](https://github.com/linhhuynh3112-cyber/lang-trang/pull/28) | Theo dấu, quan sát con vật và ghi sổ tay theo địa hình từng làng. | Giữ thứ tự địa điểm cũ. Quan sát một nơi là đủ để tìm hạt tại làng đó. |
+| 27 | [#29](https://github.com/linhhuynh3112-cyber/lang-trang/pull/29) | Tìm manh mối qua ba làng, mở thư của bà Thu và ngắm chậu hoa ba màu. | Một dấu bất kỳ tại mỗi làng là đủ. Kỷ vật không tốn ô xây dựng. |
+| 28 | [#30](https://github.com/linhhuynh3112-cyber/lang-trang/pull/30) | Đọc thư của Vy, chia ruy băng và chọn diều cho bạn mới ở từng làng. | Mỗi bước thưởng một lần theo môn, giữ nguyên câu luyện tập đang làm. |
+| 29 | [#31](https://github.com/linhhuynh3112-cyber/lang-trang/pull/31) | Tự điều chỉnh độ khó và xếp lịch ôn cho 45 kỹ năng. | Giữ câu đang làm và mức cố định của từng môn. |
+| 30 | [#32](https://github.com/linhhuynh3112-cyber/lang-trang/pull/32) | Bốn hội theo mùa của mỗi làng, sổ dấu và góp bánh mời khách. | Đổi mùa không mở lại lượt góp bánh trong ngày. |
+| 31 | [#33](https://github.com/linhhuynh3112-cyber/lang-trang/pull/33) | Làm cờ, đèn hoặc bồn hoa trong phòng và đặt ngoài cửa. | Một món cho mỗi công trình. Mẫu chưa đặt chỉ giữ khi đang làm. |
+| 32 | [#34](https://github.com/linhhuynh3112-cyber/lang-trang/pull/34) | Cối đá trăng, Lò gương và chuyển bột, bánh hai chiều giữa các bếp. | Tàu giao ngay khi xác nhận. Bánh trên xe giữ chỗ ở bếp gốc. |
+| 33 | [#35](https://github.com/linhhuynh3112-cyber/lang-trang/pull/35) | Thanh điều hướng, bảng Làng em, nhập số và điều khiển bằng bàn phím. | Chữ số chưa nộp chỉ giữ khi đang làm bài. |
+| 34 | [#36](https://github.com/linhhuynh3112-cyber/lang-trang/pull/36) | Nhạc nền và tiếng môi trường theo cảnh, âm lượng riêng cho bốn kênh. | Cài đặt âm thanh ở từng trình duyệt. Khi mở lại, chạm hoặc nhấn phím để phát nhạc. |
+| 35 | [#37](https://github.com/linhhuynh3112-cyber/lang-trang/pull/37) | Báo cáo phụ huynh theo ngày, môn và kỹ năng, nhật ký và in. | Giữ tối đa 300 câu trên máy. |
 
-## Mục 35 trên nhánh chờ duyệt
+## Mục 36 trên nhánh chờ duyệt
+
+- Đổi tên thành **[Làng Trạng](docs/lang-trang.jpg)** ở màn hình đầu, tiêu đề, ứng dụng và bản in của phụ huynh. Kho đã chuyển sang [lang-trang](https://github.com/linhhuynh3112-cyber/lang-trang) trong lúc làm mục 36. Cập nhật đường dẫn Pages trong tài liệu. Giữ khóa lưu cũ, lịch sử, luật thưởng và kho chung.
+- Mở **Cài đặt → [Chơi ngoại tuyến](docs/choi-ngoai-tuyen.jpg)** hoặc xem ngay khi bắt đầu. Đợi tín hiệu sẵn sàng, ngắt mạng, đóng rồi mở lại game. Có thể cài bằng nút của trình duyệt nếu được hỗ trợ. Xem [cách cài và sao lưu](README.md#cài-làng-trạng-và-chơi-ngoại-tuyến).
+- Mỗi phiên bản có bộ nhớ đệm riêng theo đường dẫn game. Kiểm tra SHA-256 khi tải 461 tệp, kiểm tra danh sách đã lưu trước khi báo sẵn sàng, hỗ trợ tải bù và phát từng đoạn âm thanh ngoại tuyến. Nếu bản mới tải lỗi, giữ bản đang chơi. Khi thấy **[Đã tải bản mới](docs/ban-cap-nhat.jpg)**, hoàn tất thao tác rồi đóng tất cả cửa sổ game và mở lại. Tránh tự tải lại giữa bài. Chữ số chưa gửi vẫn chỉ có trong phiên.
+- Sau khi sửa dist, chạy `node checks/offline.mjs` trước `npm test`. Kiểm thử tự động phát hiện cả thay đổi trong mã xử lý ngoại tuyến chưa cập nhật danh sách.
+
+### Kiểm thử mục 36
+
+- Linux, Node.js 22.24.0, `npm test` đạt 233/233 so với 226/226 trên main. [Bảy bài mới](checks/offline.test.js) kiểm tra danh sách, manifest, lỗi cài đặt, dọn đúng phạm vi, tải bù, liên kết có tham số, âm thanh và trạng thái hiển thị. Đạt `node checks/offline.mjs --check`, `git diff --check` và `git diff --cached --check`.
+- [Kịch bản ngoại tuyến](tools/offline-smoke.mjs) trên Chromium 158, Playwright Core 1.66.0 mô phỏng 390 × 844 và 768 × 1024, giảm chuyển động ở cỡ lớn. Dùng chuột, cảm ứng và bàn phím. Thử làng mới và làng cũ thiếu lịch sử ở đường dẫn con như Pages. Mở lại khi mất mạng, làm Toán từ 28 lên 40 vàng, bắt đầu câu thứ hai, mở hai thẻ, trả HTML cũ cho bản mới rồi thử lại với tệp đúng. Đóng cả hai và mở lại ngoại tuyến. Toàn bộ bản lưu khớp, còn 20 năng lượng và 8 ngoại giao. Chạy lại điều hướng, âm thanh và báo cáo phụ huynh.
+- Thử riêng bản main sau #37 trên máy chủ cục bộ ở 320 × 568. Ngắt mạng khi bản mới đang tải vẫn mở bản cũ. Đợi tải xong rồi đóng và mở lại ngoại tuyến thấy tên mới, câu Toán và chuỗi dữ liệu lưu giữ nguyên. Thử chuyển từ đường dẫn cũ sang `/lang-trang/` trên cùng máy chủ và cùng hồ sơ trình duyệt, tải lại bộ ngoại tuyến ở địa chỉ mới, mở lại khi ngắt mạng và so khớp bản lưu. Thử tải lần đầu với tệp tiếng Anh sai và tải lại thành công. Chromium không báo lỗi manifest hay điều kiện cài đặt.
+- Chưa cài trực tiếp trên iOS, Android hay thử với học sinh. Chưa kiểm tra bản triển khai Pages sau hợp nhất. Trình duyệt có thể thu hồi dữ liệu và ứng dụng đã cài có thể có vùng lưu riêng.
+
+## Mục 35 đã hợp nhất
 
 - Mở **Cài đặt → Góc phụ huynh → [Báo cáo luyện tập](docs/bao-cao-luyen-tap.jpg)**. Chọn hôm nay, 7 ngày hoặc 30 ngày theo lịch máy, xem cả ba môn hoặc chọn từng môn. Mở **Kết quả theo kỹ năng** để xem những lần luyện cùng một kỹ năng. Thử câu hỏi ngắn với con, mở lại bài đang làm hoặc ôn một kỹ năng theo lịch. Khi có bài dở ở môn khác, báo cáo giữ nguyên bài đó.
 - Từ làng Người mới, chọn **Luyện tập → Toán**. Làm đúng ngay câu đầu. Chọn **Luyện thêm** sau mỗi câu. Câu hai thử sai rồi tự sửa, câu ba thử sai và dùng gợi ý rồi sửa đúng. Câu bốn chọn gợi ý, làm bước đầu rồi xem lời giải. [Nhật ký từng câu](docs/nhat-ky-tung-cau.jpg) ghi 3 câu đúng, mỗi cách 1 câu, và 1 bài mẫu. Có 2 câu dùng gợi ý, gồm cả bài mẫu. Ví tăng từ 28 lên 65 vàng, vẫn còn 20 năng lượng và 8 điểm ngoại giao.

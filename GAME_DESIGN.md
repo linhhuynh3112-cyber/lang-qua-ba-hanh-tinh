@@ -1,4 +1,4 @@
-# Thiết kế Làng Qua Ba Hành Tinh
+# Thiết kế Làng Trạng
 
 Trẻ lớp 4 vào vai thị trưởng. Mục tiêu thiết kế là để trẻ thấy mình vừa giúp ai, quyết định đó làm thay đổi điều gì trong làng và còn việc gì đáng quay lại vào ngày mai. Thế giới gồm Trái Đất, Mặt Trăng và Sao Hỏa.
 

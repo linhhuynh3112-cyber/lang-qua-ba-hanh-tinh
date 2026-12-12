@@ -1,10 +1,10 @@
 # Bắt đầu phiên phát triển mới
 
-[Kho mã](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh) · [Game trên GitHub Pages](https://linhhuynh3112-cyber.github.io/lang-qua-ba-hanh-tinh/) · [PR đang mở](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pulls) · [GitHub Actions](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/actions)
+[Kho mã](https://github.com/linhhuynh3112-cyber/lang-trang) · [Game trên GitHub Pages](https://linhhuynh3112-cyber.github.io/lang-trang/) · [PR đang mở](https://github.com/linhhuynh3112-cyber/lang-trang/pulls) · [GitHub Actions](https://github.com/linhhuynh3112-cyber/lang-trang/actions)
 
 ## Câu lệnh có thể dán vào phiên mới
 
-> Tiếp tục phát triển Làng Qua Ba Hành Tinh tại https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh. Đọc AGENTS.md, HANDOFF.md, PROGRESS.md, ROADMAP.md và GAME_DESIGN.md trên nhánh main mới nhất. Đối chiếu trạng thái PR với GitHub. Làm hoàn chỉnh đúng một mục kế tiếp, cập nhật tiến độ, kiểm thử và mở một PR để tôi duyệt. Không tự merge. Nếu đã có PR cho mục đó thì kiểm tra PR hiện có để tránh làm trùng.
+> Tiếp tục phát triển Làng Trạng tại https://github.com/linhhuynh3112-cyber/lang-trang. Đọc AGENTS.md, HANDOFF.md, PROGRESS.md, ROADMAP.md và GAME_DESIGN.md trên nhánh main mới nhất. Đối chiếu trạng thái PR với GitHub. Làm hoàn chỉnh đúng một mục kế tiếp, cập nhật tiến độ, kiểm thử và mở một PR để tôi duyệt. Không tự merge. Nếu đã có PR cho mục đó thì kiểm tra PR hiện có để tránh làm trùng.
 
 ## Chọn đúng việc
 

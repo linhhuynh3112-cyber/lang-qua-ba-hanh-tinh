@@ -88,7 +88,7 @@ export function preparePrint(dialog){
  paper.querySelectorAll('.family-filter,.family-print,button').forEach(el=>el.remove());
  paper.querySelectorAll('details').forEach(el=>el.open=true);
  const title=document.createElement('h1');
- title.textContent='Làng Qua Ba Hành Tinh · Báo cáo luyện tập';
+ title.textContent='Làng Trạng · Báo cáo luyện tập';
  paper.prepend(title);
  document.body.append(paper);
  window.addEventListener('afterprint',()=>paper.remove(),{once:true});

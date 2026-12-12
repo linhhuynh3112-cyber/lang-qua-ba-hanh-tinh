@@ -1,3 +1,4 @@
+import {offlinePanel,connectOffline} from './pwa.js';
 import {dock,villageMenu,fitPanels,navigateDock,submitField} from './navigation.js';
 import {canReplay,report,replayCard} from './production.js';
 import {inspect,archive,exclusive,commit,replaceSave,message as storageMessage,stale} from './save-history.js';
@@ -257,10 +258,10 @@ function startScreen(action,value){
  const p=setup.phase,r=RACES[setup.race],art=PLANETS[setup.planet];
  const steps=p? `<ol class="steps"><li class="${p===1?'current':'done'}">Thế giới</li><li class="${p===2?'current':''}">Thị trưởng</li></ol>`:'';
  const content=p===0?
-  `<div class="welcome-content"><span class="crest"><img src="./assets/blocks/hall.webp" alt=""></span><h1>Làng Qua<br><span>Ba Hành Tinh</span></h1><p>Em làm bài, xây làng và cùng cư dân khám phá ba hành tinh.</p>
+  `<div class="welcome-content"><span class="crest"><img src="./assets/blocks/hall.webp" alt=""></span><h1>Làng <span>Trạng</span></h1><p>Em làm bài, xây làng và cùng cư dân khám phá ba hành tinh.</p>
    ${button('step','Bắt đầu xây làng','button primary large','1')}${warning?'<p class="save-warning">'+escape(warning)+'</p>':''}
    ${button('saves','Sổ lưu làng · Khôi phục','button secondary')}
-   <div class="preview-subjects"><span>${icon('coin')} Toán lớp 4</span><span>${icon('energy')} Tiếng Việt lớp 4</span><span>${icon('flag')} A1 Movers</span></div></div>`:
+   <div class="preview-subjects"><span>${icon('coin')} Toán lớp 4</span><span>${icon('energy')} Tiếng Việt lớp 4</span><span>${icon('flag')} A1 Movers</span></div>${offlinePanel()}</div>`:
   p===1?
    `${steps}<h2>Tạo thế giới</h2><p>Em muốn đặt ngôi làng đầu tiên ở đâu?</p><div class="planet-choices">${Object.entries(PLANETS).map(([k,x])=>`<button type="button" class="choice planet-choice${setup.planet===k?' active':''}" data-act="planet" data-value="${k}"${selected(setup.planet===k)}>${sphere(k)}<span>${x.name}</span></button>`).join('')}</div>
    <h3>Địa hình</h3>${terrainChoices(setup.terrain)}<p class="details">${TERRAINS[setup.terrain].story}</p>
@@ -271,6 +272,7 @@ function startScreen(action,value){
    <div class="gender"><span>Thị trưởng</span><div><button type="button" class="choice${setup.gender==='female'?' active':''}" data-act="gender" data-value="female"${selected(setup.gender==='female')}>Nữ</button><button type="button" class="choice${setup.gender==='male'?' active':''}" data-act="gender" data-value="male"${selected(setup.gender==='male')}>Nam</button></div></div>
    <div class="actions">${button('step','Quay lại','button secondary','1')}${button('start','Tạo làng','button primary')}</div>`;
  app.innerHTML=`<main class="setup-page"><section class="cover ${setup.planet}" aria-label="${art.name} · ${signs[setup.terrain]}"><div class="cover-note">${p?`${sphere(setup.planet)}<div><strong>${art.name}</strong><span>${art.story}</span></div>`:`<div class="village-stamp">${icon('leaf')} Làng Bên Suối</div>`}</div></section><section class="setup-content" aria-label="Thiết lập trò chơi">${content}</section></main><div class="toast" role="status"></div>`;
+ offline.refresh();
  if(action){
   const next=action==='step'?app.querySelector('.setup-content h2,.setup-content h1'):[...app.querySelectorAll('button[data-act]')].find(b=>b.dataset.act===action&&b.dataset.value===value);
   if(next?.matches('h1,h2'))next.tabIndex=-1;
@@ -503,6 +505,7 @@ function renderDialog(){
  }else neighbourScene=null;
  audio.sync();
  refreshAudio();
+ if(layer==='settings')offline.refresh();
  dialog.querySelector('.panel-body').scrollTop=former;
  if(layer==='model')model(dialog.querySelector('.town-model'),activeVillage(state),turn,picked||{x:0,y:0});
  if(layer==='kite')paintKitePanel(dialog);
@@ -1173,7 +1176,7 @@ function refreshAudio(){
  }
 }
 function settingsPanel(){
- return {title:'Cài đặt',glyph:'settings',body:`<div class="settings"><details class="map-performance"><summary>Độ mượt bản đồ</summary>${frameReport()}</details>${button('parent','Góc phụ huynh · Báo cáo luyện tập','button secondary')}${audioPanel()}
+ return {title:'Cài đặt',glyph:'settings',body:`<div class="settings">${offlinePanel()}<details class="map-performance"><summary>Độ mượt bản đồ</summary>${frameReport()}</details>${button('parent','Góc phụ huynh · Báo cáo luyện tập','button secondary')}${audioPanel()}
   <label class="setting-row motion-option"><input type="checkbox" id="reduce-field" ${preferences.getItem('lang-motion')==='reduce'?'checked':''}> Giảm chuyển động</label>
   <label class="setting-row"><span><strong>Bầu trời trong làng</strong><br>Tự đổi theo ngày và mùa trong game.</span><select id="sky-preset"><option value="">Tự nhiên</option>${skies[state.active].map(([v,n])=>`<option value="${v}" ${scene.skyPreset===v?'selected':''}>${n}</option>`).join('')}</select></label>
   ${canSpaceVillage(activeVillage(state))?`<div class="setting-row"><div><strong>Làng mở đầu</strong><p>Giãn nhà, trường và vườn để chừa thêm lối đi.</p></div>${button('space-village','Giãn bố cục','button secondary')}</div>`:''}
@@ -1502,6 +1505,7 @@ const menuActions={
  crop:op=>transact(s=>tend(s,activeVillage(s),op),()=>{show('economy');sound('good');}),
  'wild-view':()=>{close();const trail=scene.woodTrail;if(trail.length){[scene.cx,scene.cy]=trail[Math.floor(trail.length*.7)];scene.zoom=2;}},
  'see-service':()=>{close();scene.cx=-1;scene.cy=0;scene.zoom=Math.max(1.6,scene.zoom);picked={x:-1,y:0};plan=null;renderCallout();},
+ 'check-update':()=>offline.check(),'install-game':()=>offline.install(),
  village:()=>show('village'),quest:()=>show('quest'),world:()=>show('world'),settings:()=>show('settings'),about:()=>show('about'),reset:()=>show('reset'),
  coordinates:()=>show('coordinates'),close:()=>close(),filter:v=>{filter=v;renderDialog();},
  'build-pick':v=>{
@@ -1758,7 +1762,5 @@ window.addEventListener('storage',e=>{
  if(layer==='learn'&&learn.subject&&current.pending&&current.pending.serial!==learn.serial)resumeLesson(current.pending);
  if(dialog.open&&layer)renderDialog();
 });
-if('serviceWorker' in navigator){
- navigator.serviceWorker.register('./offline.js').catch(()=>console.info('Trình duyệt chưa hỗ trợ chơi ngoại tuyến.'));
-}
+const offline=connectOffline(toast);
 if(state){enterGame();mirror(state,true);}else startScreen();
