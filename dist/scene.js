@@ -11,7 +11,7 @@ import {paintTool} from './trade-art.js';
 import {buildProgress,carrier,cropStage,workLabels} from './village-work.js';
 import {groundScroll} from './ground-scroll.js';
 import {visibleTiles,indexTerrain,tileUnderPointer} from './map-view.js';
-import {frontage,festival,overhead,plotDetails} from './village-details.js';
+import {frontage,seedFlowers,festival,overhead,plotDetails} from './village-details.js';
 import {activityNames,meetNeighbours,paintActivity} from './resident-life.js';
 import {bindMapGestures} from './map-gestures.js';
 import {buildingImage,buildingRevision} from './era-buildings.js';
@@ -312,7 +312,13 @@ export class Scene {
  }
  paintItem(c,o,time=0){
   const {t,b}=o,{sx,sy,detail,stone}=t,u=this.unit(),earth=this.v.planet==='earth';
-  if(o.lights){paintPlazaLights(this,c,sx,sy,time);paintService(c,sx,sy,u,this.v.service,this.era,time);festival(c,sx,sy,u,this.festivalLights,this.festivalSeed||0);return;}
+  if(o.lights){
+   paintPlazaLights(this,c,sx,sy,time);
+   paintService(c,sx,sy,u,this.v.service,this.era,time);
+   festival(c,sx,sy,u,this.festivalLights,this.festivalSeed||0);
+   if(this.seedFlowers)seedFlowers(c,sx,sy,u,b.flipped);
+   return;
+  }
   if(o.ends&&paintBridge(c,sx,sy,u,b,o.ends,o.rail,this.era))return;
   if(o.rail)return;
   if(o.decor){

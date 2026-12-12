@@ -16,7 +16,7 @@ export function notebook(v,button){
  ${button('commons','Về Sổ làng','text-button')}`};
 }
 
-export function watchCard(site,button,round){
+export function watchCard(site,button,round,canReadSeed){
  return `<section class="build-inspector wildlife" aria-label="Quan sát thiên nhiên">
  <header><div><small>${site.label} · (${site.x}, ${site.y})</small><h2>${site.found?site.name:'Dấu vết lạ'}</h2></div>
  ${round('cancel-build','close','Dừng quan sát')}</header>
@@ -25,7 +25,8 @@ export function watchCard(site,button,round){
  <label>Xem buổi<select id="wild-hour"><option value="">Giờ làng</option><option value="sun">Sáng</option><option value="night">Tối</option></select></label>`:
  '<p class="animal-note">Chạm vào dấu tròn hoặc nhấn Enter để ghi vào sổ.</p>'}
  <div class="wild-actions">${button('nature','Sổ tay','button secondary')}
- ${site.found?button('survey-centre','Về điểm xem','button secondary'):button('observe','Quan sát','button primary')}</div></section>`;
+ ${site.found?button('survey-centre','Về điểm xem','button secondary'):button('observe','Quan sát','button primary')}</div>
+ ${site.found&&canReadSeed?button('seeds', 'Đọc manh mối','button primary'):''}</section>`;
 }
 
 function oval(c,x,y,w,h,fill,angle=0){

@@ -321,3 +321,30 @@
  .map-panels:has(.wildlife) #build-callout{width:100%}
  .nature article{padding:.65rem;gap:.65rem}
 }
+
+/* Bí mật của ba hạt giống */
+.wildlife > [data-act=seeds]{margin-top:8px;width:100%;min-height:44px}
+.seed-book .panel-body{padding:0;background:#fcf4df;color:#273e39}
+.seed-sky{margin:0;padding:16px 6px 12px;display:flex;list-style:none;position:relative;
+ background:linear-gradient(#162236b8,#193143e6),url(./assets/story-2-2.webp) center 44%/cover;border-bottom:3px solid #c79853}
+.seed-sky::before{content:"";position:absolute;top:44px;left:17%;right:17%;border-top:2px dashed #f9d788}
+.seed-sky li{flex:1;display:grid;justify-items:center;gap:3px;color:white;font-size:.9rem}
+.seed-sky .sphere{width:54px;margin:0 0 6px;box-shadow:0 0 0 2px #172d41}
+.seed-sky [aria-current] .sphere{outline:3px solid #ffda7f;outline-offset:2px}
+.seed-sky small{color:#ffe6a7;font-size:.8rem}
+.seed-page{padding:clamp(14px,3vw,24px);line-height:1.5}
+.seed-page>small{color:#35664f;font-weight:750;font-size:.9rem}
+.seed-page h3{margin:.6rem 0 .35rem;font:700 1.45rem Georgia,serif}
+.seed-page p{margin:.5rem 0 .8rem}
+.seed-page blockquote,.seed-note{padding:.75rem .9rem;margin:.8rem 0;background:#e5edcd;border-left:4px solid #497653;color:#254636}
+.seed-page blockquote{font:700 1.13rem/1.45 Georgia,serif}
+.seed-note{background:#fffcf3;border-color:#b47a31}
+.seed-note h4{display:flex;gap:6px;align-items:center;margin:0;color:#754321}
+.seed-note p{margin-bottom:0}
+.seed-seals{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:.8rem 0}
+.seed-seals button{flex-direction:column;padding:.55rem .1rem;font-size:.9rem}
+.seed-seals .icon{width:30px;height:30px;color:#775027}
+.seed-page summary,.seed-page .text-button{cursor:pointer;min-height:44px;padding:.65rem 0;font-weight:700}
+.seed-page details{margin-top:1rem;border-top:1px solid #ccb990}
+.seed-page>.text-button{display:block;margin-top:.5rem}
+.seed-routes{display:flex;flex-wrap:wrap;gap:.6rem}

@@ -107,3 +107,26 @@ export function plotDetails(c,x,y,u,b){
  }
  c.restore();
 }
+
+// One shared keepsake at the original plaza of each village.
+export function seedFlowers(c,x,y,u,flipped){
+ c.save();c.translate(x+(flipped?-.2:.2)*u,y+u*.11);c.scale(u/100,u/100);
+ const oval=(x,y,w,h,color,angle=0)=>{
+  c.beginPath();c.ellipse(x,y,w,h,angle,0,Math.PI*2);c.fillStyle=color;c.fill();
+ };
+ oval(0,1,20,5,'#3b261f66');
+ patch(c,[[-16,-10],[16,-10],[13,1],[0,5],[-13,1]],'#643c33');
+ patch(c,[[-14,-9],[14,-9],[11,0],[0,3],[-11,0]],'#c5633d');
+ oval(0,-9,18,6,'#87412f');oval(0,-11,18,6,'#ffc27b');oval(0,-11,15,4,'#673a30');
+ for(const [dx,dy,tint] of [[0,-32,'#ffdb50'],[-11,-23,'#ff7797'],[11,-23,'#80edff']]){
+  c.strokeStyle='#21583e';c.lineWidth=2.5;c.beginPath();c.moveTo(dx*.6,-10);c.lineTo(dx,dy);c.stroke();
+  for(const d of [-1,1])oval(dx*.75+4*d,-14,6,2.5,d===1?'#548f41':'#82bf46',-.55*d);
+  for(let i=0;i<5;i++){
+   const a=i*Math.PI*.4;
+   oval(dx+4*Math.sin(a),dy-4*Math.cos(a),4,4,'#653b39');
+   oval(dx+4*Math.sin(a),dy-4*Math.cos(a),3,3,tint);
+  }
+  oval(dx,dy,3,3,'#ba5628');oval(dx,dy-1,2,2,'#fff3a9');
+ }
+ c.restore();
+}

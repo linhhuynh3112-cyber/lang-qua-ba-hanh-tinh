@@ -22,7 +22,7 @@ const record=o=>o&&typeof o==='object'&&!Array.isArray(o);
 function validAdditions(s){
  if(s.reviews!==undefined&&(!record(s.reviews)||!Object.values(s.reviews).every(r=>r&&amount(r.step)&&r.step<4&&amount(r.due)&&Object.hasOwn(CURRENCIES,r.subject))))return false;
  const islands=s.seedIslands===undefined?[]:s.seedIslands;
- if(!Array.isArray(islands)||new Set(islands).size!==islands.length||!islands.every(p=>Object.hasOwn(s.worlds,p))||(s.seedStory??0)!==islands.length)return false;
+ if(!Array.isArray(islands)||new Set(islands).size!==islands.length||!islands.every(p=>typeof p==='string'&&Object.hasOwn(s.worlds,p))||(s.seedStory??0)!==islands.length)return false;
  return Object.values(s.worlds).every(v=>{
   if(v.pantry!==undefined&&(!record(v.pantry)||!Object.values(v.pantry).every(amount)))return false;
   if(!validFreight(s,v)||!validMemories(v))return false;

@@ -131,8 +131,8 @@ export function villageBook(s,button){
  ${button('bread-routes',v.freight?.lot?'Theo dõi chuyến xe':'Chọn tuyến giao bánh','button primary')}</section>
  <section><h3>12 thời kỳ</h3>${button('development','Xem cây công nghệ','button secondary')}</section>
  <section><h3>Sổ tay thiên nhiên</h3><p>Đã khảo sát ${new Set(v.foundSites).size}/3 địa điểm</p>${button('nature','Theo dấu con vật','button secondary')}</section>
- <section><h3>Bí mật ba hạt giống · ${s.seedStory||0}/3</h3><p>${['Một vỏ hạt khắc ba vòng tròn nằm bên đường. Khảo sát vùng đất quanh làng để tìm hạt đầu tiên.','Hạt thứ nhất phát ra tiếng ngân. Đến một hành tinh khác và khảo sát để tìm âm thanh đáp lại.','Hai hạt vẽ lên trời đường đi đến làng cuối cùng. Tìm hạt còn thiếu ở đó.','Ba mầm cây cùng vươn lên. Hóa ra bản đồ cổ ghi đường gửi giống cứu mùa giữa các làng.'][s.seedStory||0]}</p>
- ${s.seedIslands?.includes(s.active)?'Đã tìm thấy hạt tại đây.':action(s,button,'Tìm hạt sau khảo sát','seed')}</section>
+ <section><h3>Bí mật của ba hạt giống</h3><p>Đã tìm ${s.seedStory||0}/3 hạt</p>
+ ${button('seeds',s.seedStory===3?'Xem lại lời hẹn':s.seedStory?'Tiếp tục tìm hạt':'Mở hộp của bà Thu','button primary')}</section>
  <section><h3>Đơn xay bột</h3><p>Khách đặt ${orderSize(s)} túi, mỗi túi cần 2 giỏ. Em sẽ giao bao nhiêu giỏ để nhận ${orderSize(s)*3} vàng?</p>
  ${[4,6,8,10].map(n=>action(s,button,n+' giỏ','order/'+n)).join('')}</section>
  <section><h3>${['Hội hoa xuân','Hội thuyền hè','Hội trăng thu','Hội lửa đông'][Math.floor(((new Date().getUTCMonth()+11)%12)/3)]}</h3><p>Chia bánh với khách để nhận 3 điểm ngoại giao, mỗi ngày một lần.</p>${action(s,button,'Góp 1 bánh','fair')}</section>
