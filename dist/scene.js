@@ -18,6 +18,8 @@ import {visibleTiles,indexTerrain,tileUnderPointer} from './map-view.js';
 import {frontage,seedFlowers,festival,overhead,plotDetails} from './village-details.js';
 import {activityNames,meetNeighbours,paintActivity} from './resident-life.js';
 import {bindMapGestures} from './map-gestures.js';
+import {campArt} from './camp-art.js';
+import {isCamp} from './camp.js';
 import {buildingImage,buildingRevision} from './era-buildings.js';
 import {paintService,paintCargo} from './service-scene.js';
 import {stepEvent,paintEvent} from './life-events.js';
@@ -43,12 +45,18 @@ function line(c,points,color,width=1){
 function oval(c,x,y,rx,ry,color){
  c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=color;c.fill();
 }
-function drawBuilding(c,x,y,u,b,race,era,questGarden=false,period=4,motif){
+function drawBuilding(c,x,y,u,b,race,era,questGarden=false,period=4,motif,planet){
  if(b.type==='path'){
   polygon(c,[[x,y-u*.16],[x+u*.32,y],[x,y+u*.16],[x-u*.32,y]],'#efbf72');
   return;
  }
  if(b.type==='bridge'){paintBridge(c,x,y,u,b,[0,0],false,era);paintBridge(c,x,y,u,b,[0,0],true,era);return;}
+ if(isCamp(b.type,planet,race,period)){
+  const width=u*(1+.087*(b.level-1));
+  c.drawImage(campArt(b.type,b.gate??(b.flipped?0:1)),x-width/2,y-width,width,width*1.25);
+  plotDetails(c,x,y,u,b);
+  return;
+ }
  const name=questGarden?'garden-beds':b.type==='house'&&['fairy','woodland'].includes(race)?'wood-house':b.type;
  const img=buildingImage(name,era,period);
  if(!img?.naturalWidth)return;
@@ -361,7 +369,7 @@ export class Scene {
    const kite=b.starter&&b.type===this.kitePlan?.place;
    const progress=buildProgress(b);
    if(progress<1){
-    if(b.level>1)drawBuilding(c,sx,sy,u,{...b,level:b.level-1},this.race,this.era,questGarden,this.period,this.motif);
+    if(b.level>1)drawBuilding(c,sx,sy,u,{...b,level:b.level-1},this.race,this.era,questGarden,this.period,this.motif,this.v.planet);
     c.save();c.translate(sx,sy);c.scale(u,u);
     polygon(c,[[-.42,0],[0,-.2],[.42,0],[0,.2]],'#b98f5b');
     for(let i=0;i<3;i++){c.fillStyle='#906041';c.fillRect(-.31+i*.09,-.03,.075,.07);}
@@ -369,11 +377,11 @@ export class Scene {
      for(const [x,y] of [[-.32,0],[0,.14],[.32,0]]){c.moveTo(x,y);c.lineTo(x,y-.35);}
      c.stroke();line(c,[[-.32,-.35],[0,-.21],[.32,-.35]],'#ba824d',.045);}
     c.restore();
-    if(progress>.65){c.save();c.beginPath();c.rect(sx-u,sy-u*(progress-.65)*4,2*u,2*u);c.clip();drawBuilding(c,sx,sy,u,b,this.race,this.era,questGarden,this.period,this.motif);c.restore();}
+    if(progress>.65){c.save();c.beginPath();c.rect(sx-u,sy-u*(progress-.65)*4,2*u,2*u);c.clip();drawBuilding(c,sx,sy,u,b,this.race,this.era,questGarden,this.period,this.motif,this.v.planet);c.restore();}
     if(kite)paintKite(c,sx,sy,u,this.v.kite,this.kitePlan);
     return;
    }
-   drawBuilding(c,sx,sy,u,b,this.race,this.era,questGarden,this.period,this.motif);
+   drawBuilding(c,sx,sy,u,b,this.race,this.era,questGarden,this.period,this.motif,this.v.planet);
    if(b.type==='school'&&b.level>=2){
     const colors=['#6b9981','#4185ab','#8665ad'];
     c.fillStyle='#8a603c';c.fillRect(sx-u*.32,sy,u*.30,u*.05);
@@ -836,7 +844,7 @@ export class Scene {
   stroke(error?'#872d26':'#184236',5);stroke(error?'#ffb197':'#fff6bb',2);
   if(plot){
    c.globalAlpha=error?.42:.92;
-   if(!this.world)drawBuilding(c,sx,sy,u,plot,this.race,this.era,plot.starter&&plot.type==='garden'&&this.fieldwork,this.period,this.motif);
+   if(!this.world)drawBuilding(c,sx,sy,u,plot,this.race,this.era,plot.starter&&plot.type==='garden'&&this.fieldwork,this.period,this.motif,this.v.planet);
    c.globalAlpha=1;
    if(plot.gate!==undefined){
     const gate=(plot.gate+Math.round(this.yaw/(Math.PI/2)))%4;

@@ -27,12 +27,14 @@ import {developmentPanel,paintStages} from './development.js';
 import {trail,unlock} from './lantern-trail.js';
 import {bonusRates,rewardQuote} from './reward-bonus.js';
 import {startSquareShow,joinEvent} from './life-events.js';
+import {campArt} from './camp-art.js';
+import {isCamp} from './camp.js';
 import {buildingSrc} from './era-buildings.js';
 import {characterAsset} from './art.js';
 import {contribution,goods,forecast,schoolOrder,practicalOrder,availableTurns} from './village-economy.js';
 import {startPlan,previewPlan,applyPlan,ornaments} from './plot-plan.js';
 import {enterRoom,roomPlot,crafts,useMaterial,displayProject} from './interiors.js';
-import {turnOffset} from './world-geometry.js';
+import {turnOffset,rgb} from './world-geometry.js';
 import {openRoom3D} from './world-room.js';
 import {roomPanel} from './interior-view.js';
 import {workVisit} from './residents.js';
@@ -525,7 +527,7 @@ function renderDialog(){
  dialog.querySelector('.panel-body').scrollTop=former;
  if(layer==='room'&&scene.world)disposeViewer=openRoom3D(dialog,roomVisit,roomPlot(state,roomVisit)?.ornament);
  if(layer==='model')disposeViewer=openModel(dialog,activeVillage(state),periodIndex(state),
-  picked||{x:scene.cx,y:scene.cy},type=>getBuildName(type,state.race),scene.budget.mode==='eco',goToTile);
+  picked||{x:scene.cx,y:scene.cy},type=>getBuildName(type,state.race),scene.budget.mode==='eco',goToTile,state.race,scene.fieldColours.map(rgb));
  if(layer==='kite')paintKitePanel(dialog);
  if(layer==='nature')paintNotebook(dialog,activeVillage(state));
  if(layer==='resident')drawPortrait();
@@ -689,6 +691,7 @@ function projectAdvice(){
  return [name+' còn thiếu '+missing.map(k=>(cost[k]-state.wallet[k])+' '+CURRENCIES[k]).join(', ')+'.','Luyện '+SUBJECTS[k].name,'study-subject',k];
 }
 function buildPanel(){
+ const period=periodIndex(state);
  const options=Object.entries(BUILDINGS).filter(([,b])=>filter==='all'||(filter==='ready'?b.era<=state.era:b.role===filter));
  const categories=[['all','Tất cả'],['ready','Đã mở'],['Học tập','Học tập'],['Đi lại','Đi lại'],['Trồng trọt','Trồng trọt']];
  return {title:'Xây dựng',caption:'Em hãy chọn một công trình, sau đó chọn vị trí trên bản đồ.',glyph:'hammer',style:'wide',body:`
@@ -697,7 +700,8 @@ function buildPanel(){
   <div class="build-grid">${options.map(([k,b])=>{
    const locked=b.era>state.era;const rac=RACES[state.race],special=rac.special===k;
    const card=k==='house'&&['woodland','fairy'].includes(state.race)?'wood-house':k;
-   const art=`<img alt="" loading="lazy" src="${buildingSrc(card,Math.max(state.era,b.era),periodIndex(state))}">`;
+   const src=isCamp(k,state.active,state.race,period)?campArt(k).toDataURL():buildingSrc(card,Math.max(state.era,b.era),period);
+   const art=`<img alt="" loading="lazy" src="${src}">`;
    return `<button class="build-card${locked?' locked':''}" type="button" data-act="build-pick" data-value="${k}"${locked?' aria-disabled="true"':''}><span class="building-art">${art}</span>
    <strong>${getBuildName(k,state.race)}</strong><span class="card-description">${special?rac.feature:b.description}</span><small class="work-yield">${contribution({type:k,level:1},state.race)}</small>
    ${locked?`<span class="lock-label">${icon('lock')} ${ERAS[b.era]}</span>`:price(getCost(k))}</button>`;}).join('')}</div>`};

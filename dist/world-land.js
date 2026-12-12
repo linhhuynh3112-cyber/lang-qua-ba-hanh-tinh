@@ -1,7 +1,8 @@
 import {RACES,key,inVillage} from './world.js';
 import {buildProgress,cropStage} from './village-work.js';
 import {bridgeEnds} from './bridge.js';
-import {building} from './model.js';
+import {camp,isCamp,campLite} from './camp.js';
+import {building,construction} from './model.js';
 import {Mesh,rise,WATER,GRASS,LAMP,rgb} from './world-geometry.js';
 import {groundZ,meadow,grove,bamboo,trail,hearth} from './riverside.js';
 
@@ -82,15 +83,11 @@ function landmark({box,round},motif){
   box(x,y+.08,.56,.14,.09,.14,red);
  }
 }
-export function architecture(part,b,s,progress=1){
+export function architecture(part,b,s,progress=1,lite=campLite(s)){
  const {box,round}=part,{type,level}=b;
- if(progress<.65){
-  box(0,0,0,.91,.89,.05,0xd89761);
-  for(let i=-1;i<=1;i++)box(.18*i,0,.05,.14,.45,.13,wood);
-  if(progress>.48)for(const k of [-1,1]){
-   for(const j of [-1,1])box(k*.34,j*.34,0,.075,.075,.84,wood);
-   box(0,k*.34,.84,.81,.09,.08,gold);
-  }
+ if(progress<.65)return construction(box,progress);
+ if(isCamp(type,s.v.planet,s.race,s.period)){
+  camp(part,b,s.v,lite,b.starter&&type==='garden'?(s.fieldColours||[]).map(rgb):[]);
   return;
  }
  if(type==='bridge'){crossing(part,s,b);return;}
