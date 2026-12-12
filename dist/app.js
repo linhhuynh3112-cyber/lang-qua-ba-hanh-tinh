@@ -47,6 +47,8 @@ import {epoch,community} from './inventions.js';
 import {model} from './model.js';
 let turn=0;
 import {describeDay} from './resident-routines.js';
+import {breadPanel} from './bread-panel.js';
+import {moveBread} from './bread-routes.js';
 import {survey,greeting,household,changeVillage,villageBook} from './commons.js';
 import {lessonHelp,encodeSave,STORAGE_KEY,nextQuestion,questionFrom,answerReward,grade} from './store.js';
 import {storyAt,villageStory,workshopPrompt} from './stories.js';
@@ -406,6 +408,7 @@ function renderDialog(){
    <div class="model-actions">${button('turn-model','Xoay trái','button secondary','3')}${button('commons','Sổ làng','button secondary')}${button('turn-model','Xoay phải','button secondary','1')}</div>`}),
   'shift-report':()=>scene.receipt?report(scene.receipt,activeVillage(state),type=>getBuildName(type,state.race),button):economyPanel(),
   commons:()=>villageBook(state,button),
+  'bread-routes':()=>breadPanel(state,button),
   cart:()=>cartPanel(state,cartSelected),
   villagers:residentList,resident:residentPanel,
   development:()=>developmentPanel(state,villageName(activeVillage(state)),inspectedEra),flowerFair:()=>fairPanel(state,button),parent:parentPanel,duo:duoPanel,adviser:adviserPanel,trail:trailPanel,economy:economyPanel,cake:()=>kitchen(state),garden:()=>garden(state,valveDraft()),archive:archivePanel,neighbours:scorePanel,neighbour:neighbourPanel,journal:journalPanel,visit:visitPanel,tailor:tailorPanel,build:buildPanel,learn:learningPanel,quest:questPanel,world:worldPanel,settle:settlementPanel,
@@ -1075,6 +1078,12 @@ const menuActions={
  'plot-move':v=>{relocating=state.rev+'/move/'+v;toast('Chọn ô đất trống để chuyển công trình.');},
  'plot-flip':v=>transact(s=>changeVillage(s,s.rev+'/rotate/'+v),renderCallout),
  commons:()=>show('commons'),
+ 'bread-routes':()=>show('bread-routes'),
+ 'move-bread':token=>transact(s=>moveBread(s,token),()=>{
+  show('bread-routes');
+  sound('good');
+  if(token.endsWith('/return'))toast('Bánh đã về kho.','success');
+ }),
  'village-action':v=>transact(s=>changeVillage(s,v),()=>{renderDialog();sound('good');toast('Đã ghi vào sổ làng.','success');}),
  saves:()=>openSaves(state,stored,warning),
  flowerFair:()=>show('flowerFair'),
