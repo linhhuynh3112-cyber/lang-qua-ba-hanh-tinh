@@ -207,3 +207,41 @@
 .folk-link .icon,.folk-rank .icon{width:1rem;height:1rem}
 .folk-talk .actions{justify-content:flex-start}
 @media(max-width:500px){.folk-choices .button{flex:auto}.folk-links b{min-width:0}.folk-bond{padding:.6rem}.folk-intro{gap:.6rem}}
+
+/* Bread deliveries */
+.haul .panel-body{display:grid;grid-auto-rows:max-content;gap:12px;align-content:start;background:#faf3df;color:#234940}
+.haul h3{font:700 1.22rem/1.18 Georgia,serif}
+.haul p{font-size:.93rem;line-height:1.44}
+.haul .button{min-height:44px;white-space:normal}
+.haul-ticket{background:linear-gradient(120deg,#184742,#166961);border-radius:16px;color:#fffbed;overflow:hidden}
+.haul-ticket>div:first-child,.haul-route>div,.haul-return,.haul-footer,.haul-ledger p{display:flex;align-items:center;gap:10px}
+.haul-ticket>div:first-child{justify-content:space-between;padding:12px 16px}
+.haul-ticket small,.haul-route small{font-size:.72rem;font-weight:750;letter-spacing:.08em}
+.haul-ticket small,.haul-ticket p{color:#ffdf9d}
+.haul-ticket h3{font-size:clamp(1.22rem,4vw,1.65rem);margin:4px 0}
+.haul-ticket img,.haul-route img{image-rendering:pixelated;object-fit:contain;filter:drop-shadow(0 4px 2px #2b332632)}
+.haul-ticket img{width:26%;height:82px}
+.haul-count{display:grid;grid-template-columns:repeat(3,1fr);font-size:.84rem;text-align:center;padding:9px 0;background:#10393680;border-top:1px dashed #f0cf8680}
+.haul-count b{display:block;font-size:1.08rem;color:#ffdf9d}
+.haul-count span+span{border-left:1px solid #f0cf8660}
+.haul-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.haul-route,.haul-ledger{background:#fffdf6;border:1px solid #dbcaa3;border-radius:14px;padding:12px}
+.haul-route{display:flex;flex-direction:column;gap:8px}
+.haul-route img{width:56px;height:54px}
+.haul-route strong{font-size:.9rem;color:#875015}
+.haul-route p:first-of-type{flex:1}
+.haul-selected{border:2px solid #337468;background:#f3f8e9}
+.haul-return,.haul-ledger p{justify-content:space-between}
+.haul-return .button{flex:none}
+.haul-alert{color:#8d391b;font-weight:bold}
+.haul-ledger p{border-top:1px dashed #ddceb1;padding-top:6px;margin-top:6px;flex-wrap:wrap;gap:4px}
+.haul-ledger .icon{color:#985e1a;width:1.1em;height:1.1em}
+.haul-footer{flex-wrap:wrap}
+.haul-footer>*{flex:auto}
+@media(max-width:620px){
+ .haul-grid{grid-template-columns:1fr}
+ .haul-return{flex-wrap:wrap;gap:6px}
+ .haul-return .button{width:100%}
+ .haul-route{gap:6px}
+ .haul .panel-body{gap:10px}
+}
