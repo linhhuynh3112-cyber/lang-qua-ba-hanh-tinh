@@ -129,3 +129,17 @@
 
 .save-tools input[type=text]{order:-2;flex:1 0 100%;width:100%;min-height:44px;border:1px solid #af9d79;border-radius:5px;padding:.6rem;background:#fffcf5;color:#244c44;font:inherit}
 .save-list h4{margin:0 0 .25rem;color:#176653;overflow-wrap:anywhere}
+
+.shift-report{display:grid;gap:.75rem;color:#274b42}
+.shift-report table{width:100%;font-size:clamp(.78rem,3.2vw,.95rem);font-variant-numeric:tabular-nums;border-spacing:0;border:1px solid #dacbaa;border-radius:.7rem;overflow:hidden}
+.shift-report th,.shift-report td{padding:.58rem .24rem;text-align:center}
+.shift-report tr>:first-child{text-align:left;padding-left:.5rem}
+.shift-report thead{background:#285448;color:#fff3cd}
+.shift-report tbody tr:nth-child(odd){background:#fff9e9}
+.shift-report td:last-child{background:#c9e5cd;color:#144736}
+.shift-report section{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.65rem;background:#fff9e9;border:1px solid #dacbaa;border-radius:.7rem}
+.shift-report section .button{flex:none}
+.shift-report p,.shift-report h3{margin:0}
+.work-steps{display:flex;gap:3px;margin-top:.35rem}
+.work-step{flex:1;min-height:44px;border:1px solid #c9b68c;border-radius:5px;background:#fff6db;color:#315345;font:inherit;font-size:.8rem;padding:.22rem}
+.work-step.working{background:#285448;color:#fff5ce}
