@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {newGame,makeVillage,PLANETS,TERRAINS,BUILDINGS,key} from '../dist/world.js';
 import {startPractice,encodeSave,decodeSave} from '../dist/store.js';
 import {Scene} from '../dist/scene.js';
-import {Mesh,rise,mapCamera,offset,WATER} from '../dist/world-geometry.js';
+import {Mesh,rise,mapCamera,offset,WATER,GRASS} from '../dist/world-geometry.js';
 import {windowTiles,terrainHit} from '../dist/world-view.js';
 import {landMesh,groundZ} from '../dist/world-land.js';
 import {movingMesh} from '../dist/world-actors.js';
@@ -65,7 +65,7 @@ test('Shore and plateau picking respects the height of the visible surface',()=>
   assert.deepEqual(terrainHit(s,...point),{x:2,y:1});
   const mesh=landMesh(s,[{x:2,y:1,...s.tile()}],true);
   near(mesh.vertices[2],groundZ(s.tile()));
-  assert.equal(mesh.vertices[3]>=WATER/65536,level==='water');
+  assert.equal(Math.floor(mesh.vertices[3]/256), (level==='water'?WATER:GRASS)>>>24);
  }
 });
 

@@ -9,14 +9,14 @@ import {plotAt} from './model-render.js';
 // Build only the screen footprint, including buildings that rise into view.
 // The extra ring lets a tracked villager walk before another upload is needed.
 export function windowTiles(s){
- const u=s.unit(),pad=3*u,tiles=[];
+ const u=s.unit(),pad=1.65*u,tiles=[];
  const corners=[];
- for(const x of [-pad,s.width+pad])for(const y of [-pad,s.height+pad+2*u])corners.push(offset(s,x,y));
+ for(const x of [-pad,s.width+pad])for(const y of [-pad,s.height+pad+2.4*u])corners.push(offset(s,x,y));
  const axis=k=>corners.map(p=>p[k]+(k?s.cy:s.cx));
  const xs=axis(0),ys=axis(1),xMax=Math.ceil(Math.max(...xs)),yMax=Math.ceil(Math.max(...ys));
  for(let x=Math.floor(Math.min(...xs));x<=xMax;x++)for(let y=Math.floor(Math.min(...ys));y<=yMax;y++){
   const [px,py]=s.project(x,y);
-  if(px< -pad||py< -pad||px>s.width+pad||py>s.height+pad+2*u)continue;
+  if(px< -pad||py< -pad||px>s.width+pad||py>s.height+pad+2.4*u)continue;
   tiles.push({x,y,...s.tile(x,y)});
  }
  return tiles;
@@ -51,14 +51,19 @@ export function startWorld(s){
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
   view=mapCamera(s);
   const stages=s.jobs.map(({b})=>{const p=buildProgress(b);return p<.48?0:p<.65?1:2;}).join('.');
-  const sig=[s.routeSig,s.yaw,u,s.width,s.height,s.weather.season,s.weather.sky,stages,cropStage(s.v),
+  const sig=[s.routeSig,stages,cropStage(s.v),
    s.duoLights,s.seedFlowers,s.fairColour,s.lanternColour,s.festivalLights,s.storyProgress,s.fieldColours].join('|');
-  if(!cache||cache.sig!==sig||cache.v!==s.v||cache.preview!==s.preview||
-   Math.abs(cache.x-s.cx)+Math.abs(cache.y-s.cy)>3){
+  const reuse=cache&&cache.sig===sig&&cache.v===s.v&&cache.preview===s.preview;
+  // A small inward pinch can keep the existing buffer. Account for the
+  // combined screen shift from zoom and pan before spending the margin.
+  const shift=reuse?Math.abs(cache.x-s.cx)+Math.abs(cache.y-s.cy):Infinity;
+  if(!reuse||cache.width!==s.width||cache.height!==s.height||cache.yaw!==s.yaw||
+   land.lite!==lite||land.season!==s.weather.season||land.snow!==(s.weather.sky==='snow')||
+   shift+Math.max(s.width,s.height)*Math.abs(1/u-1/cache.u)>1.65){
    s.visible=windowTiles(s);
    s.ripples=s.visible.filter(t=>t.wet&&t.detail>.64&&!s.v.buildings[key(t.x,t.y)]);
-   land=landMesh(s,s.visible,lite);
-   cache={sig,v:s.v,x:s.cx,y:s.cy,preview:s.preview};
+   land=landMesh(s,s.visible,lite,reuse?land:null);
+   cache={sig,u,yaw:s.yaw,width:s.width,height:s.height,v:s.v,x:s.cx,y:s.cy,preview:s.preview};
   }
   const time=s.reduce?0:clock*.001;
   movingMesh(moving,s,people,following,time);
