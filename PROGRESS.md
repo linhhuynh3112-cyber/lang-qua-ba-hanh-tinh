@@ -1,10 +1,10 @@
 # Tiến độ phát triển
 
-**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #38](https://github.com/linhhuynh3112-cyber/lang-trang/commit/b99a63d432a2e2585405103e3d0ee9bc645a6fed)
+**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #39](https://github.com/linhhuynh3112-cyber/lang-trang/commit/60d52fcafbcdb736ae0838714da152fe97c6f62d)
 
-**Mục 37 · Chuyển đổi hệ thống đồ họa 3D** đang chờ duyệt trong [PR #39](https://github.com/linhhuynh3112-cyber/lang-trang/pull/39). Sau khi GitHub xác nhận hợp nhất, chuyển sang [mục 38 · Kiểm thử dài hạn, cân bằng và hoàn thiện](ROADMAP.md).
+**Mục 38 · Kiểm thử dài hạn, cân bằng và hoàn thiện** đang chờ duyệt trên nhánh `codex/long-term-balance`. Đây là mục cuối trong [lộ trình 15–38](ROADMAP.md).
 
-[PR #15](https://github.com/linhhuynh3112-cyber/lang-trang/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất 22 PR riêng cho các mục 15–36. [PR #21](https://github.com/linhhuynh3112-cyber/lang-trang/pull/21) chỉ bổ sung tài liệu bàn giao.
+[PR #15](https://github.com/linhhuynh3112-cyber/lang-trang/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất 23 PR riêng cho các mục 15–37. [PR #21](https://github.com/linhhuynh3112-cyber/lang-trang/pull/21) chỉ bổ sung tài liệu bàn giao.
 
 | Mục | PR đã hợp nhất | Phạm vi đã đưa vào main | Điểm cần nhớ |
 |---|---|---|---|
@@ -30,8 +30,42 @@
 | 34 | [#36](https://github.com/linhhuynh3112-cyber/lang-trang/pull/36) | Nhạc nền và tiếng môi trường theo cảnh, âm lượng riêng cho bốn kênh. | Cài đặt âm thanh ở từng trình duyệt. Khi mở lại, chạm hoặc nhấn phím để phát nhạc. |
 | 35 | [#37](https://github.com/linhhuynh3112-cyber/lang-trang/pull/37) | Báo cáo phụ huynh theo ngày, môn và kỹ năng, nhật ký và in. | Giữ tối đa 300 câu trên máy. |
 | 36 | [#38](https://github.com/linhhuynh3112-cyber/lang-trang/pull/38) | Đổi tên thành Làng Trạng, cài ứng dụng, chơi và cập nhật ngoại tuyến. | Chờ báo sẵn sàng ở địa chỉ mới trước khi ngắt mạng. |
+| 37 | [#39](https://github.com/linhhuynh3112-cyber/lang-trang/pull/39) | Bản đồ, cư dân, công trình, phòng và sa bàn 3D. | Có chế độ 2D dự phòng. Chưa đo trên điện thoại thật. |
 
-## Mục 37 trên nhánh chờ duyệt
+## Mục 38 trên nhánh chờ duyệt
+
+### Hai chỗ người chơi có thể mắc kẹt
+
+- **Luyện tập ít câu mỗi ngày.** Khi dùng gợi ý, bài hôm nay lại đến hạn ngày mai. Ở bản trước, nếu mỗi ngày làm một câu mỗi môn và luôn dùng gợi ý, sau 360 câu đúng vẫn chỉ có một kỹ năng đã vận dụng ở mỗi môn. Dự án đầu cần hai. Khi luyện luân phiên, cứ ba câu trong một môn, game dành một câu để mở rộng kỹ năng nếu bài đứng đầu lịch ôn đã được tính cho dự án. Game tìm kỹ năng chưa được tính trong các bài đến hạn trước, rồi mới tìm kỹ năng phù hợp với thời kỳ và chưa có lịch ôn. Các bài đến hạn vẫn nằm trong lịch. Giữ nguyên câu đang làm, lựa chọn kỹ năng, mức bài và khoảng ôn.
+- **Mở ca theo lựa chọn có sẵn.** Làng Người trước đây luôn chọn giao hết thực phẩm, nên sau 30 ca thường có 150 bộ học liệu và không còn giỏ nào để góp. Giờ game giữ bữa cơm đầu, sau đó ưu tiên giao phần dư hoặc mặt hàng còn tích lũy được sau ca. Nếu giao tối đa không phù hợp, game thử phương án giao một. Ở Phiên chợ liên làng, game còn xét điều kiện giao hai loại hàng. [Gợi ý giao hàng](docs/goi-y-ca-390.jpg) chỉ chọn trước phương án. Em có thể đổi hoặc đóng bảng. Chỉ **Mở ca** mới giao cho cư dân, **Góp** mới chuyển hàng vào dự án.
+- Giữ giá, sản lượng, ngưỡng chuyển thời kỳ, một lượt mỗi câu đúng, thưởng theo môn, kho chung và định dạng bản lưu. Đồng bộ danh sách ngoại tuyến.
+
+### Kết quả qua nhiều phiên
+
+Chạy `node --test checks/campaign.test.js` với Node.js 22.24.0. [Sáu hành trình](checks/campaign.test.js) dùng đồng hồ mô phỏng, mỗi phiên cách nhau 24 giờ. Mỗi làng bắt đầu với ví mặc định, mở ca đầu rồi luyện luân phiên Toán, Tiếng Việt, Tiếng Anh. Riêng làng Quỷ làm bốn câu Toán liên tiếp trước hai môn còn lại. Khi còn thiếu hàng, cứ ba câu đúng lại mở một ca theo gợi ý và góp hàng. Sau dự án đầu, nâng trường, chọn Canh tác và xây xưởng. Lưu và đọc lại sau mỗi phiên. Không cấp sẵn tiền, hàng hoặc thời kỳ.
+
+| Làng khởi đầu | Câu mỗi phiên | Cách làm bài | Số phiên | Câu đúng tích lũy khi hoàn thành ba dự án | Tổng số ca |
+|---|---|---|---:|---|---:|
+| Người · Trái Đất | Mỗi môn 1 | Luôn dùng gợi ý | 120 | 30, 108, 228 | 18 |
+| Tiên Hoa · Mặt Trăng | Mỗi môn 2 | Luôn tự sửa sau khi sai | 60 | 30, 108, 228 | 12 |
+| Quỷ · Sao Hỏa | 4 Toán, 1 Tiếng Việt, 1 Tiếng Anh | Xen kẽ tự sửa và gợi ý | 60 | 36, 108, 228 | 18 |
+| Thợ Tí Hon · Trái Đất | Mỗi môn 1 | Đúng ngay | 120 | 30, 108, 228 | 18 |
+| Dân Rừng · Mặt Trăng | Mỗi môn 3 | Xen kẽ tự sửa và gợi ý | 40 | 30, 108, 228 | 18 |
+| Người Thú · Sao Hỏa | Mỗi môn 5 | Đúng ngay | 24 | 30, 108, 228 | 18 |
+
+- **Đối chứng trên main sau #39.** Cùng kịch bản và lựa chọn mặc định, sau 360 câu mỗi làng, năm làng vẫn ở dự án đầu với 0 giỏ và 605 bộ học liệu sau 121 ca. Tiên Hoa mới qua dự án đầu. Người chơi có thể đổi mặt hàng hoặc chọn kỹ năng thủ công để đi tiếp.
+- **Sau điều chỉnh.** Cả sáu làng đi qua đủ 12 mốc, lập ba làng theo sáu thứ tự khác nhau và tìm đủ ba hạt. Ở câu 30, làng Quỷ đã vận dụng 6 kỹ năng Toán, 2 Tiếng Việt và 1 Tiếng Anh nên phải luyện thêm. Mỗi kịch bản tiếp tục đến câu 360. Đã kiểm tra chi phí lập làng, xây dựng, nâng trường, thưởng lẻ, từ chối thao tác lặp, lượt, kho, 35 ngày hoạt động gần nhất và giới hạn 300 câu trong báo cáo.
+- **Sau khi mở ba làng.** Xay ở Mặt Trăng, chuyển 2 túi bột đến Sao Hỏa, nướng 6 bánh, xếp 2 bánh lên xe rồi tải lại, giao cho trường và góp 1 bánh cho hội. Hai mẻ đặc biệt dùng chung 2 giỏ và 2 kiện dụng cụ. Cuối lượt còn 2 túi bột ở Mặt Trăng và 3 bánh trên Sao Hỏa, ví tăng 10 vàng và 3 điểm ngoại giao. Chuyển hàng và giao bánh không tốn lượt mở ca.
+
+### Kiểm thử mục 38
+
+- Linux, Node.js 22.24.0, `npm test` đạt 257/257, mốc trên main là 248/248. Ngoài sáu hành trình, ba bài kiểm tra lịch ôn và kỹ năng tự chọn, dự báo khi đã góp một phần, hai thẻ và khôi phục giữa câu thứ 301 của làng cũ. Đạt `node checks/offline.mjs --check`, `git diff --check` và `git diff --cached --check`.
+- [Kịch bản trình duyệt](tools/campaign-smoke.mjs) trên Chromium 158 và Playwright Core 1.66.0. Mô phỏng 390 × 844 với làng mới và 768 × 1024 với làng thiếu lịch sử, bật giảm chuyển động ở cỡ lớn. Làng Người ở thung lũng Trái Đất, hạt giống 82. Ngắt mạng, mở lại mỗi ngày trong 10 ngày mô phỏng. Thử chuột, cảm ứng, bàn phím, hai thẻ, đổi hàng, tải lại giữa câu có gợi ý và bấm góp hai lần.
+- Mở ca đầu giao 2 phần ăn. Ba ca kế giao 4 bộ sách mỗi ca. Sau ca thứ tư có 7 giỏ và 8 bộ học liệu. Góp 6 giỏ, còn 1 giỏ. Mỗi ngày làm một câu mỗi môn với gợi ý. Cả hai bản đạt [Thời công nghiệp](docs/du-an-dau-768.jpg) sau 30 câu, có 152 vàng, 127 năng lượng và 90 điểm ngoại giao. Chạy lại các kịch bản bản đồ 3D, sa bàn, điều hướng, báo cáo phụ huynh, âm thanh và cập nhật ngoại tuyến.
+- **Giới hạn.** 424 phiên và 2.160 câu trên sáu hành trình là mô phỏng bằng mã. Trình duyệt kiểm tra đến hết dự án đầu. Chưa theo dõi học sinh chơi dài ngày, thử trên iOS và Android thật hoặc đo FPS, pin và nhiệt trên máy yếu. Các kịch bản chỉ xây một số công trình, nên số dư sau câu 360 chưa đủ để kết luận giá và tốc độ học phù hợp với mọi người chơi.
+- **Sau khi hợp nhất.** Kiểm tra bản triển khai Pages và cập nhật ngoại tuyến từ bản trước. Mục 38 khép lại [lộ trình 15–38](ROADMAP.md). Đề xuất dùng phản hồi chơi thử để chọn ưu tiên tiếp theo.
+
+## Mục 37 đã hợp nhất
 
 - [Bản đồ chơi chính](docs/lang-3d.jpg) và làng bạn mặc định dùng WebGL. Từ Trái Đất qua Mặt Trăng đến [Sao Hỏa](docs/sao-hoa-3d.jpg), kéo để khám phá cả làng. Chạm nút xoay hoặc nhấn Q, E để đổi hướng theo góc 90°. Cửa, mũi tên quy hoạch và vùng chọn xoay cùng cảnh. Khi chạm chọn, game so độ sâu của mặt đất, công trình và nhân vật.
 - Dựng địa hình, sông, cây, ruộng, cầu và 15 loại công trình theo ô thật. Cư dân có tư thế đi, làm việc, ăn và ngủ. Giữ lịch sinh hoạt, [theo chân](docs/theo-chan-3d.jpg), xe hàng, tiến độ xây, ca sản xuất và tiểu phẩm ở sân chung. Nước và cây chuyển động theo thời gian. Ánh sáng, bóng đổ và đèn đổi theo buổi. Góc nhìn và mô hình chỉ phục vụ hiển thị, không ghi thêm dữ liệu vào làng.
@@ -65,7 +99,7 @@
 | 376 × 312 | Chậm 4 lần | 100% | 7,6 | 23,2 | 1,1 |
 | 376 × 312 | Chậm 4 lần | 200% | 8,4 | 42,4 | 0,9 |
 
-- Ở 100%, cả hai cách vẽ giữ vị trí công trình, bản nhẹ có mép răng cưa rõ hơn. Tại góc 45°, tỷ lệ điểm ảnh có ít nhất một kênh màu hoặc độ trong suốt lệch trên 24/255 là 7,29% ở khung nhỏ và 4,78% ở khung lớn, tính trên các điểm có hình. Dùng WebGL qua SwiftShader trên Linux, chưa đo GPU điện thoại. Thời gian trên không gồm tạo hình ban đầu, biên dịch shader hay hiển thị màn hình. Chưa đo FPS, pin và nhiệt trên máy yếu thật, chưa thử iOS, Android hoặc với học sinh. Phép đo sa bàn và bản đồ chơi dùng cảnh khác nhau. Tiếp tục đối chiếu trên máy thật ở mục 38.
+- Ở 100%, cả hai cách vẽ giữ vị trí công trình, bản nhẹ có mép răng cưa rõ hơn. Tại góc 45°, tỷ lệ điểm ảnh có ít nhất một kênh màu hoặc độ trong suốt lệch trên 24/255 là 7,29% ở khung nhỏ và 4,78% ở khung lớn, tính trên các điểm có hình. Dùng WebGL qua SwiftShader trên Linux, chưa đo GPU điện thoại. Thời gian trên không gồm tạo hình ban đầu, biên dịch shader hay hiển thị màn hình. Chưa đo FPS, pin và nhiệt trên máy yếu thật, chưa thử iOS, Android hoặc với học sinh. Phép đo sa bàn và bản đồ chơi dùng cảnh khác nhau. Cần đối chiếu trên máy thật.
 
 ## Mục 36 đã hợp nhất
 

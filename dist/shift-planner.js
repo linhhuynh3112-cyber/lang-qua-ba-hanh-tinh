@@ -9,11 +9,37 @@ export function openShift(s,token){
  return serve(s,kind,Number(turn),{recipe,batches:Number(batches),one:size==='one'});
 }
 
+function remaining(s,kind){
+ const target=chapters[s.era]?.loads[kind]||0;
+ return target-(activeVillage(s).shipments?.[s.era+1]?.[kind]||0);
+}
+
+// Keep the first meal. Use the same forecast as the receipt, including bonuses.
+function suggestedShift(s,f){
+ const orders=Object.keys(goods).filter(k=>f.delivery[k]);
+ const first={kind:orders[0]||'food',one:false};
+ const project=chapters[s.era],served=activeVillage(s).service?.served;
+ if(!project||s.active!==s.origin||!availableTurns(s)||!served?.food)return first;
+ const variety=s.era===1&&!served.books&&!served.craft&&orders.some(k=>k!=='food');
+ const candidates=orders.filter(k=>!variety||k!=='food');
+ for(const one of [false,true]){
+  const plans=candidates.map(k=>planShift(f,k,{one})).filter(p=>p.sent);
+  // Deliver surplus first. If every item is needed, leave a growing stock.
+  const best=plans.find(p=>p.after[p.kind]>=remaining(s,p.kind))
+   ??plans.find(p=>p.after[p.kind]>f.stock[p.kind]);
+  if(!best)continue;
+  if(!variety&&best.kind===first.kind&&!one)return first;
+  const reason=variety?'để làng giao đủ hai loại hàng':'để dành '+cargoNames[first.kind];
+  return {kind:best.kind,one,reason};
+ }
+ return first;
+}
+
 function projectHint(s,after){
- const v=activeVillage(s),project=chapters[s.era];
+ const project=chapters[s.era];
  if(!project||s.origin!==s.active)return '';
- const gaps=Object.entries(project.loads).flatMap(([k,target])=>{
-  const left=target-(v.shipments?.[s.era+1]?.[k]||0);
+ const gaps=Object.keys(project.loads).flatMap(k=>{
+  const left=remaining(s,k);
   return left>0?[Math.min(left,after[k])+'/'+left+' '+cargoNames[k]]:[];
  });
  return gaps.length?`<p class="plan-hint"><b>${project.name}</b> · Sau ca có thể góp ${gaps.join(', ')}.</p>`:'';
@@ -21,8 +47,10 @@ function projectHint(s,after){
 
 export function shiftPlanner(s,f,choice,name,button){
  const v=activeVillage(s),turns=availableTurns(s);
- const {recipe='plain',batches=1,one=false,kind=Object.keys(goods).find(k=>f.delivery[k])||'food'}=choice;
+ const suggested=suggestedShift(s,f);
+ const {recipe='plain',batches=1,one=suggested.one,kind=suggested.kind}=choice;
  const plan=planShift(f,kind,{recipe,batches,one}),rule=recipes[recipe];
+ const explain=suggested.reason&&recipe==='plain'&&kind===suggested.kind&&one===suggested.one;
  const pick=(key,value,label,on)=>`<button type="button" data-act="plan-shift" data-value="${key}/${value}" aria-pressed="${on}">${label}</button>`;
  const options=Object.entries(recipes).map(([k,r])=>pick('recipe',k,r.label,k===recipe)).join('');
  const orders=Object.entries(goods).map(([k,g])=>{
@@ -68,6 +96,7 @@ export function shiftPlanner(s,f,choice,name,button){
  ${limit>1?`<div class="plan-options">${Array.from({length:limit},(_,i)=>pick('batches',i+1,i+1+' mẻ',i+1===batches)).join('')}</div>`:''}`:
  '<p>Các cơ sở có lối đi đưa hàng vào kho chung. Em có thể dùng ngay hàng mới để làm thêm một loại hàng.</p>'}
  <h4>2. Chọn hàng giao cho cư dân</h4>
+ ${explain?`<p class="plan-hint">Gợi ý giao ${plan.sent} ${goods[kind].use} ${suggested.reason} cho <b>${chapters[s.era].name}</b>.</p>`:''}
  <div class="plan-options destinations">${orders}</div>
  <div class="plan-options">${pick('size','max','Giao tối đa',!one)}${pick('size','one','Chỉ giao 1',one)}</div>
  <small>${f.people} người nhận · Tối đa ${f.dispatch} suất phân phát.</small>

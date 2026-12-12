@@ -12,7 +12,7 @@ import {identity,confidence,neighbourStory,encounter,helpResident,actionKey} fro
 import {eraGreeting,eraActivity} from './period-life.js';
 import {paintActivity,activityNames} from './resident-life.js';
 import {paintResident,residentSheet,residentHeight,periodSheet} from './art.js';
-import {chapters,projectGoals,decorate,sendCargo,pickSpecialty,chooseStall,jointDelivery} from './town-projects.js';
+import {chapters,projectGoals,appliedSkill,decorate,sendCargo,pickSpecialty,chooseStall,jointDelivery} from './town-projects.js';
 import {projectBoard,walletGap} from './project-board.js';
 import {openShift,shiftPlanner} from './shift-planner.js';
 import {canSpaceVillage,spaceVillage,starter,checkEra,upgradeRequirement} from './world.js';
@@ -1411,7 +1411,7 @@ const menuActions={
  development:()=>show('development'),
  'stage-jump':v=>focusStage(Number(v)),
  'development-study':subject=>{
-  const skill=SKILLS[subject].find(skill=>skill.rank<=Math.min(2,state.era+1)&&!(state.practiceExamples?.[skill.id]===true||(state.practiceExamples?.[skill.id]===undefined&&state.progress[subject][skill.id]>=2)));
+  const skill=SKILLS[subject].find(skill=>skill.rank<=Math.min(2,state.era+1)&&!appliedSkill(state,subject,skill.id));
   const pending=state.pending?.subject===subject?questionFrom(state):null;
   const resume=pending&&pending.skill===skill?.id;
   ask(subject,skill?.id||'',!resume);

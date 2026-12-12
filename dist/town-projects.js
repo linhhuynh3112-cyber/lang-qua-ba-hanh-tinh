@@ -6,8 +6,12 @@ export const chapters=[
  {name:'Đoàn khảo sát đầu tiên',gift:'Bản đồ đoàn khảo sát',lessons:228,skills:6,loads:{food:36,books:30,craft:24}}
 ];
 const subjects={math:'Toán',vi:'Tiếng Việt',en:'Tiếng Anh'};
+export function appliedSkill(s,subject,id){
+ const example=s.practiceExamples?.[id];
+ return example===true||(example===undefined&&s.progress[subject][id]>=2);
+}
 export function mastered(s,k){
- return Object.entries(s.progress[k]).filter(([id,n])=>s.practiceExamples?.[id]===true||(s.practiceExamples?.[id]===undefined&&n>=2)).length;
+ return Object.keys(s.progress[k]).filter(id=>appliedSkill(s,k,id)).length;
 }
 export function projectGoals(s,era){
  const chapter=chapters[era-1];
