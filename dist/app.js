@@ -50,7 +50,9 @@ let turn=0;
 import {describeDay} from './resident-routines.js';
 import {breadPanel} from './bread-panel.js';
 import {moveBread} from './bread-routes.js';
-import {survey,greeting,household,changeVillage,villageBook} from './commons.js';
+import {observe} from './wildlife.js';
+import {notebook,paintNotebook,watchCard} from './wildlife-view.js';
+import {greeting,household,changeVillage,villageBook} from './commons.js';
 import {lessonHelp,encodeSave,STORAGE_KEY,nextQuestion,questionFrom,answerReward,grade} from './store.js';
 import {storyAt,villageStory,workshopPrompt} from './stories.js';
 import {mathModel} from './models.js';
@@ -278,7 +280,7 @@ function startScreen(action,value){
 function enterGame(){
  mode='game';
  app.innerHTML=`<main class="game">
-  <canvas id="scene" tabindex="0" aria-label="Bản đồ xây làng. Chụm hoặc tách hai ngón để thu nhỏ hoặc phóng to. Em dùng các phím mũi tên để di chuyển và nhấn Enter để chọn ô giữa. Nhấn Escape để hủy quy hoạch."></canvas>
+  <canvas id="scene" tabindex="0" aria-label="Bản đồ xây làng. Chụm hoặc tách hai ngón để thu nhỏ hoặc phóng to. Em dùng các phím mũi tên để di chuyển và nhấn Enter để chọn ô giữa. Khi theo dấu, nhấn Enter để quan sát. Nhấn Escape để dừng quan sát hoặc hủy quy hoạch."></canvas>
   <header class="hud"><div class="village-head"></div><div class="hud-right"><div id="wallet"></div>${round('settings','settings','Cài đặt')}</div><section id="goal" aria-label="Việc cần làm"></section></header>
   <aside id="life-notice" aria-live="polite"></aside>
   <div class="map-actions" aria-label="Điều khiển bản đồ"><span class="map-scale" aria-label="Tỷ lệ bản đồ"></span>
@@ -302,7 +304,9 @@ function enterGame(){
   const lines=[visit.name+' · '+info.place,info.action,info.reason,info.next];
   card.querySelectorAll('[data-day]').forEach((el,i)=>{if(el.textContent!==lines[i])el.textContent=lines[i];});
  };
- scene.onWildlife=()=>toast('Người đi săn đang theo dấu hoẵng ở bìa rừng.');
+ scene.onWildlife=()=>show('nature');
+ scene.onTrace=inspectTrace;
+ scene.onSign=followTrace;
  scene.scaleLabel=document.querySelector('.map-scale');
  scene.lanternColour=lanternColours[Number(preferences.getItem('lang-lantern-'+state.seed))]?.[1]||lanternColours[0][1];
  scene.visitGuide=i=>{visiting=i;if(!i)travel('cake');else show('visit');};
@@ -318,7 +322,7 @@ function enterGame(){
  canvas.addEventListener('keydown',e=>{
   const moves={ArrowUp:[-1,-1],ArrowDown:[1,1],ArrowLeft:[-1,1],ArrowRight:[1,-1]};
   if(e.key==='Enter'){
-   e.preventDefault();tileClick({x:Math.round(scene.cx),y:Math.round(scene.cy)});return;
+   e.preventDefault();if(scene.watch){inspectTrace();return;}tileClick({x:Math.round(scene.cx),y:Math.round(scene.cy)});return;
   }
   if(e.key==='Escape'||moves[e.key])scene.onManualPan();
   if(moves[e.key]&&plan&&!activeVillage(state).buildings[plan.source]?.starter){
@@ -368,7 +372,7 @@ function syncGame(reset){
  const residents=Object.values(v.buildings).filter(b=>b.type==='house').reduce((n,b)=>n+capacity(b,state.race),0);
  document.querySelector('#scene-footer').innerHTML=`<div class="map-info">${button('commons','Sổ làng','dev-open')}${button('villagers',icon('people')+' Cư dân','text-button')}<span>${residents} chỗ ở</span><span>${icon('home')} ${Object.keys(v.buildings).length} công trình</span>${button('development',icon('flag')+' Phát triển làng','dev-open')}${button('coordinates','Chọn tọa độ','text-button')}</div>`;
  if(reset){
-  plan=null;picked=null;scene.placement=false;scene.preview=null;
+  plan=null;picked=null;scene.watch=null;scene.placement=false;scene.preview=null;
   const promised=v.buildings[v.promise];
   if(promised){scene.cx=promised.x;scene.cy=promised.y;scene.zoom=1.65;picked={x:promised.x,y:promised.y};}
  }
@@ -376,13 +380,14 @@ function syncGame(reset){
   const w=localPeople().find(p=>p.id===scene.visit.walker.id);
   if(w)Object.assign(scene.visit,{walker:w,name:identity(w,activeVillage(state),localPeople()).name,destination:getBuildName(w.job.type,state.race)});else stopWorkVisit();
  }
- if(plan||picked||scene.visit?.follow)renderCallout();
+ if(plan||picked||scene.visit?.follow||scene.watch)renderCallout();
  else document.querySelector('#build-callout').innerHTML='';
 }
 function highlightDock(){
  document.querySelectorAll('.dock-button').forEach(el=>el.classList.toggle('current',el.dataset.act===layer||(el.dataset.act==='build'&&!!plan)));
 }
 function show(name){
+ if(scene?.watch)cancelPlan();
  if(name==='economy')shiftChoice={};
  if(scene?.production?.replay)renderCallout();
  if(plan&&name!=='coordinates')cancelPlan();
@@ -426,6 +431,7 @@ function renderDialog(){
    <div class="model-actions">${button('turn-model','Xoay trái','button secondary','3')}${button('commons','Sổ làng','button secondary')}${button('turn-model','Xoay phải','button secondary','1')}</div>`}),
   'shift-report':()=>scene.receipt?report(scene.receipt,activeVillage(state),type=>getBuildName(type,state.race),button):economyPanel(),
   commons:()=>villageBook(state,button),
+  nature:()=>notebook(activeVillage(state),button),
   'bread-routes':()=>breadPanel(state,button),
   cart:()=>cartPanel(state,cartSelected),
   villagers:residentList,resident:residentPanel,
@@ -448,6 +454,7 @@ function renderDialog(){
  }else neighbourScene=null;
  dialog.querySelector('.panel-body').scrollTop=former;
  if(layer==='model')model(dialog.querySelector('.town-model'),activeVillage(state),turn,picked||{x:0,y:0});
+ if(layer==='nature')paintNotebook(dialog,activeVillage(state));
  if(layer==='resident')drawPortrait();
  if(layer==='development')paintStages(dialog,state);
  if(dialog.open)attachPad(dialog,learn);
@@ -632,11 +639,46 @@ function beginWorkVisit(){
  scene.residentId=120;
  renderCallout();
 }
+function centreTrace(){
+ const w=scene.watch;
+ if(!w)return;
+ const {x,y}=w.site,offset=scene.tile(x,y).height*.4;
+ scene.cx=x-offset;scene.cy=y-offset;scene.zoom=1.65;
+ scene.canvas.focus({preventScroll:true});
+}
+function followTrace(index){
+ const site=scene.traces[index];
+ if(!site||busy)return;
+ close();stopWorkVisit();picked=null;scene.residentId=null;
+ scene.watch={site,index};
+ renderCallout();centreTrace();
+}
+function inspectTrace(){
+ const w=scene.watch;
+ if(!w||busy)return;
+ if(w.site.found){show('nature');return;}
+ centreTrace();
+ const request={planet:state.active,rev:state.rev,index:w.index,x:w.site.x,y:w.site.y};
+ transact(s=>observe(s,request),()=>{
+  if(scene.watch!==w)return;
+  sound('good');announce.textContent='Đã ghi '+w.site.name+' vào sổ tay thiên nhiên.';
+  scene.canvas.focus({preventScroll:true});
+ });
+}
 let compactPlot=false;
 function renderCallout(){
  if(scene.production?.replay)scene.production=null;
  const el=document.querySelector('#build-callout'),v=activeVillage(state),existing=picked?v.buildings[key(picked.x,picked.y)]:null;
  scene.selected=picked;scene.placement=!!plan;scene.preview=null;
+ if(scene.watch){
+  const w=scene.watch;
+  w.site=scene.traces[w.index];w.weather=null;
+  el.innerHTML=watchCard(w.site,button,round);
+  w.note=el.querySelector('.animal-note');
+  if(w.preview&&w.site.found)el.querySelector('select').value=w.preview;
+  announce.textContent=w.site.found?w.site.name:w.site.clue+' Nhấn Enter để quan sát.';
+  highlightDock();return;
+ }
  if(plan){renderPlan(el,v);highlightDock();return;}
  if(scene.visit?.follow){
   const visit=scene.visit;
@@ -700,9 +742,14 @@ function renderPlan(el,v){
  if(focus)el.querySelector('[data-act="'+focus+'"]')?.focus({preventScroll:true});
 }
 function cancelPlan(){
- stopWorkVisit();plan=null;picked=null;renderCallout();scene.canvas.focus({preventScroll:true});
+ scene.watch=null;stopWorkVisit();plan=null;picked=null;renderCallout();scene.canvas.focus({preventScroll:true});
 }
 function tileClick(tile){
+ if(tile&&!plan&&!scene.watch&&!scene.visit&&!activeVillage(state).buildings[key(tile.x,tile.y)]){
+  const index=scene.traces.findIndex(t=>t.x===tile.x&&t.y===tile.y);
+  if(index>=0){followTrace(index);return;}
+ }
+ scene.watch=null;
  if(plan&&(busy||activeVillage(state).buildings[plan.source]?.starter))return;
  compactPlot=false;
  stopWorkVisit();
@@ -911,7 +958,7 @@ function adviserPanel(){
 function questPanel(){
  const job=fieldJob(state),destination=job?.place||'archive',story=villageStory(state);
  const groups=[
-  ['Khám phá trong làng',[['field-go','Bếp bánh','cake','market'],['field-go','Vườn bướm','garden','leaf'],['flowerFair','Ghe bánh đi hội hoa','','boat'],['trail','Mật mã cổng đình','','spark']]],
+  ['Khám phá trong làng',[['nature','Sổ tay thiên nhiên','','leaf'],['field-go','Bếp bánh','cake','market'],['field-go','Vườn bướm','garden','leaf'],['flowerFair','Ghe bánh đi hội hoa','','boat'],['trail','Mật mã cổng đình','','spark']]],
   ['Quản lý làng',[['development','Phát triển làng','','flag'],['economy','Sinh hoạt & kinh tế','','coin'],['adviser','Hỏi trợ lý Mây','','people']]],
   ['Hội làng và nhật ký',[['neighbours','Hội làng','','people'],['square-show','Chuyện cười sân làng','','spark'],['archive','Chuyện làng & thành tựu','','flag'],['journal','Nhật ký & tủ đồ','','journal']]]
  ];
@@ -1097,13 +1144,10 @@ const menuActions={
  'turn-model':v=>{turn=(turn+Number(v))%4;renderDialog();},
  room:()=>show('room'),
  'review-skill':value=>{const [subject,id]=value.split('/');ask(subject,id,true);},
- survey:value=>{
-  const i=Number(value);
-  transact(s=>{
-   const v=activeVillage(s),site=survey(v)[i];if(!site)return 'Vùng này chưa mở.';
-   const found=v.foundSites??=[];if(!found.includes(i))found.push(i);return site;
-  },site=>{close();scene.cx=site.x;scene.cy=site.y;scene.zoom=1.65;toast(site.label+' · Đã ghi vào sổ.');});
- },
+ nature:()=>show('nature'),
+ survey:value=>followTrace(Number(value)),
+ observe:inspectTrace,
+ 'survey-centre':centreTrace,
  'plan-edit':source=>{
   const b=activeVillage(state).buildings[source];
   if(!b||busy)return;
@@ -1286,7 +1330,7 @@ const menuActions={
   const planet=state.active,level=activeVillage(state).buildings[key(x,y)]?.level;
   transact(s=>s.active===planet&&activeVillage(s).buildings[key(x,y)]?.level===level?upgrade(s,x,y,track):'Công trình đã thay đổi.',()=>{renderCallout();scene.constructionFx={x,y,start:scene.clock||0};sound('build');toast(contribution(activeVillage(state).buildings[key(x,y)],state.race)+'.','success');});
  },
- 'zoom-in':()=>scene.changeZoom(1),'zoom-out':()=>scene.changeZoom(-1),overview:()=>scene.overview(),centre:()=>{scene.onManualPan();scene.recenter();},
+ 'zoom-in':()=>scene.changeZoom(1),'zoom-out':()=>scene.changeZoom(-1),overview:()=>scene.overview(),centre:()=>{if(scene.watch)cancelPlan();scene.onManualPan();scene.recenter();},
  'zoom-region':()=>{close();scene.zoom=.52;scene.recenter();},
  'choose-subject':()=>{learn.subject='';show('learn');},
  'study-subject':v=>ask(v),
@@ -1403,7 +1447,7 @@ const menuActions={
   if(!Number.isInteger(x)||!Number.isInteger(y)||Math.abs(x)>r||Math.abs(y)>r){showError('Em hãy nhập hai số nguyên trong phạm vi làng.');return;}
   close();scene.cx=x;scene.cy=y;tileClick({x,y});
   const t=terrainAt(activeVillage(state),x,y),name=terrainWater(activeVillage(state),x,y)?'mặt nước':t.shore?'ven bờ':'đất';
-  if(!plan)toast(`Đã chọn ô (${x}, ${y}) · ${name}.`);
+  if(!plan&&!scene.watch)toast(`Đã chọn ô (${x}, ${y}) · ${name}.`);
  },
  'square-show':()=>{close();startSquareShow(scene);},
  'join-event':()=>{const e=scene.event;if(!joinEvent(scene))return;document.querySelector('#life-notice').replaceChildren();sound('good');toast(e.words[2],'success');},
@@ -1447,7 +1491,7 @@ app.addEventListener('input',e=>{
  }
 });
 app.addEventListener('keydown',e=>{
- if(plan&&!dialog.open&&e.key==='Escape'){e.preventDefault();cancelPlan();}
+ if((plan||scene.watch)&&!dialog.open&&e.key==='Escape'){e.preventDefault();cancelPlan();}
 });
 app.addEventListener('change',async e=>{
  const {id,value}=e.target;
@@ -1460,6 +1504,9 @@ app.addEventListener('change',async e=>{
   scene.budget.setMode(e.target.value);
   preferences.setItem('lang-map-mode',scene.budget.mode);
   close();toast('Đã đổi chế độ vẽ bản đồ.');return;
+ }
+ if(id==='wild-hour'&&scene.watch){
+  scene.watch.preview=value;scene.watch.previewStart=Math.floor(Date.now()/1000);return;
  }
  if(e.target.id==='day-preview'&&scene.visit?.follow){
   scene.visit.preview=e.target.value;scene.visit.previewStart=Math.floor(Date.now()/1000);return;
@@ -1477,6 +1524,7 @@ window.addEventListener('storage',e=>{
  const {state:current,raw}=inspect();
  if(raw===stored)return;
  if(!current||!state||current.seed!==state.seed||mode!=='game'){location.reload();return;}
+ if(scene.watch)cancelPlan();
  if(plan){cancelPlan();toast('Làng vừa thay đổi ở thẻ khác. Em hãy chọn lại ô.');}
  stored=raw;
  const moved=current.active!==state.active;

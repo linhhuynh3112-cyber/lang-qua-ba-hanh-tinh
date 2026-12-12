@@ -1,3 +1,5 @@
+import {survey} from './wildlife.js';
+import {marker,paintWatch,paintTraces} from './wildlife-view.js';
 import {landmark} from './epoch-art.js';
 import {paintProduction,canReplay} from './production.js';
 import {lampSites,castVector,actorShadow,lanterns} from './lighting.js';
@@ -171,6 +173,8 @@ export class Scene {
    const width=this.canvas.getBoundingClientRect().width||window.innerWidth;
    this.zoom=v.layout===2?Math.min(1.65,width/((width<580?70:88)*5.25)):width<=360?1.18:width<580?1.35:1.65;
   }
+  if(!this.guestView&&(reset||!this.traces||this.v?.planet!==v.planet||this.v?.seed!==v.seed||
+    this.v?.foundSites?.join()!==v.foundSites?.join()))this.traces=survey(v);
   this.v=v;this.race=race;this.residentArt=residentSheet(race,era);this.strides=periodSheet(race);
   if(reset){this.visit=null;this.event=null;this.nextEvent=null;this.eventChanged?.(null);this.residentId=null;this.recenter();this.selected=null;this.hover=null;}
   const sig=[v.seed,v.planet,v.terrain,v.layout,v.radius,race,era,period,motif].join(':')+'|'+Object.values(v.buildings).map(b=>[b.type,b.x,b.y,b.level,b.flipped,b.gate,b.ornament].join(':')).join('|');
@@ -486,13 +490,13 @@ export class Scene {
   this.peopleOnScreen=[];this.pad=Math.round(Math.min(160,this.width*.19));
   const cart=cartResident(this,time);
   const obstacles=cart?[...this.guides,cart]:this.guides;
-  const stamp=Math.floor(Date.now()/1000),preview=this.visit?.preview,preset=preview||this.skyPreset;
+  const stamp=Math.floor(Date.now()/1000),preview=this.watch?.preview||this.visit?.preview,preset=preview||this.skyPreset;
   const weatherKey=[stamp,this.v.planet,this.v.seed,preset].join('|');
   if(this.weatherKey!==weatherKey){
    this.weatherKey=weatherKey;this.weather=climate(this.v,stamp,preset);
   }
   if(this.lastPreset!==this.skyPreset){this.lastPreset=this.skyPreset;this.presetStart=stamp;}
-  const start=preview?this.visit.previewStart:this.presetStart;
+  const start=preview?(this.watch||this.visit).previewStart:this.presetStart;
   const second=preset?Math.min(299,Math.max(0,stamp-start)):stamp%300;
   const day={hour:this.weather.hour,sky:this.weather.sky,second,reduce:this.reduce};
   const actors=dayFrame(this.walkers,time/1000,this.v,this.traffic,obstacles,day).map(p=>localWork(p,this.period,this.motif));
@@ -677,6 +681,7 @@ export class Scene {
   this.atmosphere(c,time,shiftX,shiftY);
   paintSky(this,c,time/1000,this.weather);
   lanterns(this,c,sites,time,shiftX,shiftY,light.lamps);
+  this.traceHits=this.traces&&!this.watch?paintTraces(this,c):[];
   paintLetter(this,c,time);
   if(cartBadge)cartLabel(c,...cartBadge);
   overhead(this,c,time);
@@ -696,6 +701,7 @@ export class Scene {
   }
   const chosen=this.peopleOnScreen.find(o=>o.p.id===this.residentId);
   if(chosen)this.showResident(c,chosen);
+  if(this.watch)paintWatch(this,c,time);
  }
  atmosphere(c,time,dx,dy){
   if(this.reduce||this.v.planet!=='earth')return;
@@ -782,6 +788,12 @@ export class Scene {
  }
  pick(x,y){
   if(!this.v)return;
+  if(this.watch){
+   const {sx,sy,top,scale}=marker(this);
+   if(Math.hypot(x-sx,y-top)<=36*scale||Math.hypot(x-sx,y-sy)<=24*scale)this.onTrace();
+   else this.onTap(this.hit(x,y));
+   return;
+  }
   if(!this.placement&&this.mayorBadge&&Math.abs(x-this.mayorBadge[0])<42&&Math.abs(y-this.mayorBadge[1])<12){this.openMayor?.();return;}
   if(!this.placement&&this.letterAnchor&&Math.hypot(x-this.letterAnchor[0],y-this.letterAnchor[1])<20){
    this.openLetter?.();return;
@@ -807,6 +819,8 @@ export class Scene {
    if(actor?.p.animal||actor?.p.scout){this.onWildlife?.();return;}
    if(actor?.p.crew||actor?.p.shipment)return;
    if(actor&&!this.guestView&&this.talkTo&&this.walkers.some(w=>w.id===actor.p.id)){this.talkTo(actor.p.id);return;}
+   const sign=this.traceHits?.find(p=>Math.hypot(x-p.x,y-p.y)<=22);
+   if(sign&&!o?.b&&!this.visit&&!this.selected&&!actor){this.onSign?.(sign.index);return;}
    if(actor){this.residentId=this.residentId===actor.p.id?null:actor.p.id;this.onTap(null);return;}
   }
   this.residentId=null;

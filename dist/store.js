@@ -27,6 +27,7 @@ function validAdditions(s){
   if(v.pantry!==undefined&&(!record(v.pantry)||!Object.values(v.pantry).every(amount)))return false;
   if(!validFreight(s,v)||!validMemories(v))return false;
   if(v.friends!==undefined&&(!record(v.friends)||!Object.values(v.friends).every(amount)))return false;
+  if(v.trailMap!==undefined&&!['compact','habitats'].includes(v.trailMap))return false;
   if(v.foundSites!==undefined&&(!Array.isArray(v.foundSites)||!v.foundSites.every(i=>amount(i)&&i<3)))return false;
   return [v.orders,v.fairDay,v.receivedAt,v.exchangedAt].every(n=>n===undefined||amount(n));
  });

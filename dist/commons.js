@@ -1,7 +1,7 @@
 import {startPlan,applyPlan} from './plot-plan.js';
 import {capacityFor,breadStock,routes} from './bread-routes.js';
 import {technology} from './inventions.js';
-import {activeVillage,PLANETS,BUILDINGS,terrainAt} from './world.js';
+import {activeVillage,PLANETS,BUILDINGS} from './world.js';
 import {identity} from './villagers.js';
 import {forecast} from './village-economy.js';
 import {icon} from './icons.js';
@@ -130,7 +130,7 @@ export function villageBook(s,button){
  <p>${v.freight?.lot?'Đang chở '+v.freight.lot.qty+' bánh. Kho giữ chỗ nếu xe quay về.':'So giá ở trường và phiên chợ, hoặc gửi bánh sang làng khác.'}</p>
  ${button('bread-routes',v.freight?.lot?'Theo dõi chuyến xe':'Chọn tuyến giao bánh','button primary')}</section>
  <section><h3>12 thời kỳ</h3>${button('development','Xem cây công nghệ','button secondary')}</section>
- <section><h3>Sổ tay thiên nhiên</h3>${survey(v).map((site,i)=>button('survey',site.label+' ('+site.x+', '+site.y+')'+(v.foundSites?.includes(i)?' ✓':''),'button secondary',String(i))).join('')}</section>
+ <section><h3>Sổ tay thiên nhiên</h3><p>Đã khảo sát ${new Set(v.foundSites).size}/3 địa điểm</p>${button('nature','Theo dấu con vật','button secondary')}</section>
  <section><h3>Bí mật ba hạt giống · ${s.seedStory||0}/3</h3><p>${['Một vỏ hạt khắc ba vòng tròn nằm bên đường. Khảo sát vùng đất quanh làng để tìm hạt đầu tiên.','Hạt thứ nhất phát ra tiếng ngân. Đến một hành tinh khác và khảo sát để tìm âm thanh đáp lại.','Hai hạt vẽ lên trời đường đi đến làng cuối cùng. Tìm hạt còn thiếu ở đó.','Ba mầm cây cùng vươn lên. Hóa ra bản đồ cổ ghi đường gửi giống cứu mùa giữa các làng.'][s.seedStory||0]}</p>
  ${s.seedIslands?.includes(s.active)?'Đã tìm thấy hạt tại đây.':action(s,button,'Tìm hạt sau khảo sát','seed')}</section>
  <section><h3>Đơn xay bột</h3><p>Khách đặt ${orderSize(s)} túi, mỗi túi cần 2 giỏ. Em sẽ giao bao nhiêu giỏ để nhận ${orderSize(s)*3} vàng?</p>
@@ -141,17 +141,7 @@ export function villageBook(s,button){
 `};
 }
 
-export function survey(v){
- const sites=[];
- for(let r=2;r<=Math.min(12,v.radius)&&sites.length<3;r++){
-  for(let x=-r;x<=r&&sites.length<3;x++){
-   const y=r-Math.abs(x),t=terrainAt(v,x,y);
-   if(t.wet||t.vegetation||t.stone)sites.push({x,y,label:t.wet?'Bờ nước':t.stone?'Vách đá':'Rặng cây'});
-  }
- }
- if(!sites.length)sites.push({x:2,y:0,label:'Bãi đất'});
- return sites;
-}
+export {survey} from './wildlife.js';
 
 function orderSize(s){
  const v=activeVillage(s);

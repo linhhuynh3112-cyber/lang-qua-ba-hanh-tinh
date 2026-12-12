@@ -299,3 +299,25 @@
  .map-panels:has(.planner) #build-callout{width:100%}
  .map-panels:has([data-act="plan-edit"]) .build-inspector{max-height:38dvh}
 }
+
+/* The notebook and the map share the same illustrated field marks. */
+.nature .panel-body{background:#faf3df}
+.nature article{display:flex;align-items:center;gap:.85rem;margin:.65rem 0;padding:.85rem;background:#fffdf5;border:1px solid #dacba7;border-radius:10px;color:#1c433f}
+.nature article canvas{width:clamp(56px,16vw,82px);align-self:flex-start}
+.nature article small,.wildlife small{font-weight:700;color:#326752}
+.nature article h3{font:700 1.3rem Georgia,serif;margin:.18rem 0}
+.nature article p,.wildlife p{line-height:1.4;margin:.3rem 0;font-size:.92rem;color:#354d4a}
+.nature article .button{margin-top:.2rem;min-height:44px}
+.map-panels:has(.wildlife) #scene-footer{display:none}
+.game .map-panels .wildlife{width:min(325px,100%);border:2px solid #99784c;padding:10px}
+.wildlife header{justify-content:space-between;border-bottom:1px solid #cebb96;padding-bottom:.35rem}
+.wildlife h2{font:700 1.3rem Georgia,serif;color:#24463d;margin:.12rem 0}
+.wildlife .animal-note{background:#dfedcf;padding:6px 8px;border-left:4px solid #377554;color:#23493b;font-weight:600}
+.wildlife label,.wild-actions{display:flex;align-items:center;gap:8px;justify-content:space-between;font-weight:650}
+.wildlife select{font:inherit;color:#24463d;border:1px solid #967c4f;border-radius:5px;padding:0 8px;background:#fffbeb;min-height:44px}
+.wildlife .round-button{width:44px;height:44px}
+.wild-actions .button{min-height:44px;margin-top:6px;padding:.45rem;flex:1}
+@media(max-width:575px) and (orientation:portrait){
+ .map-panels:has(.wildlife) #build-callout{width:100%}
+ .nature article{padding:.65rem;gap:.65rem}
+}
