@@ -45,7 +45,8 @@ import {guidedStep} from './guided-step.js';
 import {epoch,community} from './inventions.js';
 import {model} from './model.js';
 let turn=0;
-import {survey,routine,household,changeVillage,villageBook} from './commons.js';
+import {describeDay} from './resident-routines.js';
+import {survey,household,changeVillage,villageBook} from './commons.js';
 import {lessonHelp,encodeSave,STORAGE_KEY,nextQuestion,questionFrom,answerReward,grade} from './store.js';
 import {storyAt,villageStory,workshopPrompt} from './stories.js';
 import {mathModel} from './models.js';
@@ -286,6 +287,17 @@ function enterGame(){
  </main>`;
  scene=new Scene(document.querySelector('#scene'),tileClick,preferences.getItem('lang-map-mode'));
  scene.talkTo=id=>openResident(id);
+ scene.onFollow=p=>{
+  const visit=scene.visit;
+  if(visit.lastPlan===p.plan&&visit.waiting===p.waiting&&visit.walking===p.walking&&visit.activity===p.activity)return;
+  const card=document.querySelector('.route-watch');
+  if(!card)return;
+  const info=describeDay(p,visit.destination);
+  if(!info)return;
+  Object.assign(visit,{lastPlan:p.plan,waiting:p.waiting,walking:p.walking,activity:p.activity});
+  const lines=[visit.name+' · '+info.place,info.action,info.reason,info.next];
+  card.querySelectorAll('[data-day]').forEach((el,i)=>{if(el.textContent!==lines[i])el.textContent=lines[i];});
+ };
  scene.onWildlife=()=>toast('Người đi săn đang theo dấu hoẵng ở bìa rừng.');
  scene.scaleLabel=document.querySelector('.map-scale');
  scene.lanternColour=lanternColours[Number(preferences.getItem('lang-lantern-'+state.seed))]?.[1]||lanternColours[0][1];
@@ -359,7 +371,7 @@ function highlightDock(){
 function show(name){
  if(scene?.production?.replay)renderCallout();
  relocating=null;
- if(scene?.visit){stopWorkVisit();renderCallout();}
+ if(scene?.visit&&!(name==='resident'&&scene.visit.follow&&scene.visit.walker.id===conversation?.id)){stopWorkVisit();renderCallout();}
  guestVoice?.pause();
  document.querySelector('#reveal')?.replaceChildren();
  layer=name;
@@ -425,6 +437,7 @@ function getBuildName(type,race){
 }
 let cropTimer;
 let conversation=null;
+function visiblePose(w){return scene.residentPoses?.find(p=>p.id===w.id);}
 function localPeople(){return scene.walkers.filter(w=>w.id>=0&&identity(w));}
 function currentSpeaker(){
  return conversation?.planet===state.active&&localPeople().find(w=>w.id===conversation.id&&key(w.job.x,w.job.y)===conversation.work);
@@ -437,7 +450,8 @@ function openResident(id){
 function residentList(){
  const people=localPeople();
  return {title:'Cư dân trong làng',glyph:'people',body:`<div class="folk-list">${people.map(w=>{
-  const t=identity(w);return `<button class="folk-person" data-act="talk-resident" data-value="${w.id}" style="--trade:${t.colour}"><strong>${t.name}</strong><span>${t.title}</span><small>${getBuildName(w.job.type,state.race)} · ${routine(w,activeVillage(state),scene.weather?.hour)} · (${w.job.x}, ${w.job.y})</small></button>`;
+  const t=identity(w),today=describeDay(visiblePose(w),getBuildName(w.job.type,state.race));
+  return `<button class="folk-person" data-act="talk-resident" data-value="${w.id}" style="--trade:${t.colour}"><strong>${t.name}</strong><span>${t.title}</span><small>${today?today.action+' · '+today.place:t.habit}</small></button>`;
  }).join('')||'<p>Hãy nối nhà ở với một công trình để cư dân có thể đến làm việc.</p>'}</div>`};
 }
 function residentPanel(){
@@ -447,8 +461,11 @@ function residentPanel(){
  const thanks=activeVillage(state).friends?.[w.id]?'Mình vẫn nhớ giỏ rau bạn đem sang! ':'';
  const line=conversation.reply||thanks+(history?community(state).voice:route?neighbourStory(state,w):story?t.story:task.line);
  const memory=cartMemory(trip(state),t.prop);
+ const today=describeDay(visiblePose(w),getBuildName(w.job.type,state.race));
  return {title:t.name+' · '+t.title,glyph:'people',body:`<article class="folk-talk" style="--trade:${t.colour}">
-  <div class="folk-intro"><canvas width="144" height="144" aria-hidden="true"></canvas><div><strong>${getBuildName(w.job.type,state.race)} · cấp ${w.job.level}</strong><p>${eraGreeting(periodIndex(state),w.role)}${memory?' '+escape(memory):''}</p></div></div>
+  <div class="folk-intro"><canvas width="144" height="144" aria-hidden="true"></canvas><div><strong>${getBuildName(w.job.type,state.race)} · cấp ${w.job.level}</strong>${today?`<p><b>${today.action} · ${today.place}</b><br>${today.reason}</p><small>${today.next}</small>`:''}
+  <p>${!today||visiblePose(w)?.historical?eraGreeting(periodIndex(state),w.role):''}${memory?' '+escape(memory):''}</p></div></div>
+  ${button('resident-follow','Theo chân '+t.name,'button secondary')}
   ${household(state,w,localPeople(),button)}<blockquote role="status">${escape(line)}</blockquote>
   ${conversation.served&&scene.receipt?button('shift-report','Xem kết quả ca vừa rồi','button secondary'):''}
   <div class="actions">${!history&&!story&&!route&&!conversation.reply&&task.action?button('help-resident',task.action.label,'button primary',actionKey(task.action)):''}
@@ -456,15 +473,14 @@ function residentPanel(){
   ${!history?button('resident-topic','Đời sống thời này ra sao?','text-button','history'):''}
   ${!route?button('resident-topic','Hàng của mình đi đâu?','text-button','route'):''}
   ${['seed','ladle','stamp','measure','flag'].includes(t.prop)?button('cart-open','Ghé chuyến xe của Mầm','text-button'):''}
-  ${button('resident-follow','Theo chân '+t.name,'button secondary')}
   ${button('resident-work','Xem nơi làm việc','text-button')}${button('villagers','Gặp người khác','text-button')}</div></article>`};
 }
 function drawPortrait(){
  const w=currentSpeaker(),canvas=dialog.querySelector('.folk-talk canvas');
  if(!w||!canvas)return;
  const c=canvas.getContext('2d'),period=periodIndex(state),sheet=residentSheet(state.race,state.era),strides=periodSheet(state.race);
- const pose={id:w.id,role:w.role,dx:1,dy:0,time:0,phase:0,period,activity:eraActivity(period,w.role),beat:.25};
- canvas.setAttribute('aria-label',activityNames[pose.activity]);
+ const pose={id:w.id,role:w.role,time:0,phase:0,period,activity:eraActivity(period,w.role),beat:.25,...visiblePose(w),dx:1,dy:0};
+ canvas.setAttribute('aria-label',pose.walking?'Đang đi':activityNames[pose.activity]);
  function paint(){
   if(!canvas.isConnected)return;
   c.clearRect(0,0,144,144);c.imageSmoothingEnabled=false;
@@ -577,10 +593,13 @@ function renderCallout(){
  const el=document.querySelector('#build-callout'),v=activeVillage(state),existing=picked?v.buildings[key(picked.x,picked.y)]:null;
  scene.selected=picked;scene.placement=Boolean(buildType);scene.ghostType=buildType;scene.ghostRoute=[];
  if(scene.visit?.follow){
-  const {name,walker}=scene.visit;
-  el.innerHTML=`<section class="build-inspector route-watch"><strong>${name} · ${getBuildName(walker.job.type,state.race)}</strong>
-   <p>Từ nhà (${walker.home.x}, ${walker.home.y}) đến (${walker.job.x}, ${walker.job.y})</p>
-   ${button('visit-stop','Dừng theo dõi','button secondary')}</section>`;
+  const visit=scene.visit;
+  visit.lastPlan=null;
+  el.innerHTML=`<section class="build-inspector route-watch" aria-label="Theo chân cư dân">
+   <header><strong data-day>${visit.name}</strong>${round('visit-stop','close','Dừng theo dõi')}</header>
+   <b data-day></b><p data-day></p><small data-day></small>
+   <label>Xem buổi<select id="day-preview">${[['','Giờ làng'],['sun','Sáng'],['noon','Trưa'],['sunset','Chiều'],['night','Tối']].map(([id,title])=>`<option value="${id}" ${visit.preview===id?'selected':''}>${title}</option>`).join('')}</select></label>
+   </section>`;
   highlightDock();return;
  }
  if(buildType&&picked&&!placement(state,buildType,picked.x,picked.y)){
@@ -1041,7 +1060,7 @@ const menuActions={
  'fair-review':v=>{const q=state.cup?.skills?.[v];if(q&&state.cup.marks.length===rounds)ask(q.subject,q.skill,true);},
  'visit-work':beginWorkVisit,
  'visit-arrive':()=>{if(scene.visit)scene.visit.atWork=true;},
- 'visit-stop':()=>{stopWorkVisit();renderCallout();},
+ 'visit-stop':()=>{stopWorkVisit();renderCallout();scene.canvas.focus({preventScroll:true});},
  parent:()=>show('parent'),
  duo:()=>{duoStep=0;duoChosen=[];duoRoundNumber=state.duoWins||0;show('duo');},
  'duo-next':()=>{duoStep=Math.min(2,duoStep+1);show('duo');},
@@ -1132,6 +1151,7 @@ const menuActions={
  'resident-follow':()=>{
   const walker=currentSpeaker();if(!walker)return show('villagers');
   close();picked=null;buildType='';relocating=null;
+  if(scene.visit?.follow&&scene.visit.walker===walker){scene.canvas.focus({preventScroll:true});return;}
   scene.visit={follow:true,walker,name:identity(walker).name,destination:getBuildName(walker.job.type,state.race)};
   scene.residentId=walker.id;
   renderCallout();scene.canvas.focus({preventScroll:true});
@@ -1351,7 +1371,14 @@ app.addEventListener('change',async e=>{
   preferences.setItem('lang-map-mode',scene.budget.mode);
   close();toast('Đã đổi chế độ vẽ bản đồ.');return;
  }
- if(e.target.id==='sky-preset'){scene.skyPreset=e.target.value;close();return;}
+ if(e.target.id==='day-preview'&&scene.visit?.follow){
+  scene.visit.preview=e.target.value;scene.visit.previewStart=Math.floor(Date.now()/1000);return;
+ }
+ if(e.target.id==='sky-preset'){
+  scene.skyPreset=e.target.value;
+  if(scene.visit?.follow){scene.visit.preview='';renderCallout();}
+  close();return;
+ }
  if(e.target.id==='study-difficulty'){ask(learn.subject,learn.skill,true,e.target.value);return;}
  if(e.target.id==='study-skill'){ask(learn.subject,e.target.value,true);return;}
 });

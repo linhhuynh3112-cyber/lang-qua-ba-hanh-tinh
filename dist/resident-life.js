@@ -7,6 +7,7 @@ const workplaces={
 };
 const home=['sweep','tea','shuttle'];
 export const activityNames={
+ meal:'Đang ăn trưa',sleep:'Đang ngủ',
  berrySort:'Đang nhặt quả rừng',trackSketch:'Đang vẽ dấu chân thú',seedSow:'Đang gieo hạt giống',potCoil:'Đang cuộn đất làm vò',
  ingotWeigh:'Đang cân thỏi đồng',claySeal:'Đang lăn dấu lên đất sét',olivePress:'Đang ép dầu',scrollRead:'Đang mở cuộn bản thảo',
  weave:'Đang đưa thoi dệt vải',drumCall:'Đang đánh trống hội',turnWheel:'Đang quay guồng',caliper:'Đang đo trục máy',
@@ -19,12 +20,13 @@ export function chooseActivity(job,working,id,elapsed,cycle){
 }
 export function meetNeighbours(people){
  const paired=new Set();
+ const busy=p=>p.waiting||p.walking||p.id<0||paired.has(p.id)||['sleep','meal'].includes(p.activity)||p.plan?.need==='tea';
  for(let i=0;i<people.length;i++){
   const a=people[i];
-  if(a.waiting||a.activity==="sleep"||a.id<0||a.walking||paired.has(a.id))continue;
+  if(busy(a))continue;
   for(let j=i+1;j<people.length;j++){
    const b=people[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
-   if(b.waiting||b.activity==="sleep"||b.id<0||b.walking||paired.has(b.id)||d<.12||d>.92||(a.time+a.id+b.id)%17>4)continue;
+   if(busy(b)||d<.12||d>.92||(a.time+a.id+b.id)%17>4)continue;
    Object.assign(a,{dx,dy,activity:'chat',speaker:true});
    Object.assign(b,{dx:-dx,dy:-dy,activity:'chat',speaker:false});
    paired.add(a.id);paired.add(b.id);break;

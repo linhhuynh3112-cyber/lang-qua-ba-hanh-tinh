@@ -1,10 +1,10 @@
 # Tiến độ phát triển
 
-**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #20](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/commit/2a819319aa0c7428e40310ef8886bfff06a05368)
+**Mốc đối chiếu ngày 12/12/2026** · [main sau PR bàn giao #21](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/commit/52e285de5c64a608c63419383c01df003b576b92)
 
-**Tiếp theo là [mục 20 · AI cư dân, lịch sinh hoạt và nhu cầu cá nhân](ROADMAP.md#chuẩn-bị-mục-20).** Kiểm tra lại [PR đang mở](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pulls) và lịch sử main trước khi bắt đầu.
+**Mục 20 · AI cư dân, lịch sinh hoạt và nhu cầu cá nhân** đang chờ duyệt trên [nhánh codex/resident-routines](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pulls?q=is%3Apr+head%3Acodex%2Fresident-routines). Kiểm tra trạng thái PR trước khi làm tiếp. Sau khi GitHub xác nhận hợp nhất mục 20, chuyển sang [mục 21 · Gia đình, tình bạn, ký ức và hội thoại động](ROADMAP.md).
 
-[PR #15](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/15) là bản chơi thử gộp 24 nhóm. Sau đó người phụ trách chọn làm sâu từng mục, mỗi lần một PR. Đã hợp nhất năm PR riêng cho các mục 15–19. Mục 20–38 chưa có PR riêng tại mốc này. PR tài liệu bàn giao không tính là mục 20.
+[PR #15](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất năm PR riêng cho các mục 15–19. [PR #21](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/21) chỉ bổ sung tài liệu bàn giao.
 
 | Mục | PR đã hợp nhất | Phạm vi đã đưa vào main | Điểm cần nhớ |
 |---|---|---|---|
@@ -14,9 +14,17 @@
 | 18 | [#19](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/19) | Bóng sát chân, đèn, phản chiếu, thời tiết và ánh sáng theo giờ. | [Cùng cảnh ở ba thời điểm](docs/anh-sang-18.jpg). Chưa kiểm tra trực tiếp trên iOS và Android. |
 | 19 | [#20](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/20) | [Kết quả ca](docs/ca-lam-viec.jpg) và ba bước sản xuất cho tám loại cơ sở. | Chỉ xem lại ca gần nhất trong phiên ở làng hiện tại. Đã thử vườn và trường trên Chromium mô phỏng, sáu loại khác có kiểm thử hàm vẽ. |
 
-## Mốc kiểm thử
+## Mục 20 trên nhánh chờ duyệt
 
-Tại commit trên, Node.js 22 chạy thành công 99/99 bài kiểm thử và kiểm tra danh sách ngoại tuyến. Đây là mốc so sánh. Số bài sẽ tăng khi có chức năng mới. Chưa có kết luận từ chơi dài hạn trên thiết bị thật hoặc quan sát trẻ. [Đánh giá bản 31](DANH-GIA-31.md) là ước lượng nội bộ.
+- Chọn **Cư dân → Mầm → Theo chân Mầm → Xem buổi**. [Ảnh trong game](docs/sinh-hoat-cu-dan.jpg) lần lượt cho thấy Mầm làm buổi sáng, ăn trưa ở sân chung, ăn ở nhà khi sân bị chặn và ngủ buổi tối. Chọn **Giờ làng** hoặc dừng theo dõi để trở về giờ trước khi xem thử.
+- Cư dân nghỉ lệch giờ theo từng người, công việc và độ dài đường đi. Khi trời xấu, người định ra sân chơi sẽ về uống trà. Họ tìm đường vòng hoặc sân khác nếu có. Nếu không đến được sân, họ ăn hoặc chơi tại nhà. Sau giờ nghỉ, họ trở lại chỗ làm.
+- Lịch dựa trên đồng hồ làng. Khi tải lại hoặc bật giảm chuyển động, cư dân hiện ở đích của hoạt động hiện tại. Game không lưu từng bước chân. Cơm hộp là minh họa, không tiêu hao hàng, mở ca hay phát thưởng. Giữ nguyên quy tắc nghề nghiệp, giao dịch, quan hệ và định dạng bản lưu.
+
+### Kiểm thử
+
+- Node.js 22.24.0 chạy `npm test` đạt 107/107, gồm [8 bài mới](checks/resident-routines.test.js) về giờ ăn, đường vòng, sân bị chặn và mở lại, thời tiết, chờ lâu, giảm chuyển động, bản lưu cũ và so sánh 12 với 40 khung hình/giây. Mốc trên main là 99/99. Đã chạy `node checks/offline.mjs --check`, `git diff --check` và `git diff --cached --check`.
+- Chromium 158 mô phỏng 390 × 844 và 768 × 1024 trên Linux. Đã thử chuột, bàn phím, cảm ứng, kéo, thu phóng, chọn ô, theo chân, đổi buổi, trò chuyện, đóng bảng, giảm chuyển động và sân bị chặn. Dữ liệu lưu giữ nguyên sau khi xem ở hai thẻ và tải lại. Đã theo dõi trọn lượt đi ăn và trở về trên màn hình 390 × 844 có chuyển động.
+- Chưa thử trên thiết bị iOS, Android thật hoặc với học sinh. Chưa đánh giá chơi lâu ở làng đông trên thiết bị yếu.
 
 ## Cách cập nhật trong PR tiếp theo
 
