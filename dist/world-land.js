@@ -4,7 +4,8 @@ import {bridgeEnds} from './bridge.js';
 import {camp,isCamp,campLite} from './camp.js';
 import {building,construction} from './model.js';
 import {Mesh,rise,WATER,GRASS,LAMP,rgb} from './world-geometry.js';
-import {groundZ,meadow,grove,bamboo,trail,hearth} from './riverside.js';
+import {groundZ,meadow,grove,bamboo,trail,hearth,fireCentre} from './riverside.js';
+import {streamPaint} from './earth-light.js';
 
 const wood=0x915339,gold=0xffbf55,cream=0xffedc6,slate=0x355268,red=0xe74e35;
 const surfaces={
@@ -204,7 +205,9 @@ export function landMesh(s,tiles,lite,previous){
   }
   const start=mesh.used;
   const outside=!inVillage(s.v,x,y),wet=t.wet||b?.type==='pond';
-  const top=wet?WATER+water:snow?0xdff1f0:t.shore?0xf8d796:palette[Math.floor(d*4)];
+  const surface=wet&&planet==='earth'?streamPaint(s,x,y,
+   b?.type==='bridge'&&buildProgress(b)>=.65&&!s.preview?.fade.has(k)?b:null):water;
+  const top=wet?WATER+surface:snow?0xdff1f0:t.shore?0xf8d796:palette[Math.floor(d*4)];
   // Only the surface and exposed banks enter the buffer, never buried walls.
   if(planet==='earth'&&!wet){
    const clear=b||s.streets.has(k)||s.preview?.fade.has(k)||s.preview?.plot?.x===x&&s.preview.plot.y===y;
@@ -220,8 +223,13 @@ export function landMesh(s,tiles,lite,previous){
   }
   if(b){
    if(s.preview?.plot&&(s.preview.fade.has(k)||s.preview.plot.x===x&&s.preview.plot.y===y))continue;
-   if(!['garden','bridge','path','pond'].includes(b.type))lights.push([x,y]);
-   architecture(mesh.part(item,x,y,z,facing(b)),b,s,buildProgress(b));
+   const progress=buildProgress(b),structure=mesh.part(item,x,y,z,facing(b));
+   if(progress===1&&!['garden','bridge','path','pond'].includes(b.type)){
+    const fire=b.starter&&b.type==='plaza'&&s.period<2&&planet==='earth';
+    const [a,c]=fire?fireCentre:[0,.36];
+    lights.push(planet==='earth'?[...structure.point(a,c,.34),!!fire]:[x,y]);
+   }
+   architecture(structure,b,s,progress);
    continue;
   }
   if(s.preview?.plot?.x===x&&s.preview.plot.y===y||s.preview?.fade.has(k))continue;

@@ -1,7 +1,7 @@
 import {RACES,key} from './world.js';
 import {walkingHeight} from './bridge.js';
 import {mayorId} from './mayor-map.js';
-import {LAMP,rgb,rise} from './world-geometry.js';
+import {LAMP,rgb,rise,SKIN,WOOD,CLOTH} from './world-geometry.js';
 import {architecture,facing,groundZ} from './world-land.js';
 import {skits,patterns,palette} from './square-comedy.js';
 import {kiteDesign} from './kite.js';
@@ -23,16 +23,20 @@ function animal({box},walk){
 
 export function actorMesh(mesh,s,p,z,time,tracked){
  const mayor=p.id===mayorId,guide=p.guide!==undefined,child=p.role==='pupil';
- const race=RACES[s.race],skin=rgb(race.skin),hair=rgb(race.hair);
+ const race=RACES[s.race],skin=SKIN+rgb(race.skin),hair=rgb(race.hair);
  const items=mayor?s.mayorLook?.items||[]:[];
  const hat=items.find(o=>o.slot===0),shirt=items.find(o=>o.slot===1),bag=items.find(o=>o.slot===2);
  const asleep=p.activity==='sleep'&&!p.walking;
  const angle=guide||asleep?-s.yaw-Math.PI/4:Math.atan2(-(p.dx??.7),p.dy??.7);
  const scale=mayor?1.13:child?.85:1;
- const {box,round}=mesh.part({p,tracked},p.x,p.y,z,angle,scale);
+ const {box,round,contact}=mesh.part({p,tracked},p.x,p.y,z,angle,scale);
  const walk=p.walking&&!s.reduce?Math.sin(p.phase||0)*.57:0;
  if(p.animal){animal({box},walk);return;}
- const coat=shirt?rgb(shirt.ink):mayor?0x21677d:guide?[0xe65543,0x7165b5,0xda9327][p.guide]:uniforms[p.role]||0x457da5;
+ if(s.v.planet==='earth'&&!asleep){
+  contact(0,0,0,.26,.196,.46);
+  if(p.cartIcon)contact(0,-.318,0,.31,.196,.37);
+ }
+ const coat=CLOTH+(shirt?rgb(shirt.ink):mayor?0x21677d:guide?[0xe65543,0x7165b5,0xda9327][p.guide]:uniforms[p.role]||0x457da5);
  const band=shirt?rgb(shirt.trim):motifInk[s.motif]||belts[s.period];
  const working=p.working&&!p.walking,beat=s.reduce?0:Math.sin(time*4+p.id);
  const bob=.019*Math.abs(walk)+(!s.reduce?.006*Math.sin(time*2+p.id):0);
@@ -70,7 +74,7 @@ export function actorMesh(mesh,s,p,z,time,tracked){
   if(['demon','beast','woodland'].includes(s.race))box(k*.153,0,.69,.091,.117,.152,s.race==='demon'?gold:hair,.026,.03);
  }
  if(hat||p.role==='farmer'||guide||s.period>=5){
-  const color=hat?rgb(hat.ink):guide?coat:s.period>=6?0x75d2df:0xf6bd61;
+  const color=hat?rgb(hat.ink):guide?coat-CLOTH:s.period>=6?0x75d2df:0xf6bd61;
   const conical=hat?hat.style===2:p.role==='farmer'&&s.period<5;
   round(0,0,.728+bob,conical?.287:.22,conical?.026:.16,conical?.19:.1,color);
   round(0,0,.72+bob,.233,.236,.036,hat?rgb(hat.trim):band);
@@ -107,12 +111,12 @@ export function actorMesh(mesh,s,p,z,time,tracked){
   }else if(child||p.job==='library'){
    box(0,y,h,.265,.134,.11,cream);box(0,y+.05,h,.273,.056,.126,0x245686);
   }else{
-   box(0,y,h-.079,.283,.174,.179,wood,.327,.206);
+   box(0,y,h-.079,.283,.174,.179,WOOD+wood,.327,.206);
    for(const k of [-1,0,1])round(k*.088,y,h+.085,.058,.037,.071,p.role==='farmer'?0x9ad153:gold,5);
   }
  }
  if(p.cartIcon){
-  box(0,-.318,.09,.37,.258,.165,wood);
+  box(0,-.318,.09,.37,.258,.165,WOOD+wood);
   for(const k of [-1,1])box(k*.19,-.315,.01,.072,.209,.204,ink);
  }
  if(s.weather.sky==='rain'){

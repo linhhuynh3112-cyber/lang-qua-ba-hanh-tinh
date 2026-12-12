@@ -1,6 +1,7 @@
 // Right-handed map coordinates. Each flat face keeps the same plot id as the
 // tabletop, so selecting a ridge or a hand uses the same depth test as a tile.
 export const WATER=0x1000000,LAMP=0x2000000,LEAF=0x3000000,GRASS=0x4000000;
+export const SKIN=0x5000000,WOOD=0x6000000,CLOTH=0x7000000,SOIL=0x8000000,ROOF=0x9000000;
 export const rgb=hex=>parseInt(hex.slice(1),16);
 export const rise=.2/Math.sqrt(.375);
 export function mapCamera(s){
@@ -25,7 +26,7 @@ export class Mesh{
   this.buffer=new Float32Array(size);
   this.reset();
  }
- reset(){this.used=0;this.tiles=[];return this;}
+ reset(){this.used=0;this.tiles=[];this.contacts=[];return this;}
  get vertices(){return this.buffer.subarray(0,this.used);}
  // Copy an unchanged plot from the preceding window. Its index can
  // change even when all positions and colours stay the same.
@@ -76,6 +77,12 @@ export class Mesh{
    });
    solid(l?ring(r,h):null,ring(t,h+l),col);
   }
-  return {box,round,point,quad,triangle,id};
+  // Soft occlusion on a supporting surface. Keep it out of picking and
+  // the sun pass. Each vertex carries local disc coordinates and opacity.
+  const contact=(u,v,h,a,b,opacity)=>{
+   for(const [i,j] of [[-1,-1],[1,-1],[1,1],[1,1],[-1,1],[-1,-1]])
+    this.contacts.push(...point(u+i*a,v+j*b,h),i,j,opacity,-1);
+  };
+  return {box,round,point,quad,triangle,contact,id};
  }
 }

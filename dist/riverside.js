@@ -1,7 +1,7 @@
 // Earth scenery. Coordinates stay local to the owning plot, including the
 // bevels cut into its exposed edges. None of these meshes defines a route.
 import {noise,key,directions} from './world.js';
-import {LAMP,LEAF,rise} from './world-geometry.js';
+import {LAMP,LEAF,SOIL,WOOD,rise} from './world-geometry.js';
 
 const tau=Math.PI*2;
 export const groundZ=t=>t.wet?-.07:t.height*rise;
@@ -63,7 +63,7 @@ export function grove(part,t,seed,season,lite,low){
  }
  // Give the largest trees a skirt of smaller crowns. Saplings leave gaps.
  const size=.68+.43*variant,h=.47*size;
- round(u,v,0,.126*size,.074*size,h+.09,0x875033,6);
+ round(u,v,0,.126*size,.074*size,h+.09,WOOD+0x875033,6);
  if(!lite){
   for(let i=0;i<3;i++){
    const a=angle+i*tau/3;
@@ -186,8 +186,8 @@ export function trail(part,t,street,lite){
   rim.forEach((p,i)=>triangle(center,p,rim[(i+1)%rim.length],col));
  };
  band(1.24,.003,0xb8b75d);
- band(1,.006,0xd6a565);
- band(.69,.009,0xeabe80);
+ band(1,.006,SOIL+0xd6a565);
+ band(.69,.009,SOIL+0xeabe80);
  if(lite)return;
  for(const [i,[a,b]] of ring.entries()){
   if(i%3||Math.abs(a)===.5||Math.abs(b)===.5)continue;
@@ -196,10 +196,11 @@ export function trail(part,t,street,lite){
  }
 }
 
+export const fireCentre=[-.155,.136];
 export function hearth({round,box,point,triangle}){
  // Leave the east side open for the workers and the path to the school.
- const x=-.155,y=.136;
- round(0,0,.004,.499,.49,.048,0xe2af70,16);
+ const [x,y]=fireCentre;
+ round(0,0,.004,.499,.49,.048,SOIL+0xe2af70,16);
  round(x,y,.052,.287,.29,.014,0x845237,12);
  for(let i=0;i<11;i++){
   const a=tau*i/11;
