@@ -23,6 +23,14 @@ Mở [Làng Trạng](https://linhhuynh3112-cyber.github.io/lang-trang/) khi có 
 
 Trình duyệt có thể thu hồi bộ nhớ đệm. Không xóa dữ liệu trang để cập nhật game. Xem phần [sao lưu](#lưu-và-khôi-phục-làng) để giữ riêng một bản làng.
 
+## Chơi trên bản đồ 3D
+
+Làng mở thẳng ở [chế độ 3D](docs/lang-3d.jpg) khi máy hỗ trợ WebGL. Kéo để đi quanh làng, chụm hai ngón để thu nhỏ, tách để phóng to. Nút mũi tên tròn ở cạnh bản đồ xoay một phần tư vòng quanh tâm hiện tại. Trên máy tính, chọn bản đồ rồi nhấn **Q** hoặc **E** để xoay. Phím mũi tên đi theo hướng đang nhìn. **Enter** chọn ô giữa.
+
+Chạm mái nhà rồi chọn **Vào trong**. Kéo ngang trong [phòng](docs/phong-3d.jpg) hoặc dùng phím trái, phải để nhìn quanh. Thử làm cờ, đèn hoặc bồn hoa. Bấm **Đặt ngoài cửa** để giữ lại món đã làm. Có thể [theo chân cư dân](docs/theo-chan-3d.jpg) và đổi buổi để xem họ làm việc hay nghỉ ngơi. Vào **Nhiệm vụ → Hội làng và nhật ký → Hội làng** để thăm và xoay làng bạn.
+
+Nếu máy thiếu WebGL hoặc mất kết nối với bộ xử lý đồ họa, game dùng bản đồ 2D và hình minh họa trong phòng. Vào **Cài đặt → Độ mượt bản đồ** để xem chế độ đang dùng. Chọn **Tiết kiệm** để giữ 2D hoặc **Ưu tiên độ nét** để thử lại 3D. Các chế độ dùng chung bản lưu.
+
 ## Ngắm làng trên sa bàn 3D
 
 Vào **Làng em → Sa bàn 3D** để xem 11 × 11 ô quanh ô đang chọn hoặc giữa bản đồ. Kéo ngang để xoay, kéo dọc để nghiêng. Chụm hoặc tách hai ngón, lăn chuột hoặc dùng nút − và + để thu phóng. Chạm vào mái nhà hoặc chọn tên trong **Tìm công trình trong làng** rồi bấm **Đến ô này** để trở về đúng nơi trên bản đồ. Chạm số phần trăm để trở lại góc nhìn và ô ban đầu.
@@ -54,7 +62,7 @@ Mỗi mẫu sinh câu có tham số, bốn lựa chọn, một đáp án, gợi 
 
 Đây là bản web riêng tư dùng để chơi thử. Tiến trình lưu trên trình duyệt và có thể tải bản sao ở Cài đặt. Bản này chưa có tài khoản hoặc dịch vụ đồng bộ, cổng phụ huynh thương mại, bộ SDK quảng cáo, thanh toán, thuê bao, ứng dụng iOS hoặc Android. Ngân hàng câu hỏi đã kiểm thử về cấu trúc, chưa qua nghiệm thu độc lập của giáo viên. Ngưỡng tiến triển và giá trong game là thông số khởi tạo.
 
-Tài sản hình minh họa được tạo riêng cho game. Cơ chế dựng cảnh chạy bằng Canvas 2D phối cảnh nghiêng, với đồ họa lập trình và hình công trình tích hợp.
+Tài sản hình minh họa được tạo riêng cho game. Bản đồ, công trình, cư dân và phòng dùng mô hình khối 3D dựng bằng WebGL. Chữ, biểu tượng, đường chỉ dẫn, một số hiệu ứng thời tiết và các bảng minh họa vẫn hiển thị bằng 2D.
 
 ## Lưu và khôi phục làng
 

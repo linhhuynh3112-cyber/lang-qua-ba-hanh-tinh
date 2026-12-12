@@ -92,7 +92,7 @@ export function modelMesh(v,focus,period){
  return {tiles,vertices:new Float32Array(vertices)};
 }
 
-function building(box,b,period,palette,wet){
+export function building(box,b,period,palette,wet){
  const {type,level,ornament}=b;
  const early=period<2,modern=period>=6;
  if(!wet)box(.03,-.025,.008,.94,.92,0,palette.shade);

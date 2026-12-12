@@ -79,9 +79,9 @@ export function webglModel(canvas){
 
 // Canvas 2D has no depth buffer. Rasterize flat faces directly into ImageData.
 // For a tap only test one point, without a GPU readback or a full hit bitmap.
-function raster(v,{width,height,right,down,near},px,py,output,selected){
+function raster(v,{width,height,right,down,near},px,py,output,selected,ray){
  const pixels=output?.image.data,depth=output?.depth;
- let hit=-1,closest=-Infinity;
+ let hit=-1,closest=ray?.depth??-Infinity;
  for(let k=0;k<v.length;k+=21){
   const ax=project(right,v[k],v[k+1],v[k+2]),ay=project(down,v[k],v[k+1],v[k+2]);
   const bx=project(right,v[k+7],v[k+8],v[k+9]),by=project(down,v[k+7],v[k+8],v[k+9]);
@@ -113,10 +113,11 @@ function raster(v,{width,height,right,down,near},px,py,output,selected){
    }
   }
  }
+ if(ray)ray.depth=closest;
  return hit;
 }
-export function plotAt(mesh,view,x,y){
- return mesh.tiles[raster(mesh.vertices,view,Math.floor(x),Math.floor(y))];
+export function plotAt(mesh,view,x,y,ray){
+ return mesh.tiles[raster(mesh.vertices,view,Math.floor(x),Math.floor(y),null,null,ray)];
 }
 export function canvasModel(canvas){
  const ctx=canvas.getContext('2d');

@@ -32,6 +32,8 @@ import {characterAsset} from './art.js';
 import {contribution,goods,forecast,schoolOrder,practicalOrder,availableTurns} from './village-economy.js';
 import {startPlan,previewPlan,applyPlan,ornaments} from './plot-plan.js';
 import {enterRoom,roomPlot,crafts,useMaterial,displayProject} from './interiors.js';
+import {turnOffset} from './world-geometry.js';
+import {openRoom3D} from './world-room.js';
 import {roomPanel} from './interior-view.js';
 import {workVisit} from './residents.js';
 import {field,plan as fieldPlan,flowers,applyField,chef,guestRequest} from './field.js';
@@ -112,7 +114,7 @@ async function replaceWorld(draft){
  }catch(e){showError(storageMessage(e));busy=false;}
 }
 let roomVisit,panelOpener,backToVillage=false;
-let disposeModel;
+let disposeViewer;
 let scene,mode='',dialog,layer=null,filter='all',plan=null,picked=null;
 let learn={subject:'',skill:'',level:0,chosen:'',result:null};
 let flight;
@@ -295,6 +297,12 @@ function enterGame(){
   <div class="toast" role="status"></div>
  </main>`;
  scene=new Scene(document.querySelector('#scene'),tileClick,preferences.getItem('lang-map-mode'));
+ scene.onGraphics=active=>{
+  const controls=document.querySelector('.map-actions');
+  controls.querySelector('[data-act=turn-world]')?.remove();
+  if(active)controls.querySelector('[data-act=overview]').insertAdjacentHTML('afterend',round('turn-world','turn','Xoay làng 3D'));
+ };
+ scene.onGraphics(!!scene.world);
  scene.talkTo=id=>openResident(id);
  scene.onFollow=p=>{
   const visit=scene.visit;
@@ -330,11 +338,13 @@ function enterGame(){
   if(e.key==='Escape'||moves[e.key])scene.onManualPan();
   if(moves[e.key]&&plan&&!activeVillage(state).buildings[plan.source]?.starter){
    e.preventDefault();
-   const [dx,dy]={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+   const delta={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+   const [dx,dy]=turnOffset(scene.yaw,...delta).map(Math.round);
    const x=(picked?.x??Math.round(scene.cx))+dx,y=(picked?.y??Math.round(scene.cy))+dy;
    scene.cx=x;scene.cy=y;scene.limit();tileClick({x:scene.cx,y:scene.cy});return;
   }
   if(moves[e.key]){e.preventDefault();scene.step(...moves[e.key]);}
+  if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&['q','e'].includes(e.key)){scene.turn(e.key==='q'?-1:1);if(plan)renderCallout();}
   if(e.key==='+'||e.key==='=')scene.changeZoom(1);
   if(e.key==='-')scene.changeZoom(-1);
  });
@@ -343,7 +353,8 @@ function enterGame(){
  dialog.addEventListener('keydown',submitField);
  dialog.addEventListener('close',()=>{
   if(dialog.open)return;
-  disposeModel?.();disposeModel=null;
+  neighbourScene?.dispose();neighbourScene=null;
+  disposeViewer?.();disposeViewer=null;
   clearTimeout(fairTimer);audio.stopVoice();
   if(roomVisit){
    roomVisit=null;
@@ -466,7 +477,8 @@ function seasonalView(){
  return seasonPanel(state,button,current,fairDraft);
 }
 function renderDialog(){
- disposeModel?.();disposeModel=null;
+ neighbourScene?.dispose();neighbourScene=null;
+ disposeViewer?.();disposeViewer=null;
  audio.stopVoice();
  clearTimeout(fairTimer);
  const focused=document.activeElement;
@@ -498,8 +510,12 @@ function renderDialog(){
   neighbourScene=new Scene(canvas,()=>{},scene.budget.mode);neighbourScene.guestView=true;
   neighbourScene.use(visitingVillage(state,neighbourIndex),teams[neighbourIndex].race,true,state.era,scene.period,scene.motif);
   neighbourScene.zoom=1;neighbourScene.storyIndex=neighbourIndex*3;
+  const turn=dialog.querySelector('[data-act=neighbour-turn]');
+  neighbourScene.onGraphics=active=>{turn.hidden=!active;};
+  neighbourScene.onGraphics(!!neighbourScene.world);
   canvas.addEventListener('keydown',e=>{
    const moves={ArrowUp:[-1,-1],ArrowDown:[1,1],ArrowLeft:[-1,1],ArrowRight:[1,-1]};
+   if(e.key==='q'||e.key==='e')neighbourScene.turn(e.key==='q'?-1:1);
    if(moves[e.key]){e.preventDefault();neighbourScene.step(...moves[e.key]);}
   });
  }else neighbourScene=null;
@@ -507,7 +523,8 @@ function renderDialog(){
  refreshAudio();
  if(layer==='settings')offline.refresh();
  dialog.querySelector('.panel-body').scrollTop=former;
- if(layer==='model')disposeModel=openModel(dialog,activeVillage(state),periodIndex(state),
+ if(layer==='room'&&scene.world)disposeViewer=openRoom3D(dialog,roomVisit,roomPlot(state,roomVisit)?.ornament);
+ if(layer==='model')disposeViewer=openModel(dialog,activeVillage(state),periodIndex(state),
   picked||{x:scene.cx,y:scene.cy},type=>getBuildName(type,state.race),scene.budget.mode==='eco',goToTile);
  if(layer==='kite')paintKitePanel(dialog);
  if(layer==='nature')paintNotebook(dialog,activeVillage(state));
@@ -777,7 +794,8 @@ function renderCallout(){
 }
 function renderPlan(el,v){
  const {type,source,gate,ornament}=plan,old=v.buildings[source],def=BUILDINGS[type];
- const gates=['Dưới phải','Dưới trái','Trên trái','Trên phải'];
+ const sides=['Dưới phải','Dưới trái','Trên trái','Trên phải'];
+ const gates=sides.map((_,i)=>sides[(i+Math.round(scene.yaw/(Math.PI/2)))%4]);
  const draft=previewPlan(state,plan,picked),buy=getCost(type),enough=!!old||canAfford(state.wallet,buy);
  scene.setPlanPreview(draft,old);
  const location=picked?'('+key(picked.x,picked.y)+')':'Chọn ô';
@@ -1100,8 +1118,8 @@ function neighbourPanel(){
  const team=teams[neighbourIndex];
  return {title:team.name,glyph:team.sign,style:'wide field-journal',body:`
  <div class="neighbour-intro">${portrait(team.race,team.gender)}<div><strong>Thị trưởng ${team.mayor}</strong><p>“${team.greeting}”</p></div></div>
- <canvas class="visiting-map" aria-label="Toàn cảnh ${team.name}, kéo để xem quanh làng" tabindex="0"></canvas>
- <div class="meet-actions">${button('neighbours','Về sân hội','button primary')}${round('neighbour-out','minus','Thu nhỏ làng bạn')}${round('neighbour-in','plus','Phóng to làng bạn')}<small id="neighbour-weather"></small></div>`};
+ <div class="guest-map"><canvas class="visiting-map" aria-label="Toàn cảnh ${team.name}, kéo để xem quanh làng" tabindex="0"></canvas></div>
+ <div class="meet-actions">${button('neighbours','Về sân hội','button primary')}${round('neighbour-out','minus','Thu nhỏ làng bạn')}${round('neighbour-in','plus','Phóng to làng bạn')}${round('neighbour-turn','turn','Xoay làng bạn')}<small id="neighbour-weather"></small></div>`};
 }
 
 function worldPanel(){
@@ -1145,9 +1163,10 @@ function parentPanel(){
 function frameReport(){
  const {mode,scale}=scene.budget,r=scene.budget.report();
  const options=[['auto','Tự động'],['eco','Tiết kiệm'],['detail','Ưu tiên độ nét']];
- return `<label class="setting-row"><strong>Chế độ vẽ</strong><select id="map-mode">${options.map(([value,name])=>
+ return `<p>${scene.world?'Bản đồ 3D · WebGL. Nhấn Q, E hoặc nút xoay để đổi hướng nhìn.':mode==='eco'?'Đang dùng bản đồ 2D tiết kiệm.':'Máy đang dùng bản đồ 2D dự phòng. Chọn Ưu tiên độ nét để thử lại 3D.'}</p>
+ <label class="setting-row"><strong>Chế độ vẽ</strong><select id="map-mode">${options.map(([value,name])=>
   `<option value="${value}" ${value===mode?'selected':''}>${name}</option>`).join('')}</select></label>
- <p>${mode==='auto'?'Làng tự giảm độ nét khi máy chậm và tăng lại khi máy chạy ổn định.':mode==='eco'?'Giảm độ nét và giới hạn ở 30 hình/giây để máy đỡ tốn pin.':'Giữ hình ảnh rõ nhất trong giới hạn bộ nhớ của bản đồ.'}</p>
+ <p>${mode==='auto'?'Làng tự giảm độ nét khi máy chậm và tăng lại khi máy chạy ổn định.':mode==='eco'?'Dùng bản đồ 2D và giới hạn ở 30 hình/giây để máy đỡ tốn pin.':'Giữ hình ảnh rõ nhất trong giới hạn bộ nhớ của bản đồ.'}</p>
  <div class="frame-stats"><span>Độ nét <strong>${Math.round(scale*100)}%</strong></span>
  ${!r||r.n<20?'<span>Dạo làng vài giây rồi mở lại để xem số đo.</span></div>':`
  <span><strong>${r.fps.toFixed(1)}</strong> hình/giây</span></div>
@@ -1408,6 +1427,7 @@ const menuActions={
  'field-go':travel,'field-action':fieldAction,archive:()=>show('archive'),
  neighbours:()=>show('neighbours'),
  'visit-neighbour':v=>{neighbourIndex=Number(v);show('neighbour');},
+ 'neighbour-turn':()=>neighbourScene?.turn(1),
  'neighbour-in':()=>neighbourScene?.changeZoom(1),
  'neighbour-out':()=>neighbourScene?.changeZoom(-1),
  'begin-cup':v=>transact(s=>beginCup(s,Number(v)),()=>show('neighbours')),
@@ -1536,6 +1556,7 @@ const menuActions={
   const planet=state.active,level=activeVillage(state).buildings[key(x,y)]?.level;
   transact(s=>s.active===planet&&activeVillage(s).buildings[key(x,y)]?.level===level?upgrade(s,x,y,track):'Công trình đã thay đổi.',()=>{renderCallout();scene.constructionFx={x,y,start:scene.clock||0};sound('build');toast(contribution(activeVillage(state).buildings[key(x,y)],state.race)+'.','success');});
  },
+ 'turn-world':()=>{scene.turn(1);if(plan)renderCallout();},
  'zoom-in':()=>scene.changeZoom(1),'zoom-out':()=>scene.changeZoom(-1),overview:()=>scene.overview(),centre:()=>{if(scene.watch)cancelPlan();scene.onManualPan();scene.recenter();},
  'zoom-region':()=>{close();scene.zoom=.52;scene.recenter();},
  'choose-subject':()=>{learn.subject='';show('learn');},
@@ -1723,7 +1744,7 @@ app.addEventListener('change',async e=>{
   renderCallout();document.getElementById(id).focus({preventScroll:true});return;
  }
  if(e.target.id==='map-mode'){
-  scene.budget.setMode(e.target.value);
+  scene.setGraphics(e.target.value);
   preferences.setItem('lang-map-mode',scene.budget.mode);
   close();toast('Đã đổi chế độ vẽ bản đồ.');return;
  }

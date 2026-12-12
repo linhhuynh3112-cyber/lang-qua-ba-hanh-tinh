@@ -410,3 +410,5 @@
  .flight-pick,.flight-sky strong{font-size:.87rem}
  .space-port .button{padding-inline:8px}
 }
+canvas.room-scene{height:auto;object-fit:contain;touch-action:pan-y;cursor:grab;background:radial-gradient(ellipse at 50% 70%,#9c6344,#472d36)}
+canvas.room-scene:active{cursor:grabbing}
