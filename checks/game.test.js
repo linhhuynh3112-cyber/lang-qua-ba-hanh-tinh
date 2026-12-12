@@ -88,7 +88,7 @@ test('wrong answer, grant, double check, and currency mapping',()=>{
 test('construction validates land, shoreline, placement, balance and applies upgrades',()=>{
  const s=initial();
  assert.match(placement(s,'station',1,1),/thời kỳ/);
- assert.match(placement(s,'house',0,-1),/đã có/);
+ assert.match(placement(s,'house',1,-1),/đã có/);
  assert.match(placement(s,'house',32,32),/ngoài vùng/);
  assert.match(placement(s,'bridge',0,1),/ô nước/);
  const {x,y}=build(s,'house');
@@ -178,9 +178,9 @@ test('residents use reachable entrances and keep a continuous pace through a who
    }
    assert.ok(atWork&&atHome&&walked);
   }
-  const job=v.buildings['0,-1'];
-  for(const [x,y] of [[0,0],[1,-1],[-1,-1],[0,-2]])v.buildings[key(x,y)]={x,y,type:'house',level:1};
-  assert.deepEqual(findWalk(v,v.buildings['-2,-2'],job),[]);
+  const job=v.buildings['1,-1'];
+  for(const [x,y] of [[1,0],[2,-1],[0,-1],[1,-2]])v.buildings[key(x,y)]={x,y,type:'house',level:1};
+  assert.deepEqual(findWalk(v,v.buildings['-5,-3'],job),[]);
  }
 });
 
@@ -286,8 +286,8 @@ test('old pending questions resume, and switching level preserves rewards and qu
 test('construction reconnects moving people without jumping on a reachable route',async()=>{
  const {makeResidents,connectResidents,poseAt}=await import('../dist/residents.js');
  const v=activeVillage(initial()),old=makeResidents(v,'woodland'),at=47.25;
- v.buildings['-2,1']={type:'market',x:-2,y:1,level:1};
- v.buildings['-3,0'].level=2;
+ v.buildings['-2,-1']={type:'market',x:-2,y:-1,level:1};
+ v.buildings['-3,1'].level=2;
  const next=makeResidents(v,'woodland');
  connectResidents(v,old,next,at);
  for(const w of next){
@@ -524,7 +524,7 @@ test('a school and gardens supply shared stock, upgrades change output and one l
  assert.equal(s.supplies.books,before.output.books);
  const snapshot=JSON.stringify(s);assert.equal(typeof serve(s,'books',0),'string');
  assert.equal(JSON.stringify(s),snapshot);assert.ok(usable(JSON.parse(snapshot)));
- v.buildings['-1,-2'].level++;assert.equal(forecast(s).output.food,before.output.food+2);
+ v.buildings['-1,-4'].level++;assert.equal(forecast(s).output.food,before.output.food+2);
  s.counts.vi++;assert.ok(serve(s,'books',turnNumber(s)).sent>0);
  assert.equal(availableTurns(s),0);assert.deepEqual(s.wallet,wallet);
 });
@@ -533,12 +533,12 @@ test('a blocked workplace rejoins production when a legal entrance opens; comple
  const {forecast,validEconomy}=await import('../dist/village-economy.js');
  const s=initial(),v=activeVillage(s);
  const before=forecast(s);
- const g=v.buildings['-1,-2'];
+ const g=v.buildings['-1,-4'];
  for(const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]]){
   const x=g.x+dx,y=g.y+dy;v.buildings[x+','+y]={type:'school',x,y,level:1};
  }
  assert.equal(forecast(s).output.food,0);
- delete v.buildings['-1,-1'];assert.equal(forecast(s).output.food,before.output.food);
+ delete v.buildings['-1,-3'];assert.equal(forecast(s).output.food,before.output.food);
  v.service={runs:1,served:{food:8,books:8,craft:8},last:'craft'};
  const f=forecast(s);assert.equal(f.output.food,before.output.food+1);
  assert.ok(validEconomy(s));s.supplies={food:-1,books:2,craft:0};assert.equal(validEconomy(s),false);
@@ -890,12 +890,12 @@ test('school, trade, repeat visits and shared expeditions persist without double
  const {recordDay}=await import('../dist/village-history.js');
  const s=initial(),v=activeVillage(s);
  Object.assign(s.wallet,{math:1000,vi:1000,en:1000});
- assert.ok(upgrade(s,0,-1));assert.equal(s.wallet.math,1000);
+ assert.ok(upgrade(s,1,-1));assert.equal(s.wallet.math,1000);
  serve(s,'food',0);
- assert.equal(upgrade(s,0,-1),'');assert.equal(s.wallet.math,958);
+ assert.equal(upgrade(s,1,-1),'');assert.equal(s.wallet.math,958);
  s.supplies.books=9;
  for(const k of ['garden','workshop']){assert.equal(schoolOrder(s,k),'');assert.ok(schoolOrder(s,k));}
- assert.ok(upgrade(s,0,-1));assert.equal(upgrade(s,0,-1,'craft'),'');
+ assert.ok(upgrade(s,1,-1));assert.equal(upgrade(s,1,-1,'craft'),'');
  assert.equal(forecast(s).output.craft,2);
  s.supplies.food=20;assert.equal(sendCargo(s,1,'food',0),'');assert.ok(sendCargo(s,1,'food',0));assert.equal(s.supplies.food,14);
  for(const day of [1,1,7,14]){
@@ -927,7 +927,7 @@ test('balance simulation: three daily play patterns reach each chapter by study 
     if(s.era&&!Object.values(v.buildings).some(b=>b.type==='workshop')){
      for(const [x,y] of [[1,0],[0,1],[1,-1]])if(!placement(s,'workshop',x,y)&&construct(s,'workshop',x,y)==='')break;
     }
-    if(v.buildings['0,-1'].level===1)upgrade(s,0,-1);
+    if(v.buildings['1,-1'].level===1)upgrade(s,1,-1);
     const k2=turnNumber(s)%2?'books':'food',f=forecast(s);
     if(f.delivery[k2])serve(s,k2,turnNumber(s));
     if(s.era<3)for(const kind of Object.keys(chapters[s.era].loads))sendCargo(s,s.era+1,kind,v.shipments?.[s.era+1]?.[kind]||0);
@@ -965,7 +965,7 @@ test('villagers use actual workplaces, harvests, orders and project stock',async
  v.crop.at-=65000;
  token=actionKey(encounter(s,farmer).action);helpResident(s,farmer,token);
  assert.equal(s.supplies.food,2);assert.ok(helpResident(s,farmer,token));assert.equal(s.supplies.food,2);
- v.buildings['0,-1'].level=2;s.supplies.books=3;token=actionKey(encounter(s,reader).action);
+ v.buildings['1,-1'].level=2;s.supplies.books=3;token=actionKey(encounter(s,reader).action);
  assert.equal(token,'order:garden');assert.equal(helpResident(s,reader,token),'');assert.equal(s.supplies.books,0);
  assert.ok(helpResident(s,reader,token));assert.deepEqual(v.bookOrders,['garden']);assert.ok(usable(s));
  const host=people.find(w=>w.job.type==='plaza'),cargo=actionKey(encounter(s,host).action);
@@ -1036,7 +1036,7 @@ test('town activities provide retries, keep signs, shelf and menu, and send one 
 test('cart resident turns on the garden approach and waits on a walkable tile',async()=>{
  const {cartResident}=await import('../dist/cart-map.js');
  const {findWalk}=await import('../dist/residents.js');
- const v=activeVillage(initial()),plaza=v.buildings['-1,0'],garden=v.buildings['-1,-2'];
+ const v=activeVillage(initial()),plaza=v.buildings['-1,0'],garden=v.buildings['-1,-4'];
  const route=findWalk(v,plaza,garden),scene={v,cartWalk:route};
  assert.ok(route.length>=2);
  for(let ms=0;ms<8000;ms+=100){
@@ -1099,7 +1099,7 @@ test('historical customs improve the active economy without producing from a clo
  s.counts.math=4;const food=forecast(s).output.food;
  assert.equal(forecast(s).dispatch,dispatch);
  assert.equal(celebratePeriod(s,1),'');assert.equal(forecast(s).output.food,food+1);
- delete activeVillage(s).buildings['-1,-2'];assert.equal(forecast(s).output.food,0);
+ delete activeVillage(s).buildings['-1,-4'];assert.equal(forecast(s).output.food,0);
 });
 
 test('resident period cues cover three voices and two stationary gestures per era',async()=>{

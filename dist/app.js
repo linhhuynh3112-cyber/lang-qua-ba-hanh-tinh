@@ -11,7 +11,7 @@ import {paintResident,residentSheet,residentHeight,periodSheet} from './art.js';
 import {chapters,projectGoals,decorate,sendCargo,pickSpecialty,chooseStall,jointDelivery} from './town-projects.js';
 import {projectBoard,walletGap} from './project-board.js';
 import {schoolOrder,practicalOrder} from './village-economy.js';
-import {checkEra,upgradeRequirement} from './world.js';
+import {canSpaceVillage,spaceVillage,starter,checkEra,upgradeRequirement} from './world.js';
 import {buildProgress,cropStage,harvestSize,tend,barter} from './village-work.js';
 import {fairPanel,fairDecision,fieldJob} from './flower-fair.js';
 import {recordDay,weekHistory} from './village-history.js';
@@ -114,7 +114,7 @@ function objective(){
 }
 function travel(where){
  if(where==='archive'||where==='flowerFair'){show(where);return;}
- const spot=where==='cake'?scene.guides.find(g=>g.guide===0):activeVillage(state).buildings['-1,-2'];
+ const spot=where==='cake'?scene.guides.find(g=>g.guide===0):starter(activeVillage(state),'garden');
  if(spot){scene.cx=spot.x;scene.cy=spot.y;scene.zoom=Math.max(scene.zoom,1.5);}
  transact(s=>applyField(s,'where',where),()=>show(where));
 }
@@ -296,6 +296,7 @@ function enterGame(){
  const canvas=scene.canvas;
  canvas.addEventListener('keydown',e=>{
   const moves={ArrowUp:[-1,-1],ArrowDown:[1,1],ArrowLeft:[-1,1],ArrowRight:[1,-1]};
+  if(e.key==='Escape'||moves[e.key])scene.onManualPan();
   if(moves[e.key]){e.preventDefault();scene.step(...moves[e.key]);}
   if(e.key==='+'||e.key==='=')scene.changeZoom(1);
   if(e.key==='-')scene.changeZoom(-1);
@@ -340,7 +341,11 @@ function syncGame(reset){
   const promised=v.buildings[v.promise];
   if(promised){scene.cx=promised.x;scene.cy=promised.y;scene.zoom=1.65;picked={x:promised.x,y:promised.y};}
  }
- if(buildType||picked)renderCallout();
+ if(scene.visit?.follow){
+  const w=localPeople().find(p=>p.id===scene.visit.walker.id);
+  if(w)Object.assign(scene.visit,{walker:w,name:identity(w).name,destination:getBuildName(w.job.type,state.race)});else stopWorkVisit();
+ }
+ if(buildType||picked||scene.visit?.follow)renderCallout();
  else document.querySelector('#build-callout').innerHTML='';
 }
 function highlightDock(){
@@ -443,6 +448,7 @@ function residentPanel(){
   ${!history?button('resident-topic','Đời sống thời này ra sao?','text-button','history'):''}
   ${!route?button('resident-topic','Hàng của mình đi đâu?','text-button','route'):''}
   ${['seed','ladle','stamp','measure','flag'].includes(t.prop)?button('cart-open','Ghé chuyến xe của Mầm','text-button'):''}
+  ${button('resident-follow','Theo chân '+t.name,'button secondary')}
   ${button('resident-work','Xem nơi làm việc','text-button')}${button('villagers','Gặp người khác','text-button')}</div></article>`};
 }
 function drawPortrait(){
@@ -560,10 +566,21 @@ let compactPlot=false;
 function renderCallout(){
  const el=document.querySelector('#build-callout'),v=activeVillage(state),existing=picked?v.buildings[key(picked.x,picked.y)]:null;
  scene.selected=picked;scene.placement=Boolean(buildType);scene.ghostType=buildType;scene.ghostRoute=[];
+ if(scene.visit?.follow){
+  const {name,walker}=scene.visit;
+  el.innerHTML=`<section class="build-inspector route-watch"><strong>${name} · ${getBuildName(walker.job.type,state.race)}</strong>
+   <p>Từ nhà (${walker.home.x}, ${walker.home.y}) đến (${walker.job.x}, ${walker.job.y})</p>
+   ${button('visit-stop','Dừng theo dõi','button secondary')}</section>`;
+  highlightDock();return;
+ }
  if(buildType&&picked&&!placement(state,buildType,picked.x,picked.y)){
   const proposal={type:buildType,...picked,level:1},v2={...v,buildings:{...v.buildings,[key(picked.x,picked.y)]:proposal}};
-  const home=Object.values(v.buildings).find(b=>b.type==='house');
-  if(home)scene.ghostRoute=findWalk(v2,home,proposal);
+  const homes=Object.values(v.buildings).filter(b=>b.type==='house');
+  const distance=b=>Math.abs(b.x-picked.x)+Math.abs(b.y-picked.y);
+  for(const home of homes.sort((a,b)=>distance(a)-distance(b))){
+   scene.ghostRoute=findWalk(v2,home,proposal);
+   if(scene.ghostRoute.length)break;
+  }
  }
  if(buildType){
   const definition=BUILDINGS[buildType],buy=getCost(buildType),err=picked?placement(state,buildType,picked.x,picked.y):'';
@@ -584,7 +601,7 @@ function renderCallout(){
    ${journey.delivered&&taskAt?button('cart-work',cartActivities[taskAt],'button secondary',taskAt):''}${journey.delivered&&existing.type==='plaza'&&journey.dish>=0?'<p>Hôm nay bếp nấu '+dishes[journey.dish]+'.</p>':''}
    ${existing.type==='house'&&journey.card?'<p>Bưu thiếp treo trước cửa · '+loads[journey.card]+'</p>':''}
    ${existing.type==='school'&&journey.sign===1?'<p>Biển em viết · Qua nhà mái xanh, rẽ ở cây bàng.</p>':''}
-   ${existing.type==='garden'&&existing.x===-1&&existing.y===-2?button('field-go','Vào khu vườn gọi bướm','button primary','garden'):''}<p>${b.description}</p><p class="work-yield">${contribution(existing,state.race,available)}</p>${scene.visit?`<div class="work-visit"><p id="work-caption" role="status">${scene.visit.atWork?'Đến nơi làm việc':'Cư dân rời nhà đến '+getBuildName(scene.visit.walker.job.type,state.race)+'.'}</p>${button('visit-arrive','Xem lúc đến nơi','button secondary')}${button('visit-stop','Dừng theo dõi','text-button')}</div>`:button('visit-work','Theo chân cư dân','button secondary')}${button('economy','Xem ca làm việc','text-button')}
+   ${existing.type==='garden'&&existing.starter?button('field-go','Vào khu vườn gọi bướm','button primary','garden'):''}<p>${b.description}</p><p class="work-yield">${contribution(existing,state.race,available)}</p>${scene.visit?`<div class="work-visit"><p id="work-caption" role="status">${scene.visit.atWork?'Đến nơi làm việc':'Cư dân rời nhà đến '+getBuildName(scene.visit.walker.job.type,state.race)+'.'}</p>${button('visit-arrive','Xem lúc đến nơi','button secondary')}${button('visit-stop','Dừng theo dõi','text-button')}</div>`:button('visit-work','Theo chân cư dân','button secondary')}${button('economy','Xem ca làm việc','text-button')}
    ${available?`${price(getCost(existing.type,existing.level+1))}<p>${walletGap(state,getCost(existing.type,existing.level+1))}</p><p>${upgradeRequirement(state,existing)}</p>${existing.type==='garden'?'<p>Sau nâng cấp, mỗi vụ có thể thu '+(existing.level+2)+' giỏ rau.</p>':''}
    ${button('pin-upgrade','Hẹn buổi sau','text-button',key(existing.x,existing.y))}
    ${existing.type==='school'&&existing.level===2?button('upgrade','Lớp trồng trọt','button secondary','food')+button('upgrade','Lớp chế tạo','button secondary','craft'):button('upgrade',existing.type==='school'?'Mở góc đọc':'Nâng lên cấp '+(existing.level+1),'button primary')}`:''}</section>`;
@@ -929,6 +946,7 @@ function frameReport(){
 function settingsPanel(){
  return {title:'Cài đặt',glyph:'settings',body:`<div class="settings"><details class="map-performance"><summary>Độ mượt bản đồ</summary>${frameReport()}</details>${button('parent','Góc phụ huynh · Xem kỹ năng của con','button secondary')}<details><summary>Âm lượng và chuyển động</summary>${[['voice','Lời nói'],['env','Môi trường'],['feedback','Phản hồi']].map(([k,t])=>`<label class="volume-row">${t}<input type="range" min="0" max="100" value="${Math.round(volume(k)*100)}" data-volume="${k}"></label>`).join('')}<label><input type="checkbox" id="reduce-field" ${preferences.getItem('lang-motion')==='reduce'?'checked':''}> Giảm chuyển động</label></details><div class="setting-row"><div><strong>Âm thanh làng</strong><p>Nghe thời tiết, bước chân và sinh hoạt khi dạo làng.</p></div>${button('ambience',ambience.enabled?'Tắt âm thanh làng':'Bật âm thanh làng','button secondary')}</div><div class="setting-row"><div><strong>Âm thanh phản hồi</strong><p>Phát âm thanh khi em kiểm tra đáp án hoặc hoàn thành công trình.</p></div>${button('sound',quiet?'Bật âm thanh':'Tắt âm thanh','button secondary')}</div>
   <label class="setting-row"><span><strong>Bầu trời trong làng</strong><br>Tự đổi theo ngày và mùa trong game.</span><select id="sky-preset"><option value="">Tự nhiên</option>${skies[state.active].map(([v,n])=>`<option value="${v}" ${scene.skyPreset===v?'selected':''}>${n}</option>`).join('')}</select></label>
+  ${canSpaceVillage(activeVillage(state))?`<div class="setting-row"><div><strong>Làng mở đầu</strong><p>Giãn nhà, trường và vườn để chừa thêm lối đi.</p></div>${button('space-village','Giãn bố cục','button secondary')}</div>`:''}
   <div class="setting-row"><div><strong>Lưu và khôi phục</strong><p>${archiveWarning?'Chưa sao lưu được lịch sử. Hãy tải tệp về máy.':'Tạo mốc, tải bản sao hoặc mở lại làng cũ.'}</p></div>${button('saves','Sổ lưu làng','button secondary')}</div>
   <div class="setting-row"><div><strong>Thông tin học tập</strong><p>Xem nguồn kỹ năng Toán, Tiếng Việt và Tiếng Anh.</p></div>${button('about','Xem nguồn','button secondary')}</div>
   <div class="setting-row"><div><strong>Thế giới mới</strong><p>Em có thể tải bản sao của thế giới đang chơi trước khi tạo thế giới mới.</p></div>${button('reset','Tạo thế giới mới','button secondary warning')}</div></div>`};
@@ -1096,6 +1114,18 @@ const menuActions={
  villagers:()=>show('villagers'),
  'talk-resident':v=>openResident(Number(v)),
  'resident-topic':v=>{if(!currentSpeaker())return show('villagers');conversation.reply='';conversation.topic=v;renderDialog();},
+ 'space-village':()=>{
+  const draft=structuredClone(state);
+  if(!spaceVillage(activeVillage(draft)))return;
+  if(confirm('Giãn nhà, trường và vườn của làng này? Game sẽ sao lưu bố cục cũ trong Sổ lưu làng. Cấp công trình và tài nguyên được giữ nguyên.'))replaceWorld(draft);
+ },
+ 'resident-follow':()=>{
+  const walker=currentSpeaker();if(!walker)return show('villagers');
+  close();picked=null;buildType='';relocating=null;
+  scene.visit={follow:true,walker,name:identity(walker).name,destination:getBuildName(walker.job.type,state.race)};
+  scene.residentId=walker.id;
+  renderCallout();scene.canvas.focus({preventScroll:true});
+ },
  'resident-work':()=>{const w=currentSpeaker();if(!w)return show('villagers');close();scene.cx=w.job.x;scene.cy=w.job.y;tileClick({x:w.job.x,y:w.job.y});},
  'help-resident':assistSpeaker,
  'serve-town':value=>{
@@ -1127,7 +1157,7 @@ const menuActions={
   const planet=state.active,level=activeVillage(state).buildings[key(x,y)]?.level;
   transact(s=>s.active===planet&&activeVillage(s).buildings[key(x,y)]?.level===level?upgrade(s,x,y,track):'Công trình đã thay đổi.',()=>{renderCallout();scene.constructionFx={x,y,start:scene.clock||0};sound('build');toast(contribution(activeVillage(state).buildings[key(x,y)],state.race)+'.','success');});
  },
- 'zoom-in':()=>scene.changeZoom(1),'zoom-out':()=>scene.changeZoom(-1),overview:()=>scene.overview(),centre:()=>scene.recenter(),
+ 'zoom-in':()=>scene.changeZoom(1),'zoom-out':()=>scene.changeZoom(-1),overview:()=>scene.overview(),centre:()=>{scene.onManualPan();scene.recenter();},
  'zoom-region':()=>{close();scene.zoom=.52;scene.recenter();},
  'choose-subject':()=>{learn.subject='';show('learn');},
  'study-subject':v=>ask(v),

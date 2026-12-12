@@ -24,7 +24,7 @@ function canStep(v,a,b){
 }
 function doors(v,b){
  if(b.type==='plaza') return [[b.x,b.y]];
- return [[0,1],[1,0],[-1,0],[0,-1]].map(([dx,dy])=>[b.x+dx,b.y+dy]).filter(([x,y])=>passable(v,x,y)&&canStep(v,[b.x,b.y],[x,y]));
+ return [[0,1],[1,0],[-1,0],[0,-1]].map(([dx,dy])=>[b.x+dx,b.y+dy]).filter(([x,y])=>v.buildings[key(x,y)]?.type!=='bridge'&&passable(v,x,y)&&canStep(v,[b.x,b.y],[x,y]));
 }
 
 // Dijkstra on the pedestrian network. The cost of a paved street is lower
@@ -32,15 +32,48 @@ function doors(v,b){
 export function findWalk(v,home,job){
  const from=doors(v,home),to=doors(v,job);
  if(!from.length||!to.length) return [];
- // Use the home's first accessible entrance consistently.
- const start=from[0],targets=new Map(to.map((p,i)=>[key(...p),i*.38]));
- return walkTo(v,start,targets);
+ const targets=new Map(to.map((p,i)=>[key(...p),i*.18]));
+ return walkTo(v,from,targets);
 }
-function walkTo(v,start,targets){
- const queue=[{p:start,cost:0}],prev=new Map(),best=new Map([[key(...start),0]]);
+
+// Binary min-heap, stable for ties so the route does not change on reload.
+function frontier(){
+ const heap=[];
+ let order=0;
+ const less=(a,b)=>a.cost<b.cost||a.cost===b.cost&&a.order<b.order;
+ return {
+  get length(){return heap.length;},
+  add(p,cost){
+   const entry={p,cost,order:order++};
+   let i=heap.length;
+   while(i>0){
+    const parent=(i-1)>>1;
+    if(!less(entry,heap[parent]))break;
+    heap[i]=heap[parent];i=parent;
+   }
+   heap[i]=entry;
+  },
+  pop(){
+   const top=heap[0],last=heap.pop();
+   if(heap.length){
+    let i=0;
+    while(2*i+1<heap.length){
+     let child=2*i+1;
+     if(child+1<heap.length&&less(heap[child+1],heap[child]))child++;
+     if(!less(heap[child],last))break;
+     heap[i]=heap[child];i=child;
+    }
+    heap[i]=last;
+   }
+   return top;
+  }
+ };
+}
+function walkTo(v,starts,targets){
+ const queue=frontier(),prev=new Map(),best=new Map();
+ starts.forEach((p,i)=>{best.set(key(...p),i*.18);queue.add(p,i*.18);});
  let goal=null,goalCost=Infinity;
  while(queue.length){
-  queue.sort((a,b)=>b.cost-a.cost);
   const {p,cost}=queue.pop(),k=key(...p);
   if(cost>goalCost) break;
   if(best.get(k)!==cost) continue;
@@ -52,7 +85,7 @@ function walkTo(v,start,targets){
    const road=type==='path'||type==='bridge';
    const next=cost+(road ? .66 : 1);
    if((best.get(nk)??Infinity)<=next) continue;
-   best.set(nk,next);prev.set(nk,k);queue.push({p:n,cost:next});
+   best.set(nk,next);prev.set(nk,k);queue.add(n,next);
   }
  }
  const path=[];
@@ -82,12 +115,20 @@ export function makeResidents(v,race){
  const homes=places.filter(b=>b.type==='house').slice(0,18);
  const jobs=places.filter(b=>b.type!=='house'&&capacity(b,race)>0).slice(0,50);
  const residents=[],routes=new Map(),workSlots=new Map();
+ const route=(home,job)=>{
+  const id=key(home.x,home.y)+'/'+key(job.x,job.y);
+  if(!routes.has(id))routes.set(id,findWalk(v,home,job));
+  return routes.get(id);
+ };
  for(let slot=0;slot<5;slot++){
   for(const [h,home] of homes.entries()){
    if(slot>=capacity(home,race)||!jobs.length||residents.length>=38) continue;
-   const job=jobs[(slot+h)%jobs.length],id=h*5+slot,routeId=key(home.x,home.y)+'/'+key(job.x,job.y);
-   if(!routes.has(routeId)) routes.set(routeId,findWalk(v,home,job));
-   const steps=routes.get(routeId);
+   const id=h*5+slot;
+   let job,steps;
+   for(let k=0;k<jobs.length;k++){
+    job=jobs[(slot+h+k)%jobs.length];steps=route(home,job);
+    if(steps.length)break;
+   }
    if(!steps.length) continue;
    const role=workTypes[job.type]||'trader',lane=((id*7)%13-6)*.017;
    const jobKey=key(job.x,job.y),seat=workSlots.get(jobKey)||0;
@@ -95,47 +136,61 @@ export function makeResidents(v,race){
    const dest=steps.at(-1),work=doorstep(job,dest,.30);
    const spread=(seat%3-1)*.24;
    work[0]+=(dest[1]-job.y)*spread;work[1]-=(dest[0]-job.x)*spread;
-   if(job.type==='plaza'){work[0]+=.33;work[1]+=(seat%3-1)*.27+.18;}
+   if(job.type==='plaza'){
+    work[0]+=(1-Math.floor(seat/3)%3)*.29;work[1]+=(seat%3-1)*.29;
+   }
    const start=doorstep(home,steps[0],.31),front=steps[0],space=(slot%3-1)*.24;
    start[0]+=(front[1]-home.y)*space;start[1]-=(front[0]-home.x)*space;
-   const points=roundedRoute([start,...steps.map(([x,y])=>[x+lane,y-lane]),work]);
+   const crossings=[];
+   const via=steps.map(([x,y])=>{
+    if(v.buildings[key(x,y)]?.type==='bridge'){
+     crossings.push({x,y});return [x,y];
+    }
+    return [x+lane,y-lane];
+   });
+   const points=roundedRoute([start,...via,work]);
    const lengths=[],total=points.reduce((sum,p,i)=>{
     if(i) sum+=Math.hypot(p[0]-points[i-1][0],p[1]-points[i-1][1]);
     lengths.push(sum);return sum;
    },0);
    if(total<.03)continue;
-   const speed=.24+(id*11%9)*.012,pause=total>2.2&&id%3===1?1.6:0,travel=total/speed+pause;
+   const speed=.24+(id*11%9)*.012,pause=!crossings.length&&total>2.2&&id%3===1?1.6:0,travel=total/speed+pause;
    const rest=6+id*3%11,workTime=13+id*7%19,period=2*travel+rest+workTime;
-   residents.push({id,role,home,job,steps,points,lengths,total,speed,rest,travel,pause,workTime,period,offset:((id*.61803398875+.32)%1)*period});
+   residents.push({id,role,crossings,home,job,steps,points,lengths,total,speed,rest,travel,pause,workTime,period,offset:((id*.61803398875+.32)%1)*period});
   }
  }
  return residents;
 }
 // Rejoin a changed pedestrian route from the position already on screen.
-export function connectResidents(v,oldWalkers,newWalkers,now){
+export function connectResidents(v,oldWalkers,newWalkers,now,traffic){
  const oldById=new Map(oldWalkers.map(w=>[w.id,w]));
  for(const w of newWalkers){
   const old=oldById.get(w.id);
   if(!old){w.offset=-now;continue;}
-  if(old.job.type===w.job.type&&old.points.length===w.points.length&&old.points.every((p,i)=>p[0]===w.points[i][0]&&p[1]===w.points[i][1])){
-   w.offset=old.offset;w.transfer=old.transfer;continue;
+  const actual=traffic?.get(w.id);
+  if((!old.transfer||now-(actual?.delay||0)>=old.transfer.start+old.transfer.duration)&&old.job.type===w.job.type&&old.points.length===w.points.length&&old.points.every((p,i)=>p[0]===w.points[i][0]&&p[1]===w.points[i][1])){
+   w.offset=old.offset-(actual?.delay||0);continue;
   }
-  const pose=poseAt(old,now),start=[Math.round(pose.x),Math.round(pose.y)],door=w.steps[0];
-  const cells=passable(v,...start)?walkTo(v,start,new Map([[key(...door),0]])):[];
+  const pose=actual?.pose??poseAt(old,now),start=[Math.round(pose.x),Math.round(pose.y)],door=w.steps[0];
+  const cells=passable(v,...start)?walkTo(v,[start],new Map([[key(...door),0]])):[];
   const points=[[pose.x,pose.y],...cells,w.points[0]],lengths=[0];
   for(let i=1;i<points.length;i++)lengths.push(lengths[i-1]+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));
-  const duration=cells.length?lengths.at(-1)/w.speed:.9;
-  w.transfer={start:now,duration,points,lengths,pose,blocked:!cells.length};
+  const duration=cells.length?lengths.at(-1)/w.speed:1+lengths.at(-1)/w.speed;
+  w.transfer={start:now,duration,points,lengths,pose,blocked:!cells.length,covered:!passable(v,...start)};
   w.offset=-now-duration;
  }
 }
 export function poseAt(w,seconds){
  const transfer=w.transfer;
  if(transfer&&seconds<transfer.start+transfer.duration){
-  const t=Math.max(0,seconds-transfer.start),f=t/transfer.duration;
+  const t=Math.max(0,seconds-transfer.start);
   if(transfer.blocked){
-   if(f<.5)return {...transfer.pose,time:seconds,walking:false,opacity:1-2*f};
-   return {...transfer.pose,x:w.points[0][0],y:w.points[0][1],walking:false,working:false,opacity:2*f-1};
+   // If construction covers the walker, hide it immediately. Never draw the
+   // straight-line fallback through walls or allow it to receive a tap.
+   const ratio=Math.max(0,Math.min(1,(t-.5)/(transfer.duration-1)));
+   const [x,y]=w.points[0],a=transfer.pose;
+   const opacity=t<.5&&!transfer.covered?1-t*2:Math.max(0,1-2*(transfer.duration-t));
+   return {...a,x:a.x+(x-a.x)*ratio,y:a.y+(y-a.y)*ratio,time:seconds,walking:false,working:false,opacity};
   }
   const distance=t*w.speed;
   let i=1;
@@ -181,7 +236,7 @@ export function connectedWorkplaces(v){
  const add=p=>{const id=key(...p);if(!visited.has(id)){visited.add(id);queue.push(p);}};
  for(const b of sites){
   const id=key(b.x,b.y),entrances=doors(v,b);
-  if(b.type==='house'){if(entrances.length){open.add(id);add(entrances[0]);}continue;}
+  if(b.type==='house'){if(entrances.length){open.add(id);entrances.forEach(add);}continue;}
   if(b.type==='path'||b.type==='bridge')continue;
   for(const p of entrances){
    const d=key(...p);if(!waiting.has(d))waiting.set(d,[]);waiting.get(d).push(id);
@@ -222,25 +277,115 @@ export function workVisit(v,building,walkers,race){
  return null;
 }
 
-// Keep a short lateral separation inside the walkable square; never change route time.
-export function passingLanes(actors,world){
- const lanes=new Map();
- for(const person of actors){
-  if(!person.walking||person.id<0||person.id>=120)continue;
-  const x=Math.round(person.x),y=Math.round(person.y),cell=key(x,y);
-  if(world.buildings[cell]?.type==='bridge')continue;
-  const others=lanes.get(cell)||[];
-  for(const other of others){
-   const distance=Math.hypot(person.x-other.x,person.y-other.y);
-   if(distance>=.32)continue;
-   const push=Math.min(.10,(.32-distance)/2);
-   const axis=Math.abs(person.dx)>Math.abs(person.dy)?'y':'x';
-   const center=axis==='x'?x:y;
-   const sign=person[axis]>=other[axis]?1:-1;
-   for(const [who,delta] of [[person,push*sign],[other,-push*sign]]){
-    if(Math.abs(who[axis]+delta-center)<.36)who[axis]+=delta;
+// A bridge is one pedestrian wide. Reserve the approaches too, so the next
+// walker waits on the bank, and pause only that walker's local route clock.
+function crossingAt(v,p){
+ const x=Math.round(p.x),y=Math.round(p.y);
+ for(const [a,b] of [[x,y],[x+Math.sign(p.x-x),y],[x,y+Math.sign(p.y-y)]]){
+  const bridge=v.buildings[key(a,b)];
+  if(bridge?.type!=='bridge')continue;
+  const horizontal=bridge.direction==='x';
+  const along=horizontal?p.x-a:p.y-b,across=horizontal?p.y-b:p.x-a;
+  if(Math.abs(along)<.72&&Math.abs(across)<.14)return key(a,b);
+ }
+ return null;
+}
+
+export function pedestrianFrame(walkers,seconds,v,traffic,obstacles=[]){
+ const owners=new Map(),actors=[];
+ const entries=walkers.map(w=>{
+  const old=traffic.get(w.id);
+  const delay=old?.delay||0;
+  const pose=poseAt(w,seconds-delay);
+  const crossing=pose.walking&&(w.crossings?.length||w.transfer)?crossingAt(v,pose):null;
+  if(crossing&&old?.crossing===crossing)owners.set(crossing,w.id);
+  return {w,old,delay,pose,crossing,waiting:old?.waiting??seconds};
+ });
+ // Preserve array order for drawing, while assigning free decks in arrival order.
+ for(const entry of entries.filter(e=>e.crossing).sort((a,b)=>a.waiting-b.waiting||a.w.id-b.w.id)){
+  const {crossing,old,w}=entry;
+  if(!owners.has(crossing))owners.set(crossing,w.id);
+  if(owners.get(crossing)===w.id)continue;
+  if(old){
+   entry.delay+=Math.max(0,seconds-old.seconds);
+  }else{
+   // A scene may open halfway through two opposing trips.
+   for(let i=0;i<100&&crossingAt(v,poseAt(w,seconds-entry.delay));i++)entry.delay+=.1;
+  }
+  entry.pose={...poseAt(w,seconds-entry.delay),walking:false,activity:'look',beat:0,waiting:true};
+  entry.crossing=null;
+ }
+ for(const entry of entries)actors.push(entry.pose);
+ passingLanes(actors,v,traffic,seconds,obstacles);
+ for(const {w,pose,delay,crossing,waiting} of entries){
+  traffic.set(w.id,{seconds,delay,crossing,waiting:pose.waiting?waiting:null,pose:{...pose}});
+ }
+ return actors;
+}
+
+// Relax nearby foot positions in isometric screen space. Keep corrections
+// inside each actor's walkable tile, including on turns next to solid walls.
+export function passingLanes(actors,world,traffic,seconds,obstacles=[]){
+ const bodies=[];
+ for(const p of actors){
+  if(p.id>=120||p.opacity===0)continue;
+  const old=traffic?.get(p.id);
+  const dt=old?Math.max(0,Math.min(.1,seconds-old.seconds)):0;
+  const x=Math.round(p.x),y=Math.round(p.y);
+  const fixed=world.buildings[key(x,y)]?.type==='bridge'||(traffic&&crossingAt(world,p));
+  const body={p,old,dt,x,y,bx:p.x,by:p.y,fixed};
+  bodies.push(body);
+  if(old&&!fixed&&old.pose.opacity!==0){
+   const keep=Math.exp(-dt*5);
+   p.x+=(old.pose.x-old.pose.baseX)*keep;
+   p.y+=(old.pose.y-old.pose.baseY)*keep;
+  }
+ }
+ // Guides and the story cart keep their scripted interaction points.
+ const movingCount=bodies.length;
+ for(const p of obstacles)bodies.push({p,fixed:true});
+ for(let pass=0;pass<3;pass++){
+  for(let i=0;i<bodies.length;i++){
+   const a=bodies[i];
+   for(let j=i+1;j<bodies.length;j++){
+    const b=bodies[j];
+    const dx=a.p.x-b.p.x,dy=a.p.y-b.p.y;
+    if(Math.abs(dx)>.43||Math.abs(dy)>.43||a.fixed&&b.fixed)continue;
+    const gap=Math.hypot(dx-dy,(dx+dy)*.5);
+    if(gap>=.34)continue;
+    // Break perfect ties consistently, including two people on one doorstep.
+    const sign=a.p.id<b.p.id?1:-1;
+    const amount=(.34-gap)*.52;
+    const ox=amount*(gap>.001?dx/gap:sign*.5),oy=amount*(gap>.001?dy/gap:-sign*.5);
+    if(!a.fixed){a.p.x+=ox;a.p.y+=oy;}
+    if(!b.fixed){b.p.x-=ox;b.p.y-=oy;}
    }
   }
-  others.push(person);lanes.set(cell,others);
+ }
+ bodies.length=movingCount;
+ for(const {p,old,dt,x,y,bx,by,fixed} of bodies){
+  if(traffic){p.baseX=bx;p.baseY=by;}
+  if(!fixed){
+   // Taper the displacement as the feet approach the next tile.
+   const margin=Math.max(0,.5-Math.max(Math.abs(bx-x),Math.abs(by-y)));
+   let limit=Math.min(.26,margin*.94);
+   // Fade steering on each bank before the planks. A waiting walker must
+   // never be pushed onto a deck that another walker has reserved.
+   if(world.buildings[key(x+Math.sign(bx-x),y)]?.type==='bridge')
+    limit=Math.min(limit,Math.max(0,.28-Math.abs(bx-x)));
+   if(world.buildings[key(x,y+Math.sign(by-y))]?.type==='bridge')
+    limit=Math.min(limit,Math.max(0,.28-Math.abs(by-y)));
+   const factor=Math.min(1,limit/(Math.hypot(p.x-bx,p.y-by)||1));
+   p.x=bx+(p.x-bx)*factor;p.y=by+(p.y-by)*factor;
+  }
+  if(!old||old.pose.opacity===0||p.opacity===0)continue;
+  const last=old.pose;
+  const dx=p.x-last.x,dy=p.y-last.y;
+  const distance=Math.hypot(dx,dy);
+  const step=Math.min(1,dt*.78/(distance||1));
+  p.x=last.x+dx*step;p.y=last.y+dy*step;
+  if(p.walking&&distance>.00001){
+   p.dx=dx/distance;p.dy=dy/distance;
+  }
  }
 }

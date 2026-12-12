@@ -53,7 +53,10 @@ export function changeVillage(s,token){
   const error=placement(s,b.type,x,y);
   if(error)return error;
   if(v.promise===source)v.promise=key(x,y);
-  delete v.buildings[source];b.x=x;b.y=y;v.buildings[key(x,y)]=b;
+  // Keep household and job order stable when a building moves.
+  b.x=x;b.y=y;
+  v.buildings=Object.fromEntries(Object.entries(v.buildings).map(([id,building])=>
+   [id===source?key(x,y):id,building]));
   return '';
  }
  if(op==='seed'){
