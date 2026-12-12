@@ -1,6 +1,5 @@
 import {starter} from './world.js';
 const tau=Math.PI*2;
-const clamp=(v,min,max)=>Math.max(min,Math.min(v,max));
 function dot(c,x,y,r,color){
  c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,tau);c.fill();
 }
@@ -86,19 +85,12 @@ export function paintFloatingLights(scene,c,time){
  }
 }
 
-export function paintVillageEffects(scene,c,time){
- const s=time/1000,u=scene.unit(),w=scene.width,h=scene.height;
+export function paintVillageEffects(scene,c,time,light){
+ const s=time/1000,u=scene.unit();
  const index=scene.storyIndex||0,stage=index%9,completed=scene.storyProgress||0;
  const elapsed=scene.revealTime==null?Infinity:s-scene.revealTime;
  const reveal=!scene.reduce&&elapsed>=0&&elapsed<6.5;
  const episode=reveal?scene.revealEpisode:Math.floor(stage/3);
- const twilight=(1-Math.cos(s/59))*.5;
- const dusk=clamp(.12+twilight*.36+(reveal&&episode!==1?.32*Math.sin(Math.PI*elapsed/6.5):0),0,.8);
- const sky=c.createLinearGradient(0,0,w,h);
- sky.addColorStop(0,'rgba(255,207,111,'+(.12*(1-dusk))+')');
- sky.addColorStop(.43,'rgba(106,108,126,'+(.018+dusk*.07)+')');
- sky.addColorStop(1,'rgba(48,52,111,'+(.07+dusk*.27)+')');
- c.fillStyle=sky;c.fillRect(0,0,w,h);
  const garden=starter(scene.v,'garden')||{x:-1,y:-2};
  const [px,py]=scene.worldToScreen(-1,0),[gx,gy]=scene.worldToScreen(garden.x,garden.y);
  if(index>=4||stage===3&&completed){
@@ -133,9 +125,24 @@ export function paintVillageEffects(scene,c,time){
    const wing=(.35+.65*Math.sin(s*3+i))*u*.032;
    c.save();c.lineCap='round';c.lineWidth=Math.max(1,u*.013);c.strokeStyle='#665e4e';
    const bird=new Path2D();bird.moveTo(x-u*.045,y-wing);bird.quadraticCurveTo(x-u*.019,y-wing*.7,x,y);bird.quadraticCurveTo(x+u*.021,y-wing,x+u*.047,y-wing*.9);c.stroke(bird);
-   c.globalAlpha=.12;c.translate(u*.15,u*.40);c.stroke(bird);c.restore();
+   c.globalAlpha=light.alpha*.48;c.translate(u*.65*light.dx,u*(.22+light.dy*.65));c.stroke(bird);c.restore();
   }
  }
+ // Transient flecks originate at the building the player just placed or upgraded.
+ const b=scene.constructionFx;
+ if(b&&!scene.reduce){
+  const t=(s-b.start)/1.35;
+  if(t>=1)scene.constructionFx=null;
+  else{const [x,y]=scene.worldToScreen(b.x,b.y);starburst(c,x,y-u*.35,t,u*.64,'#ffda81');}
+ }
+}
+
+export function paintLetter(scene,c,time){
+ const s=time/1000,u=scene.unit(),w=scene.width,h=scene.height;
+ const stage=(scene.storyIndex||0)%9;
+ const elapsed=scene.revealTime==null?Infinity:s-scene.revealTime;
+ const reveal=!scene.reduce&&elapsed>=0&&elapsed<6.5;
+ const garden=starter(scene.v,'garden')||{x:-1,y:-2};
  // The letter is pinned to a landmark and follows the camera on every world.
  scene.letterAnchor=null;
  if(!scene.guestView&&!scene.placement&&(!reveal||scene.reduce)){
@@ -148,12 +155,5 @@ export function paintVillageEffects(scene,c,time){
    c.strokeStyle='#6e512e';c.lineWidth=1.35;c.strokeRect(x-6.6,y-4.7,13.2,9.4);
    c.beginPath();c.moveTo(x-6.3,y-4.4);c.lineTo(x,y+.25);c.lineTo(x+6.3,y-4.4);c.stroke();
   }
- }
- // Transient flecks originate at the building the player just placed or upgraded.
- const b=scene.constructionFx;
- if(b&&!scene.reduce){
-  const t=(s-b.start)/1.35;
-  if(t>=1)scene.constructionFx=null;
-  else{const [x,y]=scene.worldToScreen(b.x,b.y);starburst(c,x,y-u*.35,t,u*.64,'#ffda81');}
  }
 }
