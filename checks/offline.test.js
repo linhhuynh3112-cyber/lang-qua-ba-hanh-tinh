@@ -50,7 +50,29 @@ test('offline index includes the current worker policy and each file in dist',()
  assert.equal(manifest.name,'Làng Trạng');
  assert.equal(manifest.short_name,manifest.name);
  for(const k of ['scope','id','start_url'])assert.equal(new URL(manifest[k],scope).href,scope);
- for(const icon of manifest.icons)assert.ok(readFileSync('dist/'+icon.src).length);
+});
+
+test('home screen and browser icons are opaque RGB PNGs at their declared sizes',()=>{
+ const html=readFileSync('dist/index.html','utf8');
+ const manifest=JSON.parse(readFileSync('dist/manifest.webmanifest'));
+ function checkIcon(src,size){
+  const png=readFileSync('dist/'+src);
+  assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+  assert.equal(png.readUInt32BE(16),size);
+  assert.equal(png.readUInt32BE(20),size);
+  assert.equal(png[25],2); // Truecolour without an alpha channel.
+  assert.ok(!png.includes('tRNS'));
+ }
+ for(const [rel,size] of [['apple-touch-icon',180],['icon',32]]){
+  const link=html.match(new RegExp('<link [^>]*rel="'+rel+'"[^>]*>'))?.[0];
+  assert.ok(link?.includes(`sizes="${size}x${size}"`),rel);
+  checkIcon(link.match(/href="([^"]+)"/)[1],size);
+ }
+ for(const size of [192,512]){
+  const icon=manifest.icons.find(i=>i.sizes===`${size}x${size}`);
+  assert.equal(icon.type,'image/png');
+  checkIcon(icon.src,size);
+ }
 });
 
 test('a partial deployment cannot replace a working game',async()=>{

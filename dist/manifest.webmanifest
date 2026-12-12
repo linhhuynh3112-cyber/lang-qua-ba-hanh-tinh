@@ -11,17 +11,12 @@
   "background_color": "#faf3df",
   "icons": [
     {
-      "src": "./assets/icon.svg",
-      "type": "image/svg+xml",
-      "sizes": "any"
-    },
-    {
-      "src": "./assets/village-192.png",
+      "src": "./assets/trau-trang-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "./assets/village-512.png",
+      "src": "./assets/trau-trang-512.png",
       "sizes": "512x512",
       "type": "image/png"
     }

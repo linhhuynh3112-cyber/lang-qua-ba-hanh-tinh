@@ -1,10 +1,10 @@
 # Tiến độ phát triển
 
-**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #39](https://github.com/linhhuynh3112-cyber/lang-trang/commit/60d52fcafbcdb736ae0838714da152fe97c6f62d)
+**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #40](https://github.com/linhhuynh3112-cyber/lang-trang/commit/609f8da176ec6092da2cb0b14ddb8a880814e7b5)
 
-**Mục 38 · Kiểm thử dài hạn, cân bằng và hoàn thiện** đang chờ duyệt trên nhánh `codex/long-term-balance`. Đây là mục cuối trong [lộ trình 15–38](ROADMAP.md).
+Đã hoàn tất [lộ trình 15–38](ROADMAP.md). **Bảo trì · Biểu tượng Trâu Trạng** đang chờ duyệt trên nhánh `codex/trau-trang-icon`.
 
-[PR #15](https://github.com/linhhuynh3112-cyber/lang-trang/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất 23 PR riêng cho các mục 15–37. [PR #21](https://github.com/linhhuynh3112-cyber/lang-trang/pull/21) chỉ bổ sung tài liệu bàn giao.
+[PR #15](https://github.com/linhhuynh3112-cyber/lang-trang/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất 24 PR riêng cho các mục 15–38. [PR #21](https://github.com/linhhuynh3112-cyber/lang-trang/pull/21) chỉ bổ sung tài liệu bàn giao.
 
 | Mục | PR đã hợp nhất | Phạm vi đã đưa vào main | Điểm cần nhớ |
 |---|---|---|---|
@@ -31,8 +31,15 @@
 | 35 | [#37](https://github.com/linhhuynh3112-cyber/lang-trang/pull/37) | Báo cáo phụ huynh theo ngày, môn và kỹ năng, nhật ký và in. | Giữ tối đa 300 câu trên máy. |
 | 36 | [#38](https://github.com/linhhuynh3112-cyber/lang-trang/pull/38) | Đổi tên thành Làng Trạng, cài ứng dụng, chơi và cập nhật ngoại tuyến. | Chờ báo sẵn sàng ở địa chỉ mới trước khi ngắt mạng. |
 | 37 | [#39](https://github.com/linhhuynh3112-cyber/lang-trang/pull/39) | Bản đồ, cư dân, công trình, phòng và sa bàn 3D. | Có chế độ 2D dự phòng. Chưa đo trên điện thoại thật. |
+| 38 | [#40](https://github.com/linhhuynh3112-cyber/lang-trang/pull/40) | Cân bằng lịch ôn và gợi ý giao hàng, kiểm thử qua nhiều phiên. | Sáu hành trình mô phỏng. Chưa thử dài hạn với học sinh. |
 
-## Mục 38 trên nhánh chờ duyệt
+## Bảo trì · Biểu tượng Trâu Trạng
+
+- Đổi hình ngôi nhà thành Trâu Trạng. Dùng PNG nền kín 180 × 180 cho Màn hình chính iOS, 32 × 32 cho favicon và 192 × 192, 512 × 512 cho ứng dụng web. Dùng tên tệp mới và cập nhật bộ nhớ đệm ngoại tuyến. Giữ nguyên định danh ứng dụng, địa chỉ mở game, luật chơi và bản lưu.
+- Node.js 22.24.0, `npm test` đạt 258/258. Kiểm tra kích thước, loại ảnh, liên kết, danh sách ngoại tuyến và diff. Chromium 158 tải lại khi mất mạng và giải mã được cả bốn ảnh đúng kích thước. `node tools/offline-smoke.mjs` đạt ở 390 × 844 và 768 × 1024, gồm cập nhật và mở lại làng.
+- Chưa thử ghim trên iPhone, iPad hoặc Android thật. Sau khi hợp nhất, kiểm tra bản Pages trên Safari và so biểu tượng khi ghim mới với bản đã ghim trước đây. Sao lưu làng trước khi thay đổi bản cài cũ.
+
+## Mục 38 đã hợp nhất
 
 ### Hai chỗ người chơi có thể mắc kẹt
 
