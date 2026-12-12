@@ -1,10 +1,10 @@
 # Tiến độ phát triển
 
-**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #29](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/commit/7390417d77a96e60305e559e406bac456f79e43e)
+**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #30](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/commit/1968f5e8d640a93d6e878ff6ac90236c90748292)
 
-**Mục 28 · Tích hợp kiến thức vào tình huống chơi** đang chờ duyệt trên [nhánh codex/village-lessons](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pulls?q=is%3Apr+head%3Acodex%2Fvillage-lessons). Khi GitHub xác nhận hợp nhất, chuyển sang [mục 29 · Học tập thích ứng và ôn tập thông minh](ROADMAP.md).
+**Mục 29 · Học tập thích ứng và ôn tập thông minh** đang chờ duyệt trên [nhánh codex/skill-reviews](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pulls?q=is%3Apr+head%3Acodex%2Fskill-reviews). Khi GitHub xác nhận hợp nhất, chuyển sang [mục 30 · Lễ hội và sự kiện theo mùa](ROADMAP.md).
 
-[PR #15](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất 13 PR riêng cho các mục 15–27. [PR #21](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/21) chỉ bổ sung tài liệu bàn giao.
+[PR #15](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất 14 PR riêng cho các mục 15–28. [PR #21](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/21) chỉ bổ sung tài liệu bàn giao.
 
 | Mục | PR đã hợp nhất | Phạm vi đã đưa vào main | Điểm cần nhớ |
 |---|---|---|---|
@@ -21,8 +21,22 @@
 | 25 | [#27](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/27) | Xem trước, chuyển, xoay và trang trí công trình. | Công trình đầu làng giữ vị trí. Kiểm tra đường đi và lối vào trước khi xác nhận. |
 | 26 | [#28](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/28) | Theo dấu, quan sát con vật và ghi sổ tay theo địa hình từng làng. | Giữ thứ tự địa điểm cũ. Quan sát một nơi là đủ để tìm hạt tại làng đó. |
 | 27 | [#29](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/29) | Tìm manh mối qua ba làng, mở thư của bà Thu và ngắm chậu hoa ba màu. | Một dấu bất kỳ tại mỗi làng là đủ. Kỷ vật không tốn ô xây dựng. |
+| 28 | [#30](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/30) | Đọc thư của Vy, chia ruy băng và chọn diều cho bạn mới ở từng làng. | Mỗi bước thưởng một lần theo môn, giữ nguyên câu luyện tập đang làm. |
 
-## Mục 28 trên nhánh chờ duyệt
+## Mục 29 trên nhánh chờ duyệt
+
+- Từ làng mới, mở **Luyện tập → Toán**. Làm đúng ngay câu Cộng số tự nhiên, chọn **Luyện thêm · Cơ bản** rồi làm đúng ngay lần nữa. Chọn [Luyện thêm · Nâng cao](docs/luyen-them.jpg). Thử sai, mở gợi ý, tải lại rồi sửa đúng. Câu đang làm giữ nguyên mức và tiền thưởng. [Lần luyện tiếp theo](docs/hen-on.jpg) về Cơ bản. Đổi sang Diện tích hình chữ nhật để kiểm tra hai kỹ năng có mức riêng.
+- Mở **Môn, mức bài và kỹ năng**. Mặc định **Tự động** cho cả ba môn nếu trước đây chưa chọn mức cố định. Sau hai lần liên tiếp làm đúng ngay cùng kỹ năng, câu tiếp theo của kỹ năng ấy lên Nâng cao. Thử sai, dùng gợi ý hoặc xem bài mẫu bắt đầu lại chuỗi. Có thể chọn cố định Cơ bản hoặc Nâng cao cho từng môn. Chọn lại Tự động để dùng kết quả đã ghi.
+- **Xem lịch ôn** sau một câu đúng hoặc mở **Luyện tập** khi không có câu dở dang. [Lịch ôn của em](docs/lich-on.jpg) cho xem tất cả bài đến hạn và cả bài muốn ôn sớm. Trong nhóm đến hạn, ưu tiên kỹ năng đã thử sai, dùng gợi ý hoặc xem mẫu, sau đó xét hạn cũ nhất. Luân phiên chọn bài đến hạn trong môn đang luyện trước, rồi đến kỹ năng chưa học hoặc lâu nhất chưa làm trong nhóm phù hợp với thời kỳ.
+- Giữ các khoảng 1, 7, 14 và 30 ngày tính từ lúc trả lời đúng, kể cả khi luyện sớm. Sau khi cần trợ giúp, hẹn lại trong một ngày. Lần đầu tự làm đúng ngay sau đó vẫn hẹn một ngày. Thử sai hoặc mở gợi ý khi chưa xong không đẩy lùi hạn cũ. Bản lưu giữ câu đang làm, mức tự chọn và lịch ôn cũ. Lịch dùng đồng hồ của thiết bị. Phạm vi là các câu trong Luyện tập, các nhiệm vụ riêng như Diều đón bạn vẫn theo luật cũ.
+
+### Kiểm thử mục 29
+
+- Trên Linux với Node.js 22.24.0, `npm test` đạt 185/185 so với 177/177 trên main. [8 bài mới](checks/skill-reviews.test.js) kiểm tra 45 kỹ năng, ba loại thưởng và phần lẻ, chuỗi đúng, thử sai, gợi ý, bài mẫu, hạn ôn, đổi môn và mức, hết lượt, kho trống, bản cũ, dữ liệu lỗi, khôi phục, thao tác lặp và hai thẻ. Đạt `node checks/offline.mjs --check`, `git diff --check` và `git diff --cached --check`.
+- Chromium 158 trên Linux mô phỏng 390 × 844 và 768 × 1024, giảm chuyển động ở cỡ lớn. Thử cảm ứng, chuột, bàn phím, đóng và mở lại, nhấn đúp, hai thẻ và tải lại ngoại tuyến khi đang dùng gợi ý. Hai câu Cơ bản và một câu Nâng cao đưa ví từ 28 lên 52 rồi 71 vàng, số hiện sau khi chấm khớp với số vừa nhận. Với bản lưu thử thiếu lịch sử, mở cả bốn bài đến hạn trong danh sách, làm bài Quá khứ đơn để còn ba, đổi mức môn Toán và tải lại khi đang xem mẫu. Không ghi nhận lỗi console.
+- Hạn ôn dài ngày được kiểm tra bằng dữ liệu thử. Chưa theo dõi người chơi trong 30 ngày, thử với học sinh hoặc trên thiết bị iOS và Android thật.
+
+## Mục 28 đã hợp nhất
 
 - Mở **Nhiệm vụ → Diều đón bạn**. Có thể vào từ bảng chọn môn hoặc từ trường, vườn và sân chung đầu làng. Bản thử đã có bếp bánh và vườn bướm. Lần này trẻ giúp Vy đánh dấu chỗ hẹn để bạn mới tìm được đường. Mỗi làng có một lời mời. Tên, tranh và lời nhắn khớp với thời kỳ của làng.
 - Thử làng Người mới trên Trái Đất, thung lũng, hạt giống 82. Đọc [thư của Vy](docs/diem-hen-cua-vy.jpg). Vy đã hái quả xong và đang nghe kể chuyện. Chọn **Lều kể chuyện** (1, −1) rồi **Xem cột tre**. Chạm công trình hoặc nhấn Enter khi đang ở giữa ô, mở lại **Diều đón bạn**.

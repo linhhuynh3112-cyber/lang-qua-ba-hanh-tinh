@@ -139,3 +139,22 @@
 .kite-finish canvas{height:100px}
 .kite-finish h3{margin:.5rem 0}
 @media(max-width:480px){.kite-work{padding:.8rem;gap:.6rem}.kite-work .button{font-size:.88rem}.kite-places img,.kite-paper canvas{height:62px}}
+
+/* Practice diary */
+.review-list {margin-bottom:.85rem;border:2px solid #967448;background:#fff8e5}
+.panel .review-list h3 {display:flex;align-items:center;gap:.45rem;margin:0;padding:.65rem;background:#293e40;color:#fff4d9;font:750 1rem/1.3 system-ui;flex-wrap:wrap}
+.review-list h3 .icon,.review-list h3 small {color:#ffda89}
+.review-list h3 small {margin-left:auto;font-size:.8rem}
+.review-list summary {min-height:44px;align-content:center;cursor:pointer;color:#31574c;font-weight:700;padding:.4rem .75rem;border-top:1px solid #dfcba5}
+.review-row {width:100%;display:grid;grid-template-columns:auto 1fr auto;gap:.6rem;align-items:center;text-align:left;background:transparent;padding:.65rem;border:0;border-top:1px solid #dfcba5;line-height:1.35}
+.review-row:is(:hover,:focus-visible),.review-list summary:hover {background:#f7ebcd}
+.review-row small {display:block;font-size:.8rem;color:#555744;margin-top:.16rem}
+.review-row b {color:#23604e;font-size:.84rem}
+.review-row b .icon {width:1em}
+.review-icon {display:grid;place-items:center;width:35px;height:35px;background:#f7dfab;color:#88501b;border:1px solid currentColor}
+.review-icon.vi {background:#d9ecd1;color:#2f684d}
+.review-icon.en {background:#e3dff5;color:#584b80}
+.review-result {margin-top:.7rem;border-left:4px solid #49846b;background:#e3eed7;padding:.65rem .8rem}
+.review-result p,.study-settings p {font-size:.9rem;margin:.25rem 0 .5rem}
+.review-result .button {padding:.55rem .7rem;font-size:.91rem;margin-right:.4rem}
+.lesson .lesson-bounty {flex-wrap:wrap;gap:.25rem}

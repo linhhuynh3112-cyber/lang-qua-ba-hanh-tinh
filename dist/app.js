@@ -56,7 +56,9 @@ import {seedPanel,openSeed} from './seed-story.js';
 import {observe} from './wildlife.js';
 import {notebook,paintNotebook,watchCard} from './wildlife-view.js';
 import {greeting,household,changeVillage,villageBook} from './commons.js';
-import {lessonHelp,encodeSave,STORAGE_KEY,nextQuestion,questionFrom,answerReward,grade} from './store.js';
+import {reviewList,reviewFeedback} from './review-view.js';
+import {reviewQueue} from './skill-reviews.js';
+import {lessonHelp,encodeSave,STORAGE_KEY,startPractice,questionFrom,answerReward,submitLesson} from './store.js';
 import {storyAt,villageStory,workshopPrompt} from './stories.js';
 import {mathModel} from './models.js';
 import {attachPad} from './scratchpad.js';
@@ -446,7 +448,7 @@ function renderDialog(){
  };
  const {title,caption='',glyph='spark',body,style=''}=views[layer]();
  dialog.className=`panel ${style}`;
- dialog.innerHTML=`<div class="panel-inner"><div class="panel-heading"><span class="panel-icon">${icon(glyph)}</span><div><h2 id="panel-title" tabindex="-1">${title}</h2>${caption?`<p>${caption}</p>`:''}</div>${round('close','close','Đóng')}</div><p class="panel-toast" role="status"></p><div class="panel-body">${layer==='learn'&&!learn.subject?reviewList():''}${body}</div></div>`;
+ dialog.innerHTML=`<div class="panel-inner"><div class="panel-heading"><span class="panel-icon">${icon(glyph)}</span><div><h2 id="panel-title" tabindex="-1">${title}</h2>${caption?`<p>${caption}</p>`:''}</div>${round('close','close','Đóng')}</div><p class="panel-toast" role="status"></p><div class="panel-body">${body}</div></div>`;
  scene.paused=true;scene.eventsPaused=true;
  if(layer==='neighbour'){
   const canvas=dialog.querySelector('.visiting-map');
@@ -778,15 +780,10 @@ function storyCard(story){
  <div class="letter-body"><p class="speaker">${story.who} nhắn em</p><p class="dialogue">“${story.line}”</p>
  <div class="letter-footer">${storyTrack(story)}${task.done?button('claim','Hoàn thành và nhận thưởng','button primary',task.id):button('story-start',task.progress?'Tiếp tục giúp '+story.who[0].toLocaleLowerCase('vi')+story.who.slice(1):story.verb,'button primary')}</div></div></article>`;
 }
-function reviewList(){
- const items=subjects.flatMap(k=>SKILLS[k].filter(skill=>state.reviews?.[skill.id]?.due<=Date.now())
-  .map(skill=>button('review-skill','Ôn '+escape(skill.name),'button secondary',k+'/'+skill.id)));
- return items.length?'<h3>Đã đến lúc ôn</h3>'+items.slice(0,3).join(''):'';
-}
 function learningPanel(){
  const subject=learn.subject,sub=SUBJECTS[subject],story=villageStory(state);
  if(!sub){
-  return {title:'Luyện tập',glyph:'book',style:'wide field-journal',body:`${storyCard(story)}
+  return {title:'Luyện tập',glyph:'book',style:'wide field-journal',body:`${reviewList(state,button)}${storyCard(story)}
   ${button('kite','Diều đón bạn · Giúp Vy ở điểm hẹn','button secondary')}
   <h3 class="journal-subhead">Em muốn luyện môn nào?</h3><div class="study-routes">${subjects.map((k,i)=>{
    const card=storyAt(story.index-story.part+i),x=SUBJECTS[k];
@@ -805,6 +802,8 @@ function learningPanel(){
    ${button('lesson-replace','Làm câu cùng kỹ năng','button primary')}</div>`};
  }
  const earned=done&&inStory&&learn.advanced;
+ const claimReady=inStory&&story.task.done;
+ const nextLesson=learn.skill?'':button('next-question',claimReady?'Luyện tiếp':'Tiếp tục',claimReady?'button secondary':'button primary');
  let guide='';
  if(done||wrong){
   const {line,prop}=learn.reaction;
@@ -835,7 +834,9 @@ function learningPanel(){
  const kind=learn.choice?'choice':challenge(q);
  const model=subject==='math'?mathModel(q,learn.modelValue):'';
  const difficulty=q.difficulty??'standard';
- const levelPicker=`<label class="skill-control"><span>Mức bài</span><select id="study-difficulty"><option value="advanced"${difficulty==='advanced'?' selected':''}>Nâng cao</option><option value="standard"${difficulty==='standard'?' selected':''}>Cơ bản</option></select></label>`;
+ const automatic=!state.difficultyBySubject?.[subject];
+ const payout=done?learn.result.amount:rewardQuote(state,subject,answerReward(sub.award,difficulty)).amount;
+ const levelPicker=`<label class="skill-control"><span>Mức bài</span><select id="study-difficulty"><option value="adaptive">Tự động</option><option value="standard"${!automatic&&difficulty==='standard'?' selected':''}>Cơ bản</option><option value="advanced"${!automatic&&difficulty==='advanced'?' selected':''}>Nâng cao</option></select></label>`;
  const skills=`<label class="skill-control"><span>Kỹ năng</span><select id="study-skill"><option value="">Luân phiên theo tiến trình</option>${SKILLS[subject].map(s=>`<option value="${s.id}"${s.id===learn.skill?' selected':''}>${escape(s.name)}</option>`).join('')}</select></label>`;
  let passage=q.passage?escape(q.passage):'';
  if(kind==='extract'){
@@ -873,15 +874,16 @@ function learningPanel(){
  return {title:sub.name+' · '+sub.level,glyph:sub.icon,style:'field-journal lesson '+subject,body:`
  ${learn.guide!==undefined?artBand(chapter,guideName(state.race,learn.guide)+' · '+sub.name,guides[learn.guide].title,true):artBand(chapter,chapter.who+' · '+(inStory?story.book.title:sub.name),chapter.activity,true)}
  <div class="lesson-content">${state.cup&&state.cup.marks.length<rounds&&!done?`<div class="cup-ribbon">${icon('flag')} Hội làng · Lượt ${state.cup.marks.length+1}/5 <b>${state.cup.marks.reduce((sum,n)=>sum+n,0)} điểm</b></div>`:''}${inStory?storyTrack(story):''}
- <details class="study-settings" ${learn.settingsOpen?'open':''}><summary>${icon('settings')} Môn, mức bài và kỹ năng</summary><div class="learn-toolbar">${button('choose-subject','Đổi môn','text-button')}${levelPicker}${skills}</div></details>
- <div class="lesson-bounty">${difficulty==='advanced'?'Nâng cao · thưởng thêm 50%':'Thưởng cơ bản'} ${price({[subject]:rewardQuote(state,subject,answerReward(sub.award,difficulty)).amount})} · Làng +${bonusRates(state)[subject]}%</div>
+ <details class="study-settings" ${learn.settingsOpen?'open':''}><summary>${icon('settings')} Môn, mức bài và kỹ năng</summary><div class="learn-toolbar">${button('choose-subject','Đổi môn','text-button')}${levelPicker}${skills}</div>
+ <p>${automatic?'Đúng ngay hai lần liền cùng kỹ năng, em sẽ lên mức Nâng cao. Nếu em thử sai hoặc cần gợi ý, câu sau của kỹ năng đó sẽ ở mức Cơ bản.':'Em đang chọn một mức cho cả môn. Chọn Tự động để thay đổi mức theo từng kỹ năng.'}</p></details>
+ <div class="lesson-bounty">${automatic?'Tự động · ':''}${difficulty==='advanced'?'Nâng cao (+50%)':'Cơ bản'} ${price({[subject]:payout})} · Làng +${bonusRates(state)[subject]}%</div>
  <div class="question"><span class="question-skill">${icon(sub.icon)} ${escape(q.skillName)}</span>
  ${passage?`<blockquote>${passage}</blockquote>`:''}<h3>${escape(inStory&&subject==='math'?workshopPrompt(q,story.episode):q.prompt)}</h3>
  ${model?`<details class="model-case" ${learn.modelOpen?'open':''}><summary>Thử bằng mô hình</summary>${model}</details>`:''}
  ${tools?`<div class="lesson-tool">${tools}</div>`:''}
  ${subject==='math'&&learn.pad?`<div class="scratchpad"><canvas aria-label="Giấy nháp để vẽ hoặc viết phép tính"></canvas>${button('erase-pad','Xóa nét','text-button')}</div>`:''}
  ${response}</div>
- ${guide}${done&&learn.result.cupChanged?cupFeedback():''}${done?guides.map((_,i)=>readyToReturn(state,i)&&guides[i].paths[state.journal[i].path][1]===subject?button('visit-guide','Báo tin cho '+guideName(state.race,i),'button secondary',i):'').join(''):''}<div class="actions learn-actions">${done?`${button('close','Về làng','button secondary')}${inStory&&story.task.done?button('next-question','Luyện tiếp','button secondary')+button('claim','Hoàn thành và nhận thưởng','button primary',story.task.id):button('next-question','Tiếp tục','button primary')}`: `${helpAction}<button type="button" data-act="check-answer" class="button primary"${learn.chosen?'':' disabled'}>Kiểm tra</button>`}</div></div>`};
+ ${guide}${done?reviewFeedback(state,q,button,!!learn.skill):''}${done&&learn.result.cupChanged?cupFeedback():''}${done?guides.map((_,i)=>readyToReturn(state,i)&&guides[i].paths[state.journal[i].path][1]===subject?button('visit-guide','Báo tin cho '+guideName(state.race,i),'button secondary',i):'').join(''):''}<div class="actions learn-actions">${done?`${button('close','Về làng','button secondary')}${nextLesson}${claimReady?button('claim','Hoàn thành và nhận thưởng','button primary',story.task.id):''}`: `${helpAction}<button type="button" data-act="check-answer" class="button primary"${learn.chosen?'':' disabled'}>Kiểm tra</button>`}</div></div>`};
 }
 const meter=(now,total)=>`<span class="meter" role="progressbar" aria-valuenow="${Math.min(now,total)}" aria-valuemin="0" aria-valuemax="${total}"><i style="--fill:${Math.min(now/total,1)*100}%"></i></span>`;
 function milestone(){
@@ -1065,7 +1067,7 @@ function parentPanel(){
  const rows=subjects.flatMap(k=>SKILLS[k].filter(t=>state.practiceLog?.[t.id]).map(t=>'<li>'+escape(t.name)+' · '+({first:'đúng ngay',hint:'đúng sau gợi ý',retry:'tự sửa đúng',sample:'đã học mẫu'}[state.practiceLog[t.id].outcome])+'</li>'));
  const history=Object.values(state.practiceLog||{});
  const total=history.length,independent=history.filter(r=>r.outcome==='first').length;
- const due=Object.values(state.reviews||{}).filter(r=>r.due<=Date.now()).length;
+ const due=reviewQueue(state).due.length;
  return {title:'Góc phụ huynh',glyph:'book',body:`<section class="shift-status"><strong>Lần làm gần nhất của từng kỹ năng</strong>
  <p>${independent}/${total} kỹ năng đúng ngay · ${history.filter(r=>r.outcome==='hint').length} dùng gợi ý · ${due} đến hạn ôn.</p>
  ${button('report-print','In hoặc lưu PDF','button secondary')}</section>${weeklyPanel()}<h3>Con đã làm được gì?</h3>${fieldReport(state)}${rows.length?'<ul>'+rows.join('')+'</ul>':''}<h3>Cùng con kể chuyện làng</h3><p>${f.garden===4?'Con đã trồng hoa gì ở mỗi luống? Nếu khách muốn đến luống còn lại, con sẽ nghe được từ chỉ màu nào?':f.cake===3?'Chiếc bánh cuối cùng thuộc về ai? Chi tiết nào trong bếp giúp con biết điều đó?':'Con có thể chỉ cho bố mẹ cư dân đang cần giúp và nói xem mình sẽ thử cách nào trước không?'}</p>${button('duo','Cùng con chơi Thuyền đèn','button primary')}`};
@@ -1123,21 +1125,7 @@ function resumeLesson(pending){
  learn={subject:pending.subject,skill:pending.auto?'':pending.skill,level:pending.level,serial:pending.serial,settingsOpen:learn.settingsOpen??false,chosen:'',result:null};
 }
 function ask(subject,skill='',fresh=false,selection,guide){
- const level=Math.min(2,state.era);
- transact(draft=>{
-  if(!fresh&&draft.pending?.subject===subject)return '';
-  if(selection){
-   draft.difficultyBySubject??={};
-   draft.difficultyBySubject[subject]=selection;
-  }
-  if(fresh)draft.pending=null;
-  const recent=Object.entries(draft.practiceLog||{}).filter(([id,r])=>r.subject===subject&&SKILLS[subject].some(k=>k.id===id)).sort((a,b)=>b[1].serial-a[1].serial);
-  const review=recent.find(([id,r])=>r.outcome!=='first'&&id!==recent[0][0]);
-  const requested=skill||(!skill&&review&&draft.serial%3===0?review[0]:'');
-  nextQuestion(draft,subject,requested,level,draft.difficultyBySubject?.[subject]??'advanced');
-  if(!skill&&recent[0]?.[0]===questionFrom(draft).skill){draft.pending=null;nextQuestion(draft,subject,'',level,draft.difficultyBySubject?.[subject]??'advanced');}
-  if(!skill)draft.pending.auto=true;
- },()=>{
+ transact(draft=>startPractice(draft,subject,skill,fresh,selection),()=>{
   resumeLesson(state.pending);
   learn.guide=guide;
   show('learn');
@@ -1152,7 +1140,7 @@ const menuActions={
  model:()=>show('model'),
  'turn-model':v=>{turn=(turn+Number(v))%4;renderDialog();},
  room:()=>show('room'),
- 'review-skill':value=>{const [subject,id]=value.split('/');ask(subject,id,true);},
+ 'review-skill':value=>{const [subject,id]=value.split('/');ask(subject,id,questionFrom(state)?.skill!==id);},
  kite:()=>show('kite'),
  'kite-count':v=>updateCord(dialog,Number(v)),
  'kite-choose':value=>{
@@ -1432,16 +1420,11 @@ const menuActions={
  'lesson-replace':()=>useLessonHelp('replace'),
  'check-answer':()=>{
   const q=questionFrom(state),option=learn.chosen,lesson=learn;
-  if(!q||!option)return;
+  if(!q||!option||q.id!==learn.subject+'-'+learn.serial)return;
   transact(s=>{
    const before=dailyQuest(s).progress;
-   const attempts=s.pending;
-   const result=grade(s,q.id,option,Object.fromEntries(subjects.map(k=>[k,SUBJECTS[k].award])),!learn.choice&&challenge(q)!=='choice');
+   const result=submitLesson(s,q.id,option,Object.fromEntries(subjects.map(k=>[k,SUBJECTS[k].award])),!learn.choice&&challenge(q)!=='choice');
    if(result.error)return result;
-   if(!result.correct){attempts.retried=true;result.attemptSaved=true;}
-   else{
-    const records=s.practiceLog??={};records[q.skill]={subject:q.subject,serial:s.serial,outcome:attempts.usedHint?'hint':attempts.retried?'retry':'first'};
-   }
    result.advanced=dailyQuest(s).progress>before;
    result.cupChanged=recordCup(s,result.correct,q);return result;
   },result=>{
@@ -1452,7 +1435,7 @@ const menuActions={
    const card=dialog.querySelector('.reaction');
    card.classList.add('react-now');
    card.focus({preventScroll:true});
-   card.scrollIntoView({block:'nearest',behavior:'instant'});
+   card.scrollIntoView({block:result.correct?'start':'nearest',behavior:'instant'});
    sound(result.correct?'cheer':'oops');
    if(result.correct)announce.textContent=`Em nhận ${result.amount} ${SUBJECTS[q.subject].currency}.`;
   });
