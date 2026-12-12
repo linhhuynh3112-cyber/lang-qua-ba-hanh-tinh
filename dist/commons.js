@@ -1,6 +1,7 @@
 import {calendar,shareBread} from './seasonal-fairs.js';
 import {startPlan,applyPlan} from './plot-plan.js';
 import {capacityFor,breadStock,routes} from './bread-routes.js';
+import {specialties,cargo} from './space-trade.js';
 import {technology} from './inventions.js';
 import {activeVillage,PLANETS,BUILDINGS} from './world.js';
 import {identity} from './villagers.js';
@@ -35,7 +36,7 @@ export function greeting(v,w,people,from){
  return '';
 }
 export function changeVillage(s,token){
- const [rev,op,arg,planet]=token.split('/');
+ const [rev,op,arg,planet,...extra]=token.split('/');
  if(String(s.rev)!==rev)return 'Làng đã đổi. Em hãy mở lại sổ.';
  const v=activeVillage(s);
  if(op==='gift'){
@@ -47,14 +48,19 @@ export function changeVillage(s,token){
   remember(s,person,{op:'gift'});
   return '';
  }
- if(op==='cook'&&Object.hasOwn(recipes,arg)){
+ if((op==='cook'||op==='special')&&Object.hasOwn(recipes,arg)){
+  const special=op==='special';
+  if(special&&(extra.length||planet!==s.active||specialties[planet]?.product!==arg))
+   return 'Hãy chọn lại bếp ở làng hiện tại.';
+  if(special&&!s.supplies?.craft)return 'Cần 1 kiện dụng cụ. Mở ca ở xưởng hoặc đổi 3 giỏ rau tại chợ.';
   const {input,cost}=recipes[arg],out=arg,pantry=v.pantry||{};
-  const count=batchSize(s,out);
+  const count=batchSize(s,out,special);
   const from=input==='food'?s.supplies:pantry;
   const gap=cost-(from?.[input]||0);
   if(gap>0)return 'Còn thiếu '+gap+(input==='food'?' giỏ thực phẩm. Gieo rau hoặc mở ca giao học liệu.':' túi bột. Xay thêm bột trước nhé.');
   const free=out==='bread'?breadStock(s,v).free:capacityFor(s,v)-(pantry.flour||0);
   if(count>free)return (out==='flour'?'Kho bột đầy. Hãy nướng bánh trước.':'Kho bánh đầy. Hãy giao bánh trước.')+' Cần thêm '+(count-free)+' chỗ.';
+  if(special)s.supplies.craft--;
   from[input]-=cost;pantry[out]=(pantry[out]||0)+count;v.pantry=pantry;
   return '';
  }
@@ -106,12 +112,26 @@ const recipes={
  flour:{input:'food',cost:2,base:1,tech:'Cối xay'},
  bread:{input:'flour',cost:2,base:3,tech:'Lò bánh'}
 };
-function batchSize(s,out){
+function batchSize(s,out,special=false){
  const {base,tech}=recipes[out];
- return base+technology(s,tech);
+ return base+technology(s,tech)+(special?2:0);
 }
 function action(s,button,label,op){
  return button('village-action',label,'button secondary',s.rev+'/'+op);
+}
+function localKitchen(s,button){
+ const site=specialties[s.active];
+ if(!site)return '';
+ const out=site.product,flour=out==='flour';
+ const cost=recipes[out].cost+' '+(flour?'giỏ thực phẩm':'túi bột');
+ const label=(flour?'Xay ':'Nướng ')+batchSize(s,out,true)+' '+cargo[out];
+ return `<section class="local-kitchen"><img alt="" src="./assets/blocks/${site.art}.webp">
+  <h3>${site.name}</h3><p>${site.story} Mỗi mẻ làm thêm 2 ${cargo[out]}.</p>
+  <p>Cần ${cost} và 1 kiện dụng cụ.</p>
+  <details><summary>Chuẩn bị mẻ mới</summary>
+   <p>Kho chung còn ${s.supplies?.craft||0} kiện dụng cụ.</p>
+   ${action(s,button,label,'special/'+out+'/'+s.active)}
+  </details></section>`;
 }
 export function villageBook(s,button){
  const v=activeVillage(s),stock=s.supplies||{},pantry=v.pantry||{};
@@ -122,6 +142,9 @@ export function villageBook(s,button){
  ${action(s,button,'Xay '+recipes.flour.cost+' giỏ thành '+batchSize(s,'flour')+' túi bột','cook/flour')}
  ${action(s,button,'Nướng '+recipes.bread.cost+' túi bột thành '+batchSize(s,'bread')+' bánh','cook/bread')}
  ${button('economy','Gieo rau và mở ca','button secondary')}</section>
+ ${localKitchen(s,button)}
+ <section><h3>Giao thương vũ trụ</h3><p>Gửi bột hoặc bánh. Chọn hàng để tàu mang về.</p>
+ ${button('space','Bến tàu vũ trụ','button primary')}</section>
  <section><h3>Lễ hội bốn mùa</h3><p>Đã sưu tầm ${v.fairStamps?.length||0}/4 dấu hội. Chơi miễn phí hoặc góp 1 bánh để đón khách.</p>
  ${button('seasons','Xem hội mùa này','button secondary')}</section>
  <section><h3>Xe bánh</h3>
@@ -134,7 +157,6 @@ export function villageBook(s,button){
  ${button('seeds',s.seedStory===3?'Xem lại lời hẹn':s.seedStory?'Tiếp tục tìm hạt':'Mở hộp của bà Thu','button primary')}</section>
  <section><h3>Đơn xay bột</h3><p>Khách đặt ${orderSize(s)} túi, mỗi túi cần 2 giỏ. Em sẽ giao bao nhiêu giỏ để nhận ${orderSize(s)*3} vàng?</p>
  ${[4,6,8,10].map(n=>action(s,button,n+' giỏ','order/'+n)).join('')}</section>
- <section><h3>Tiếp tế liên hành tinh</h3>${Object.keys(s.worlds).length===1?button('world','Khám phá hành tinh','button secondary'):button('bread-routes','Xem kho và gửi bánh','button secondary')}</section>
  <section><h3>Ngắm làng từ trên cao</h3><p>Xoay mô hình quanh ô em chọn trên bản đồ.</p>${button('model','Sa bàn 3D','button secondary')}</section>
 `};
 }

@@ -1,10 +1,10 @@
 # Tiến độ phát triển
 
-**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #32](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/commit/a985d19c63d2ad253176062468f9b92a717ddfd8)
+**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #33](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/commit/94c616811908b330ebf13dbc3726f08fb46136cb)
 
-**Mục 31 · Nội thất và hoạt động bên trong công trình** đang chờ duyệt trên [nhánh codex/building-interiors](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pulls?q=is%3Apr+head%3Acodex%2Fbuilding-interiors). Sau khi GitHub xác nhận hợp nhất, chuyển sang [mục 32 · Nâng cấp Mặt Trăng, Sao Hỏa và giao thương vũ trụ](ROADMAP.md).
+**Mục 32 · Nâng cấp Mặt Trăng, Sao Hỏa và giao thương vũ trụ** đang chờ duyệt trên [nhánh codex/space-trade](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pulls?q=is%3Apr+head%3Acodex%2Fspace-trade). Sau khi GitHub xác nhận hợp nhất, chuyển sang [mục 33 · Thiết kế lại UI/UX toàn diện](ROADMAP.md).
 
-[PR #15](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất 16 PR riêng cho các mục 15–30. [PR #21](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/21) chỉ bổ sung tài liệu bàn giao.
+[PR #15](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất 17 PR riêng cho các mục 15–31. [PR #21](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/21) chỉ bổ sung tài liệu bàn giao.
 
 | Mục | PR đã hợp nhất | Phạm vi đã đưa vào main | Điểm cần nhớ |
 |---|---|---|---|
@@ -24,8 +24,22 @@
 | 28 | [#30](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/30) | Đọc thư của Vy, chia ruy băng và chọn diều cho bạn mới ở từng làng. | Mỗi bước thưởng một lần theo môn, giữ nguyên câu luyện tập đang làm. |
 | 29 | [#31](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/31) | Tự điều chỉnh độ khó và xếp lịch ôn cho 45 kỹ năng. | Giữ câu đang làm và mức cố định của từng môn. |
 | 30 | [#32](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/32) | Bốn hội theo mùa của mỗi làng, sổ dấu và góp bánh mời khách. | Đổi mùa không mở lại lượt góp bánh trong ngày. |
+| 31 | [#33](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/33) | Làm cờ, đèn hoặc bồn hoa trong phòng và đặt ngoài cửa. | Một món cho mỗi công trình. Mẫu chưa đặt chỉ giữ khi đang làm. |
 
-## Mục 31 trên nhánh chờ duyệt
+## Mục 32 trên nhánh chờ duyệt
+
+- Tại Mặt Trăng, vào **Sổ làng → Cối đá trăng → Chuẩn bị mẻ mới**. Với đủ phát minh, [xay 4 túi bột](docs/coi-da-trang.jpg) từ 2 giỏ thực phẩm và 1 kiện dụng cụ. Trên Sao Hỏa, [Lò gương](docs/lo-guong.jpg) dùng 2 túi bột và 1 kiện dụng cụ để nướng 6 bánh. So với công thức thường, mỗi mẻ đặc biệt dùng thêm 1 kiện dụng cụ chung và làm thêm 2 đơn vị. Có thể dùng ngay tại hành tinh khởi đầu khi đủ nguyên liệu. Giữ nguyên bếp thường và xe bánh.
+- Mở **Bản đồ** hoặc **Sổ làng → Bến tàu vũ trụ** khi có ít nhất hai làng. Thử từ Mặt Trăng có 4 túi bột đến Sao Hỏa có 4 bánh, các ngăn khác trống. Chọn [gửi 2 túi bột và mang về 2 bánh](docs/ben-tau-vu-tru.jpg). Sau khi xác nhận, mỗi bếp có 2 túi bột và 2 bánh. **Đến Sao Hỏa**, nướng 6 bánh bằng lò gương, rồi [gửi 1 bánh và nhận 1 túi bột](docs/chuyen-ve-mat-trang.jpg). Mặt Trăng còn 1 túi bột và 3 bánh, Sao Hỏa có 1 túi bột và 7 bánh.
+- Tàu chở 1 hoặc 2 đơn vị mỗi chiều, đổi ngang số lượng. Chọn **Để trống** nếu chỉ tiếp tế. Bảng tính trước số hàng ở hai bếp. Nếu một chiều thiếu hàng hoặc thiếu chỗ, cả chuyến dừng. Bánh đang trên xe vẫn giữ chỗ ở bếp gốc. Chuyển hàng không đổi ví, kho chung, lượt hay câu luyện tập. Giữ điều kiện lập làng và định dạng lưu cũ.
+- Hai bếp cập nhật cùng lúc khi xác nhận. Tàu chưa bay theo thời gian thực. Lựa chọn và biên nhận chỉ hiện trong phiên mở bảng. Nếu thẻ khác cập nhật làng, bến đóng để chọn lại.
+
+### Kiểm thử mục 32
+
+- Linux, Node.js 22.24.0, `npm test` đạt 208/208 so với 201/201 trên main. [7 bài mới](checks/space-trade.test.js) kiểm tra mẻ đặc biệt, thiếu hàng và chỗ trống, xe bánh, hết lượt, làng cũ, hai thẻ, khôi phục và thao tác lặp. Qua 600 chuyến giữa ba làng, lưu và đọc lại sau từng chuyến, tổng luôn là 24 túi bột và 24 bánh tính cả xe. Đạt `node checks/offline.mjs --check`, `git diff --check` và `git diff --cached --check`.
+- Chromium 158 trên Linux mô phỏng 390 × 844 và 768 × 1024, bật giảm chuyển động. Thử chuột, bàn phím, cảm ứng, Escape, đóng và quay lại. Dùng làng mới để kiểm tra khi chưa có nơi nhận. Dùng bản lưu thử thiếu lịch sử, đang làm Toán và đã có ba làng để thử nhấn đúp, hai thẻ cùng mở chuyến, đổi hàng hai chiều, tải lại ngoại tuyến và gửi tiếp 1 bánh đến Trái Đất. Ví, số hàng và câu dở dang đúng như dự kiến. Không ghi nhận lỗi console.
+- Chưa thử trên iOS, Android thật hoặc với học sinh. Chưa đánh giá cân bằng chi phí của mẻ đặc biệt qua nhiều phiên chơi thực tế.
+
+## Mục 31 đã hợp nhất
 
 - Chọn **Lều kể chuyện (1, −1) → Vào trong** ở làng Người mới trên Trái Đất, thung lũng, hạt giống 82. Bản thử trước đặt hình công trình trên bàn và mở lối tắt. Giờ [bàn thủ công](docs/ban-thu-cong.jpg) có lời gợi ý theo công trình và danh sách cư dân sống hoặc làm việc ở đó. Chọn tên để trò chuyện. Danh sách dựa trên nhà và việc làm, không biểu thị người đó đang có mặt trong phòng.
 - Chọn **Cờ đuôi cá → Cán cờ → Vải cờ → Dây buộc**. Chọn nhầm để đọc gợi ý. Bấm **Đặt ngoài cửa → Ra ngoài** để thấy [cờ tại đúng ô vừa vào](docs/co-truoc-leu.jpg). Chọn **Xoay và trang trí** để kiểm tra hoặc tháo cờ. Đóng bảng, nhấn Escape hoặc chọn món khác khi chưa xác nhận sẽ bỏ phần làm thử.
