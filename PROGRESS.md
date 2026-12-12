@@ -1,10 +1,10 @@
 # Tiến độ phát triển
 
-**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #25](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/commit/946b29cc17bc9cbb5d9b92fa8237e948a450d832)
+**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #26](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/commit/0bd391a7c6eb5b824da039a939336846768bd8c6)
 
-**Mục 24 · Mở rộng 12 thời kỳ và cây công nghệ** đang chờ duyệt trên [nhánh codex/epoch-tree](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pulls?q=is%3Apr+head%3Acodex%2Fepoch-tree). Khi GitHub xác nhận hợp nhất, chuyển sang [mục 25 · Quy hoạch, di chuyển, xoay và trang trí công trình](ROADMAP.md).
+**Mục 25 · Quy hoạch, di chuyển, xoay và trang trí công trình** đang chờ duyệt trên [nhánh codex/village-planning](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pulls?q=is%3Apr+head%3Acodex%2Fvillage-planning). Khi GitHub xác nhận hợp nhất, chuyển sang [mục 26 · Khám phá bản đồ, động vật và hệ sinh thái](ROADMAP.md).
 
-[PR #15](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất chín PR riêng cho các mục 15–23. [PR #21](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/21) chỉ bổ sung tài liệu bàn giao.
+[PR #15](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất 10 PR riêng cho các mục 15–24. [PR #21](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/21) chỉ bổ sung tài liệu bàn giao.
 
 | Mục | PR đã hợp nhất | Phạm vi đã đưa vào main | Điểm cần nhớ |
 |---|---|---|---|
@@ -17,8 +17,22 @@
 | 21 | [#23](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/23) | Gia đình, bạn cùng làm, ký ức và hội thoại sau khi giúp cư dân. | [Ảnh kỷ niệm](docs/ky-niem-cu-dan.jpg). Chỉ làm qua lời nhờ của cư dân mới ghi công giúp người đó. |
 | 22 | [#24](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/24) | Dự báo ca, ba công thức, chọn lượng giao và đối soát kết quả theo cơ sở. | [Ảnh ca chế tạo](docs/chuoi-san-xuat.jpg). Hàng chung dùng cho cả ba làng. Bột và bánh ở từng bếp. |
 | 23 | [#25](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/25) | Xe bánh, sức chứa, đổi tuyến, giao cho trường, chợ hoặc làng khác. | Xe giữ chỗ tại kho gốc. Chỉ thanh toán khi người chơi xác nhận giao. |
+| 24 | [#26](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/26) | Cây công nghệ 12 mốc, bốn phát minh và thay đổi trong làng. | Giữ tám thời kỳ nền, bốn cấp kỹ thuật và các điều kiện dự án. |
 
-## Mục 24 trên nhánh chờ duyệt
+## Mục 25 trên nhánh chờ duyệt
+
+- Chọn **Xây dựng → Lều trú** tại làng Người, Trái Đất, thung lũng, hạt giống 82. Dùng **Chọn ô** để thử (3, −2). Hướng **Dưới phải** quay ra suối nên [lối vào bị chặn](docs/loi-vao-bi-chan.jpg). Đổi sang **Trên trái**, chọn bồn hoa rồi thử **Hủy**. Làm lại và chọn **Xây tại đây**. Ví ban đầu còn 10 vàng, 10 năng lượng và 8 điểm ngoại giao.
+- Chọn nhà vừa xây → **Di chuyển, xoay và trang trí**. Ô (4, −2) là nước. Thử [ô (3, −3) với đèn lồng](docs/chuyen-nha-ven-suoi.jpg) hoặc [ô (4, 2) với cờ đuôi cá](docs/duong-di-ven-suoi.jpg). Đường chấm cho thấy một lộ trình đi làm sau khi dời nhà. Có thể chạm ô, chọn tọa độ hoặc dùng phím mũi tên trên bản đồ. Escape hủy phương án. Chỉ **Chuyển tới đây** mới dời nhà, giữ cấp, tiến độ xây, thứ tự hộ và lời hẹn nâng cấp.
+- Lối vào có bốn hướng hoặc tự động như bản lưu cũ. Xoay thay đổi ô cửa cư dân sử dụng. Hình công trình giữ hai chiều trái và phải của tranh gốc, có thêm bậc cửa và mũi tên khi xem trước. Sân chung đi xuyên được, chỉ đổi chiều hình. Công trình khởi đầu giữ vị trí để bảo toàn các mốc nhiệm vụ. Cầu và lối lát giữ quy tắc xây riêng, không di chuyển hay trang trí.
+- Nhà và nơi làm việc mới hoặc được dời cần có đường đi. Không cho phép thay đổi làm mất lối đang dùng của cơ sở khác, cô lập hộ đang đi làm hoặc dời hồ khiến bến mất mặt nước. Chỉnh vị trí, hướng và vật trang trí miễn phí. Mỗi công trình có tối đa một vật trang trí, có thể tháo bằng **Trống**. Bản nháp chỉ tồn tại khi đang quy hoạch, mở bảng khác ngoài chọn tọa độ hoặc có thay đổi từ thẻ khác sẽ hủy bản nháp.
+
+### Kiểm thử mục 25
+
+- Node.js 22.24.0 trên Linux, `npm test` đạt 153/153 so với 144/144 trên main. [9 bài mới](checks/plot-plan.test.js) kiểm tra đường đi, bến và hồ, cầu, giao dịch lặp, thiếu tiền, đổi làng, di chuyển, lời hẹn, bản lưu cũ và dữ liệu sai. Đạt `node checks/offline.mjs --check`, `git diff --check` và `git diff --cached --check`.
+- Chromium 158 trên Linux mô phỏng 390 × 844 và 768 × 1024, có giảm chuyển động ở 768 × 1024. Dùng chuột, bàn phím và cảm ứng để kéo, thu phóng, chọn ô, theo chân, đổi buổi, thử hướng cửa, hủy, xây, dời nhà, nhấn lặp và mở hai thẻ. Tải lại ngoại tuyến, lưu trang trí, chạm vào đèn lồng để chọn đúng nhà và đổi hướng sân chung.
+- Chưa thử trên thiết bị iOS, Android thật hoặc với học sinh. Kiểm tra bến, hồ và cầu bằng mã. Chưa đo độ trễ khi làng mở rộng nhiều lần.
+
+## Mục 24 đã hợp nhất
 
 - Từ bản đồ, mở **Phát triển làng** hoặc **Sổ làng → Xem cây công nghệ**. [Chọn một phát minh](docs/cay-cong-nghe.jpg) để xem điều kiện và tác dụng. Chạm **Xem mốc kế tiếp** để tìm việc còn thiếu. Mỗi mốc có cảnh minh họa, lời kể, hoạt động và lối đến bài học, dự án hoặc nơi dùng phát minh.
 - Thử từ làng mới sau 13 bài đúng. Làm đúng bài thứ 14 ở bất kỳ môn nào để sang Thời đồ sắt. Xem cối xay ở sân chung và trường, vào bếp xay 2 giỏ thành 2 túi bột. Sang Thành thị cổ đại ở bài thứ 17, cối xay vẫn có tác dụng. Từ bài 27, xe chở thêm 1 bánh nếu có điểm giao có lối đi.

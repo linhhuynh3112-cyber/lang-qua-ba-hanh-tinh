@@ -1,3 +1,4 @@
+import {validFront} from './plot-plan.js';
 import {validFreight} from './bread-routes.js';
 import {validMemories} from './resident-memory.js';
 import {validHistory} from './human-history.js';
@@ -49,7 +50,7 @@ function validate(s){
  }
  if(s.bonusCarry!==undefined&&(!s.bonusCarry||typeof s.bonusCarry!=='object'||Array.isArray(s.bonusCarry)||!Object.entries(s.bonusCarry).every(([k,v])=>Object.hasOwn(CURRENCIES,k)&&Number.isInteger(v)&&v>=0&&v<100)))return false;
  if(s.puzzleStage!==undefined&&(!Number.isInteger(s.puzzleStage)||s.puzzleStage<0||s.puzzleStage>3))return false;
- if(!Object.entries(s.worlds).every(([p,v])=>Object.hasOwn(PLANETS,p)&&p===v.planet&&typeof v.terrain==='string'&&Object.hasOwn(TERRAINS,v.terrain)&&Number.isInteger(v.radius)&&v.radius>=12&&Number.isSafeInteger(v.seed)&&record(v.buildings)&&Object.entries(v.buildings).every(([k,b])=>typeof b.type==='string'&&Object.hasOwn(BUILDINGS,b.type)&&Number.isInteger(b.x)&&Number.isInteger(b.y)&&Math.abs(b.x)<=v.radius&&Math.abs(b.y)<=v.radius&&k===key(b.x,b.y)&&Number.isInteger(b.level)&&b.level>=1&&b.level<=3)))return false;
+ if(!Object.entries(s.worlds).every(([p,v])=>Object.hasOwn(PLANETS,p)&&p===v.planet&&typeof v.terrain==='string'&&Object.hasOwn(TERRAINS,v.terrain)&&Number.isInteger(v.radius)&&v.radius>=12&&Number.isSafeInteger(v.seed)&&record(v.buildings)&&Object.entries(v.buildings).every(([k,b])=>typeof b.type==='string'&&Object.hasOwn(BUILDINGS,b.type)&&validFront(b)&&Number.isInteger(b.x)&&Number.isInteger(b.y)&&Math.abs(b.x)<=v.radius&&Math.abs(b.y)<=v.radius&&k===key(b.x,b.y)&&Number.isInteger(b.level)&&b.level>=1&&b.level<=3)))return false;
  if(s.practiceLog!==undefined&&(!s.practiceLog||typeof s.practiceLog!=='object'||Array.isArray(s.practiceLog)||!Object.values(s.practiceLog).every(r=>r&&Object.hasOwn(CURRENCIES,r.subject)&&Number.isSafeInteger(r.serial)&&['first','hint','retry','sample'].includes(r.outcome))))return false;
  if(s.duoWins!==undefined&&(!Number.isSafeInteger(s.duoWins)||s.duoWins<0))return false;
  if(Object.values(s.worlds).some(v=>v.planned!==undefined&&!Object.hasOwn(BUILDINGS,v.planned)))return false;

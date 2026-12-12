@@ -1,6 +1,7 @@
+import {startPlan,applyPlan} from './plot-plan.js';
 import {capacityFor,breadStock,routes} from './bread-routes.js';
 import {technology} from './inventions.js';
-import {activeVillage,PLANETS,BUILDINGS,key,placement,terrainAt} from './world.js';
+import {activeVillage,PLANETS,BUILDINGS,terrainAt} from './world.js';
 import {identity} from './villagers.js';
 import {forecast} from './village-economy.js';
 import {icon} from './icons.js';
@@ -66,17 +67,15 @@ export function changeVillage(s,token){
   const [source,to]=arg.split(':');
   const b=v.buildings[source];
   if(!b||!BUILDINGS[b.type]||BUILDINGS[b.type].infra)return 'Chọn công trình khác.';
-  if(op==='rotate'){b.flipped=!b.flipped;return '';}
-  if(b.starter||!to)return 'Hãy chọn công trình xây thêm.';
+  const plan=startPlan(s,b.type,source);
+  if(op==='rotate'){
+   if(b.gate===undefined)plan.flipped=!b.flipped;
+   else plan.gate=(b.gate+1)%4;
+   return applyPlan(s,plan,b);
+  }
+  if(!/^-?\d+,-?\d+$/.test(to))return 'Hãy chọn ô mới.';
   const [x,y]=to.split(',').map(Number);
-  const error=placement(s,b.type,x,y);
-  if(error)return error;
-  if(v.promise===source)v.promise=key(x,y);
-  // Keep household and job order stable when a building moves.
-  b.x=x;b.y=y;
-  v.buildings=Object.fromEntries(Object.entries(v.buildings).map(([id,building])=>
-   [id===source?key(x,y):id,building]));
-  return '';
+  return applyPlan(s,plan,{x,y});
  }
  if(op==='seed'){
   const stage=s.seedStory||0;

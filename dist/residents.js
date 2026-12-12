@@ -22,9 +22,12 @@ function canStep(v,a,b){
  }
  return Math.abs(terrainAt(v,...a).height-terrainAt(v,...b).height)<=1;
 }
+const exits=[[1,0],[0,1],[-1,0],[0,-1]];
+const automatic=[exits[1],exits[0],exits[2],exits[3]];
 function doors(v,b){
  if(b.type==='plaza') return [[b.x,b.y]];
- return [[0,1],[1,0],[-1,0],[0,-1]].map(([dx,dy])=>[b.x+dx,b.y+dy]).filter(([x,y])=>v.buildings[key(x,y)]?.type!=='bridge'&&passable(v,x,y)&&canStep(v,[b.x,b.y],[x,y]));
+ const choices=b.gate===undefined?automatic:[exits[b.gate]];
+ return choices.map(([dx,dy])=>[b.x+dx,b.y+dy]).filter(([x,y])=>v.buildings[key(x,y)]?.type!=='bridge'&&passable(v,x,y)&&canStep(v,[b.x,b.y],[x,y]));
 }
 
 // Dijkstra on the pedestrian network. The cost of a paved street is lower
@@ -260,13 +263,18 @@ export function poseAt(w,seconds){
 }
 
 // Economic activity uses the same bridge directions, slopes and entrances as pedestrians.
-export function connectedWorkplaces(v){
+export const connectedWorkplaces=v=>connectedSites(v,true);
+export const connectedHomes=v=>connectedSites(v,false);
+function connectedSites(v,fromHomes){
  const sites=Object.values(v.buildings),waiting=new Map(),queue=[],visited=new Set(),open=new Set();
  const add=p=>{const id=key(...p);if(!visited.has(id)){visited.add(id);queue.push(p);}};
  for(const b of sites){
   const id=key(b.x,b.y),entrances=doors(v,b);
-  if(b.type==='house'){if(entrances.length){open.add(id);entrances.forEach(add);}continue;}
   if(b.type==='path'||b.type==='bridge')continue;
+  if((b.type==='house')===fromHomes){
+   if(entrances.length){open.add(id);entrances.forEach(add);}
+   continue;
+  }
   for(const p of entrances){
    const d=key(...p);if(!waiting.has(d))waiting.set(d,[]);waiting.get(d).push(id);
   }

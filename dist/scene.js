@@ -9,7 +9,7 @@ import {paintTool} from './trade-art.js';
 import {buildProgress,carrier,cropStage,workLabels} from './village-work.js';
 import {groundScroll} from './ground-scroll.js';
 import {visibleTiles,indexTerrain,tileUnderPointer} from './map-view.js';
-import {frontage,festival,overhead} from './village-details.js';
+import {frontage,festival,overhead,plotDetails} from './village-details.js';
 import {activityNames,meetNeighbours,paintActivity} from './resident-life.js';
 import {bindMapGestures} from './map-gestures.js';
 import {buildingImage,buildingRevision} from './era-buildings.js';
@@ -60,6 +60,7 @@ function drawBuilding(c,x,y,u,b,race,era,questGarden=false,period=4,motif){
   line(c,[[xx,yy],[xx,yy-width*.29]],'#58413d',Math.max(1,width*.014));
   polygon(c,[[xx,yy-width*.29],[xx+width*.11,yy-width*.25],[xx+width*.11,yy-width*.16],[xx,yy-width*.20]],RACES[race].colour);
  }
+ plotDetails(c,x,y,u,b);
 }
 function paintFlowerBeds(c,x,y,u,field,colours,time){
  if(!field.garden)return;
@@ -172,7 +173,7 @@ export class Scene {
   }
   this.v=v;this.race=race;this.residentArt=residentSheet(race,era);this.strides=periodSheet(race);
   if(reset){this.visit=null;this.event=null;this.nextEvent=null;this.eventChanged?.(null);this.residentId=null;this.recenter();this.selected=null;this.hover=null;}
-  const sig=[v.seed,v.planet,v.terrain,v.layout,v.radius,race,era,period,motif].join(':')+'|'+Object.values(v.buildings).map(b=>[b.type,b.x,b.y,b.level,b.flipped].join(':')).join('|');
+  const sig=[v.seed,v.planet,v.terrain,v.layout,v.radius,race,era,period,motif].join(':')+'|'+Object.values(v.buildings).map(b=>[b.type,b.x,b.y,b.level,b.flipped,b.gate,b.ornament].join(':')).join('|');
   if(reset||this.routeSig!==sig){this.routeSig=sig;
    const depot=v.buildings['-1,0'];
    const garden=starter(v,'garden');
@@ -553,17 +554,12 @@ export class Scene {
    c.lineWidth=6;c.strokeStyle='#184b45bc';c.stroke();
    c.setLineDash([3,7]);c.lineWidth=3;c.strokeStyle='#ffed9a';c.stroke();c.restore();
   }
-  const mark=this.placement?this.hover||this.selected:this.selected;
+  const mark=this.placement?this.hover:this.selected;
   if(mark){
    const [x,y]=this.worldToScreen(mark.x,mark.y);
    polygon(c,[[x,y-u*.248],[x+u*.496,y],[x,y+u*.248],[x-u*.496,y]],'#ffe89d41');
    c.lineJoin='round';c.strokeStyle='#244239';c.lineWidth=5;c.stroke();
    c.strokeStyle='#fff1ae';c.lineWidth=2.5;c.stroke();
-  }
-  if(this.placement&&this.ghostType&&this.selected){
-   c.save();const plot=this.selected;
-   if(this.ghostRoute?.length){c.beginPath();for(const [i,cell] of this.ghostRoute.entries()){const [x,y]=this.worldToScreen(...cell);if(i)c.lineTo(x,y);else c.moveTo(x,y);}c.setLineDash([4,4]);c.lineWidth=3;c.strokeStyle='#fff3a8';c.stroke();c.setLineDash([]);}
-   const [x,y]=this.worldToScreen(plot.x,plot.y);c.globalAlpha=.57;drawBuilding(c,x,y,u,{type:this.ghostType,level:1,...plot},this.race,this.era,false,this.period,this.motif);c.restore();
   }
   const label=document.getElementById(this.guestView?'neighbour-weather':'village-weather');
   if(label&&label.textContent!==this.weather.label)label.textContent=this.weather.label;
@@ -656,14 +652,16 @@ export class Scene {
   }
   for(const row of this.sceneryRows){
    drawPeopleBefore(row.depth);
-   if(row.bitmap&&!following&&!(work&&row.items.some(o=>o.b&&work.has(key(o.t.x,o.t.y))))&&!(this.peopleOnScreen[person]?.depth<row.depth+1)){
+   if(row.bitmap&&!this.preview?.rows.has(row.depth)&&!following&&!(work&&row.items.some(o=>o.b&&work.has(key(o.t.x,o.t.y))))&&!(this.peopleOnScreen[person]?.depth<row.depth+1)){
     c.drawImage(row.bitmap,row.left,row.top,row.bitmap.width/row.scale,row.bitmap.height/row.scale);continue;
    }
    for(const o of row.items){
     drawPeopleBefore(o.depth);
     const sx=o.t.sx+shiftX,sy=o.t.sy+shiftY;
     if(sx< -u||sx>this.width+u||sy< -u||sy>this.height+2.6*u)continue;
-    const dim=following&&o.depth>following.x+following.y&&Math.abs(sx-this.width*.49)<u*.62&&sy>this.height*.49-u*.5&&sy<this.height*.49+u;
+    const planning=this.preview?.rows.has(row.depth)&&this.preview.fade.has(key(o.t.x,o.t.y));
+    const dim=planning||following&&o.depth>following.x+following.y&&Math.abs(sx-this.width*.49)<u*.62&&sy>this.height*.49-u*.5&&sy<this.height*.49+u;
+    if(this.preview?.plot&&o.t.x===this.selected.x&&o.t.y===this.selected.y)continue;
     if(dim){c.save();c.globalAlpha=.36;}
     this.paintItem(c,o,time);
     if(work&&o.b&&!o.lights&&!dim){
@@ -683,6 +681,7 @@ export class Scene {
   if(cartBadge)cartLabel(c,...cartBadge);
   overhead(this,c,time);
   paintCartLandmarks(this,c);
+  if(this.preview&&this.selected)this.drawPlan(c,u);
   stepEvent(this,this.eventTime||0);paintEvent(this,c,this.eventTime||0);
   this.mayorBadge=null;
   if(this.focusMayorUntil>performance.now()){
@@ -714,6 +713,53 @@ export class Scene {
  locateMayor(){
   const walker=this.walkers.find(w=>w.id===mayorId);const p=this.traffic?.get(mayorId)?.pose??(walker?poseAt(walker,this.clock||0):{x:-1,y:0});
   this.cx=p.x;this.cy=p.y;this.zoom=Math.max(1.5,this.zoom);this.focusMayorUntil=performance.now()+6500;
+ }
+ setPlanPreview({plot,route,error},source){
+  // Only redraw the scenery rows touched by the preview. The original site
+  // and incidental scenery on the proposed walk fade until the player decides.
+  const rows=new Set(),fade=new Set();
+  const mark=(x,y)=>{rows.add(x+y);fade.add(key(x,y));};
+  if(plot){
+   rows.add(plot.x+plot.y);
+   if(source)mark(source.x,source.y);
+   for(const [x,y] of route||[])if(!this.v.buildings[key(x,y)])mark(x,y);
+  }
+  this.preview={plot,route,error,rows,fade};
+ }
+ drawPlan(c,u){
+  const {plot,route,error}=this.preview;
+  const {x,y}=this.selected,[sx,sy]=this.worldToScreen(x,y);
+  c.save();c.lineJoin='round';c.lineCap='round';
+  const stroke=(colour,width)=>{c.strokeStyle=colour;c.lineWidth=width;c.stroke();};
+  if(route?.length){
+   c.beginPath();
+   for(const [i,p] of route.entries()){
+    const point=this.worldToScreen(...p);
+    if(i)c.lineTo(...point);else c.moveTo(...point);
+   }
+   stroke('#154739',6);c.setLineDash([4,6]);stroke('#ffef9c',3);c.setLineDash([]);
+   for(const p of [route[0],route.at(-1)]){
+    c.beginPath();c.arc(...this.worldToScreen(...p),5,0,Math.PI*2);
+    c.fillStyle='#fff6bb';c.fill();stroke('#184236',2);
+   }
+  }
+  polygon(c,[[sx,sy-u*.25],[sx+u*.5,sy],[sx,sy+u*.25],[sx-u*.5,sy]],error?'#ee5b4559':'#6ed29b88');
+  stroke(error?'#872d26':'#184236',5);stroke(error?'#ffb197':'#fff6bb',2);
+  if(plot){
+   c.globalAlpha=error?.42:.92;
+   drawBuilding(c,sx,sy,u,plot,this.race,this.era,plot.starter&&plot.type==='garden'&&this.fieldwork,this.period,this.motif);
+   c.globalAlpha=1;
+   if(plot.gate!==undefined){
+    const dx=[1,-1,-1,1][plot.gate],dy=plot.gate<2?1:-1;
+    c.save();c.translate(sx+.34*u*dx,sy+.17*u*dy);c.rotate(Math.atan2(dy,2*dx));
+    polygon(c,[[9,0],[-6,-7],[-3,0],[-6,7]],'#ffed85');stroke('#214837',2);c.restore();
+   }
+  }
+  if(error){
+   c.beginPath();c.arc(sx,sy,12,0,Math.PI*2);c.fillStyle='#b9382f';c.fill();stroke('#fff2cc',2);
+   line(c,[[sx-6,sy],[sx+6,sy]],'#fff2cc',3);
+  }
+  c.restore();
  }
  objectAt(x,y){
   const u=this.unit(),dprKey=this.motif+'|'+this.period+'|'+this.race+'|'+buildingRevision+'|'+sceneryRevision;
