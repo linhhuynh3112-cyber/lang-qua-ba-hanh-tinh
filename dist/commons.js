@@ -130,6 +130,7 @@ export function villageBook(s,button){
  <p>Kho bánh · ${pantry.bread||0}/${capacityFor(s,v)} bánh · ${breadStock(s,v).free} chỗ trống</p>
  <p>${v.freight?.lot?'Đang chở '+v.freight.lot.qty+' bánh. Kho giữ chỗ nếu xe quay về.':'So giá ở trường và phiên chợ, hoặc gửi bánh sang làng khác.'}</p>
  ${button('bread-routes',v.freight?.lot?'Theo dõi chuyến xe':'Chọn tuyến giao bánh','button primary')}</section>
+ <section><h3>12 thời kỳ</h3>${button('development','Xem cây công nghệ','button secondary')}</section>
  <section><h3>Sổ tay thiên nhiên</h3>${survey(v).map((site,i)=>button('survey',site.label+' ('+site.x+', '+site.y+')'+(v.foundSites?.includes(i)?' ✓':''),'button secondary',String(i))).join('')}</section>
  <section><h3>Bí mật ba hạt giống · ${s.seedStory||0}/3</h3><p>${['Một vỏ hạt khắc ba vòng tròn nằm bên đường. Khảo sát vùng đất quanh làng để tìm hạt đầu tiên.','Hạt thứ nhất phát ra tiếng ngân. Đến một hành tinh khác và khảo sát để tìm âm thanh đáp lại.','Hai hạt vẽ lên trời đường đi đến làng cuối cùng. Tìm hạt còn thiếu ở đó.','Ba mầm cây cùng vươn lên. Hóa ra bản đồ cổ ghi đường gửi giống cứu mùa giữa các làng.'][s.seedStory||0]}</p>
  ${s.seedIslands?.includes(s.active)?'Đã tìm thấy hạt tại đây.':action(s,button,'Tìm hạt sau khảo sát','seed')}</section>

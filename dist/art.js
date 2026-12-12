@@ -1,3 +1,4 @@
+import {sash} from './epoch-art.js';
 function ready(img){return img?.complete&&img.naturalWidth>0;}
 
 const sheets=new Map();
@@ -41,8 +42,10 @@ function bodyGesture(c,pose,h,back){
  const direction=back?-1:1;
  let tilt=0,compression=0;
  switch(pose.activity){
+ case 'replant':case 'hoist':case 'reuse':
  case 'seedSow':case 'berrySort':case 'olivePress':case 'dockCell':
  case 'pack':case 'harvest':case 'arrange': tilt=.115*reach;compression=.054*reach;break;
+ case 'grind':case 'sift':
  case 'turnWheel':case 'drumCall':case 'potCoil':case 'weave':
  case 'repair': tilt=.085*reach-.035;compression=.025*reach;break;
  case 'water':case 'sweep': tilt=.07*reach;compression=.016*reach;break;
@@ -50,6 +53,7 @@ function bodyGesture(c,pose,h,back){
  case 'tea': tilt=-.048*reach;break;
  case 'chat': tilt=pose.speaker?.043*Math.sin(beat):.026*reach;break;
  case 'look': tilt=.045*Math.sin(beat*.5);break;
+ case 'chart':case 'circuit':case 'bake':
  case 'orbitPlot':case 'record':case 'scrollRead':case 'claySeal':case 'caliper':case 'trackSketch':case 'ingotWeigh':case 'probe':
  case 'read':case 'draw': tilt=.03+.016*reach;break;
  }
@@ -72,6 +76,7 @@ export function paintResident(c,pose,x,y,u,img,strides){
   const size=strides.naturalWidth/6,frame=walking?(step>.35?1:step<-.35?2:0):0;
   const variant=Math.abs(id)%2,row=(pose.period??0)*6+roleRow[role]+3*variant;
   c.translate(step*h*.009,-Math.abs(step)*h*.017);c.drawImage(strides,(2*frame+Number(back))*size,row*size,size,size,-h/2,-h,h,h);
+  sash(c,h,pose.motif,back);
   c.restore();return;
  }
  const sw=img.naturalWidth/2,sh=img.naturalHeight/3,sx=back?sw:0,sy=roleRow[role]*sh,w=h*sw/sh;
@@ -89,5 +94,6 @@ export function paintResident(c,pose,x,y,u,img,strides){
  }else{
   c.drawImage(img,sx,sy,sw,sh,-w/2,-h,w,h);
  }
+ sash(c,h,pose.motif,back);
  c.restore();
 }

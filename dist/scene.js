@@ -1,3 +1,4 @@
+import {landmark} from './epoch-art.js';
 import {paintProduction,canReplay} from './production.js';
 import {lampSites,castVector,actorShadow,lanterns} from './lighting.js';
 import {FrameBudget} from './frame-budget.js';
@@ -36,7 +37,7 @@ function line(c,points,color,width=1){
 function oval(c,x,y,rx,ry,color){
  c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=color;c.fill();
 }
-function drawBuilding(c,x,y,u,b,race,era,questGarden=false,period=4){
+function drawBuilding(c,x,y,u,b,race,era,questGarden=false,period=4,motif){
  if(b.type==='path'){
   polygon(c,[[x,y-u*.16],[x+u*.32,y],[x,y+u*.16],[x-u*.32,y]],'#efbf72');
   return;
@@ -50,7 +51,10 @@ function drawBuilding(c,x,y,u,b,race,era,questGarden=false,period=4){
  c.save();
  if(b.flipped){c.translate(2*x,0);c.scale(-1,1);}
  c.drawImage(img,x-width*.5,y-height+width*.23,width,height);c.restore();
- if(period>=4)frontage(c,x,y,width,b,race,era);
+ // Replace the usual awning so that it cannot cover the new landmark.
+ if(motif&&b.type==='school')landmark(c,x-width*.14,y-width*.045,width*.78,motif);
+ else if(motif&&b.type==='plaza')landmark(c,x,y,width,motif);
+ else if(period>=4)frontage(c,x,y,width,b,race,era);
  if(period>=4&&race!=='human'&&['school','hall','market','workshop','house'].includes(b.type)){
   const xx=x+width*.31,yy=y+width*.075;
   line(c,[[xx,yy],[xx,yy-width*.29]],'#58413d',Math.max(1,width*.014));
@@ -156,10 +160,10 @@ export class Scene {
  startProduction(sites,replay=false){
   this.production={replay,start:this.clock||0,sites:new Map(sites.filter(s=>canReplay(this.v,s)).map(s=>[key(s.x,s.y),s]))};
  }
- use(v,race,reset,era=0,period=era+4){
+ use(v,race,reset,era=0,period=era+4,motif){
   if(reset||this.v?.planet!==v.planet||this.v?.seed!==v.seed){this.receipt=null;this.production=null;}
   else if(this.v!==v)this.production=null;
-  this.period=period;
+  this.period=period;this.motif=motif;
   this.era=era;
   if(this.v&&this.v.layout!==v.layout)reset=true;
   if(!this.v||this.v.layout!==v.layout){
@@ -168,7 +172,7 @@ export class Scene {
   }
   this.v=v;this.race=race;this.residentArt=residentSheet(race,era);this.strides=periodSheet(race);
   if(reset){this.visit=null;this.event=null;this.nextEvent=null;this.eventChanged?.(null);this.residentId=null;this.recenter();this.selected=null;this.hover=null;}
-  const sig=[v.seed,v.planet,v.terrain,v.layout,v.radius,race,era,period].join(':')+'|'+Object.values(v.buildings).map(b=>[b.type,b.x,b.y,b.level,b.flipped].join(':')).join('|');
+  const sig=[v.seed,v.planet,v.terrain,v.layout,v.radius,race,era,period,motif].join(':')+'|'+Object.values(v.buildings).map(b=>[b.type,b.x,b.y,b.level,b.flipped].join(':')).join('|');
   if(reset||this.routeSig!==sig){this.routeSig=sig;
    const depot=v.buildings['-1,0'];
    const garden=starter(v,'garden');
@@ -315,7 +319,7 @@ export class Scene {
    const questGarden=Boolean(this.fieldwork)&&b.type==='garden'&&b.starter;
    const progress=buildProgress(b);
    if(progress<1){
-    if(b.level>1)drawBuilding(c,sx,sy,u,{...b,level:b.level-1},this.race,this.era,questGarden,this.period);
+    if(b.level>1)drawBuilding(c,sx,sy,u,{...b,level:b.level-1},this.race,this.era,questGarden,this.period,this.motif);
     c.save();c.translate(sx,sy);c.scale(u,u);
     polygon(c,[[-.42,0],[0,-.2],[.42,0],[0,.2]],'#b98f5b');
     for(let i=0;i<3;i++){c.fillStyle='#906041';c.fillRect(-.31+i*.09,-.03,.075,.07);}
@@ -323,10 +327,10 @@ export class Scene {
      for(const [x,y] of [[-.32,0],[0,.14],[.32,0]]){c.moveTo(x,y);c.lineTo(x,y-.35);}
      c.stroke();line(c,[[-.32,-.35],[0,-.21],[.32,-.35]],'#ba824d',.045);}
     c.restore();
-    if(progress>.65){c.save();c.beginPath();c.rect(sx-u,sy-u*(progress-.65)*4,2*u,2*u);c.clip();drawBuilding(c,sx,sy,u,b,this.race,this.era,questGarden,this.period);c.restore();}
+    if(progress>.65){c.save();c.beginPath();c.rect(sx-u,sy-u*(progress-.65)*4,2*u,2*u);c.clip();drawBuilding(c,sx,sy,u,b,this.race,this.era,questGarden,this.period,this.motif);c.restore();}
     return;
    }
-   drawBuilding(c,sx,sy,u,b,this.race,this.era,questGarden,this.period);
+   drawBuilding(c,sx,sy,u,b,this.race,this.era,questGarden,this.period,this.motif);
    if(b.type==='school'&&b.level>=2){
     const colors=['#6b9981','#4185ab','#8665ad'];
     c.fillStyle='#8a603c';c.fillRect(sx-u*.32,sy,u*.30,u*.05);
@@ -338,9 +342,10 @@ export class Scene {
     const progress=['food','books','craft'].filter(k=>chapter[k]>0).length;
     for(let i=0;i<progress;i++){c.fillStyle=['#c89154','#669297','#7b829c'][i];c.fillRect(sx+u*(.12+i*.09),sy-u*.13,u*.085,u*.11);}
     if(this.v.stall||this.projectEra){
-     c.fillStyle='#694e38';c.fillRect(sx-u*.34,sy-u*.25,u*.025,u*.25);
+     const signX=sx+u*(this.motif ? .14 : -.34);
+     c.fillStyle='#694e38';c.fillRect(signX,sy-u*.25,u*.025,u*.25);
      c.fillStyle=({food:'#d58e49',books:'#569b96',craft:'#8474ad'})[this.v.stall]||['#e6c577','#81ad91','#8785b4'][this.v.marketSign||0];
-     c.fillRect(sx-u*.34,sy-u*.25,u*.22,u*.10);
+     c.fillRect(signX,sy-u*.25,u*.22,u*.10);
     }
    }
    if(questGarden&&this.v.crop){const stage=cropStage(this.v);for(let i=0;i<5;i++){
@@ -489,7 +494,7 @@ export class Scene {
   const start=preview?this.visit.previewStart:this.presetStart;
   const second=preset?Math.min(299,Math.max(0,stamp-start)):stamp%300;
   const day={hour:this.weather.hour,sky:this.weather.sky,second,reduce:this.reduce};
-  const actors=dayFrame(this.walkers,time/1000,this.v,this.traffic,obstacles,day).map(p=>localWork(p,this.period));
+  const actors=dayFrame(this.walkers,time/1000,this.v,this.traffic,obstacles,day).map(p=>localWork(p,this.period,this.motif));
   meetNeighbours(actors);
   this.residentPoses=actors;
   let visitor=null,following=null;
@@ -505,7 +510,7 @@ export class Scene {
    if(v.atWork&&v.arrival==null)v.arrival=elapsed;
    const workElapsed=v.atWork?elapsed-v.arrival:elapsed-w.travel;
    const t=workElapsed>=0?w.travel+.05+workElapsed%(w.workTime-.1):elapsed;
-   visitor={...localWork(poseAt(w,t),this.period),id:120};
+   visitor={...localWork(poseAt(w,t),this.period,this.motif),id:120};
    this.cx=visitor.x;this.cy=visitor.y;
    if(visitor.working&&!v.announced){
     const note=document.querySelector('#work-caption');
@@ -558,7 +563,7 @@ export class Scene {
   if(this.placement&&this.ghostType&&this.selected){
    c.save();const plot=this.selected;
    if(this.ghostRoute?.length){c.beginPath();for(const [i,cell] of this.ghostRoute.entries()){const [x,y]=this.worldToScreen(...cell);if(i)c.lineTo(x,y);else c.moveTo(x,y);}c.setLineDash([4,4]);c.lineWidth=3;c.strokeStyle='#fff3a8';c.stroke();c.setLineDash([]);}
-   const [x,y]=this.worldToScreen(plot.x,plot.y);c.globalAlpha=.57;drawBuilding(c,x,y,u,{type:this.ghostType,level:1,...plot},this.race,this.era,false,this.period);c.restore();
+   const [x,y]=this.worldToScreen(plot.x,plot.y);c.globalAlpha=.57;drawBuilding(c,x,y,u,{type:this.ghostType,level:1,...plot},this.race,this.era,false,this.period,this.motif);c.restore();
   }
   const label=document.getElementById(this.guestView?'neighbour-weather':'village-weather');
   if(label&&label.textContent!==this.weather.label)label.textContent=this.weather.label;
@@ -621,7 +626,7 @@ export class Scene {
      c.fillStyle='#74503b';c.fillRect(-.066+stride,-.09,.026,.08);c.fillRect(.035-stride,-.09,.026,.08);
      c.fillStyle='#302a28';c.fillRect(.092,-.198,.012,.012);c.restore();continue;
     }
-    paintResident(c,{...p,period:this.period},x-shiftX,y-shiftY,u,this.residentArt,this.strides);
+    paintResident(c,{...p,period:this.period,motif:this.motif},x-shiftX,y-shiftY,u,this.residentArt,this.strides);
     if(p.cartIcon){
      // Leave the tracked walker's face clear of the cart interaction badge.
      if(!following||Math.abs(x+16-this.width*.49)>u*.19+14||Math.abs(y-16-this.height*.49)>u*.55+14)
@@ -711,7 +716,7 @@ export class Scene {
   this.cx=p.x;this.cy=p.y;this.zoom=Math.max(1.5,this.zoom);this.focusMayorUntil=performance.now()+6500;
  }
  objectAt(x,y){
-  const u=this.unit(),dprKey=this.period+'|'+this.race+'|'+buildingRevision+'|'+sceneryRevision;
+  const u=this.unit(),dprKey=this.motif+'|'+this.period+'|'+this.race+'|'+buildingRevision+'|'+sceneryRevision;
   if(this.maskKey!==dprKey){this.masks=new Map();this.maskKey=dprKey;}
   for(let i=(this.objects?.length||0)-1;i>=0;i--){
    const o=this.objects[i];if(o.lights)continue;
