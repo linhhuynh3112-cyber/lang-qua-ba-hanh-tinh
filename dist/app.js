@@ -50,6 +50,8 @@ let turn=0;
 import {describeDay} from './resident-routines.js';
 import {breadPanel} from './bread-panel.js';
 import {moveBread} from './bread-routes.js';
+import {invitation,makeKite} from './kite.js';
+import {kitePanel,paintKitePanel,updateCord} from './kite-view.js';
 import {seedPanel,openSeed} from './seed-story.js';
 import {observe} from './wildlife.js';
 import {notebook,paintNotebook,watchCard} from './wildlife-view.js';
@@ -433,6 +435,7 @@ function renderDialog(){
    <div class="model-actions">${button('turn-model','Xoay trái','button secondary','3')}${button('commons','Sổ làng','button secondary')}${button('turn-model','Xoay phải','button secondary','1')}</div>`}),
   'shift-report':()=>scene.receipt?report(scene.receipt,activeVillage(state),type=>getBuildName(type,state.race),button):economyPanel(),
   commons:()=>villageBook(state,button),
+  kite:()=>kitePanel(state,button),
   seeds:()=>seedPanel(state,button,sphere),
   nature:()=>notebook(activeVillage(state),button),
   'bread-routes':()=>breadPanel(state,button),
@@ -457,6 +460,7 @@ function renderDialog(){
  }else neighbourScene=null;
  dialog.querySelector('.panel-body').scrollTop=former;
  if(layer==='model')model(dialog.querySelector('.town-model'),activeVillage(state),turn,picked||{x:0,y:0});
+ if(layer==='kite')paintKitePanel(dialog);
  if(layer==='nature')paintNotebook(dialog,activeVillage(state));
  if(layer==='resident')drawPortrait();
  if(layer==='development')paintStages(dialog,state);
@@ -701,6 +705,7 @@ function renderCallout(){
    ${buildProgress(existing)<1?`<section class="site-clock"><strong>Nhật trình thi công</strong><progress max="100" value="${Math.round(buildProgress(existing)*100)}" data-build-clock="${key(existing.x,existing.y)}"></progress><small>Đang chuẩn bị</small></section>`:''}
    ${!b.infra?button('room','Vào trong','button secondary'):''}
    ${!b.infra?button('plan-edit',existing.starter?'Xoay và trang trí':'Di chuyển, xoay và trang trí','button secondary',key(existing.x,existing.y)):''}
+   ${existing.starter&&['school','garden','plaza'].includes(existing.type)?button('kite','Diều đón bạn','button secondary'):''}
    ${journey.delivered&&taskAt?button('cart-work',cartActivities[taskAt],'button secondary',taskAt):''}${journey.delivered&&existing.type==='plaza'&&journey.dish>=0?'<p>Hôm nay bếp nấu '+dishes[journey.dish]+'.</p>':''}
    ${existing.type==='house'&&journey.card?'<p>Bưu thiếp treo trước cửa · '+loads[journey.card]+'</p>':''}
    ${existing.type==='school'&&journey.sign===1?'<p>Biển em viết · Qua nhà mái xanh, rẽ ở cây bàng.</p>':''}
@@ -782,6 +787,7 @@ function learningPanel(){
  const subject=learn.subject,sub=SUBJECTS[subject],story=villageStory(state);
  if(!sub){
   return {title:'Luyện tập',glyph:'book',style:'wide field-journal',body:`${storyCard(story)}
+  ${button('kite','Diều đón bạn · Giúp Vy ở điểm hẹn','button secondary')}
   <h3 class="journal-subhead">Em muốn luyện môn nào?</h3><div class="study-routes">${subjects.map((k,i)=>{
    const card=storyAt(story.index-story.part+i),x=SUBJECTS[k];
    return `<button class="study-route" data-act="study-subject" data-value="${k}" style="--art:url('${card.art}')"><span>${icon(x.icon)} ${x.name}</span><small>${x.level} · ${x.currency}</small></button>`;
@@ -961,7 +967,7 @@ function adviserPanel(){
 function questPanel(){
  const job=fieldJob(state),destination=job?.place||'archive',story=villageStory(state);
  const groups=[
-  ['Khám phá trong làng',[['seeds','Bí mật của ba hạt giống','','planet'],['nature','Sổ tay thiên nhiên','','leaf'],['field-go','Bếp bánh','cake','market'],['field-go','Vườn bướm','garden','leaf'],['flowerFair','Ghe bánh đi hội hoa','','boat'],['trail','Mật mã cổng đình','','spark']]],
+  ['Khám phá trong làng',[['kite','Diều đón bạn','','flag'],['seeds','Bí mật của ba hạt giống','','planet'],['nature','Sổ tay thiên nhiên','','leaf'],['field-go','Bếp bánh','cake','market'],['field-go','Vườn bướm','garden','leaf'],['flowerFair','Ghe bánh đi hội hoa','','boat'],['trail','Mật mã cổng đình','','spark']]],
   ['Quản lý làng',[['development','Phát triển làng','','flag'],['economy','Sinh hoạt & kinh tế','','coin'],['adviser','Hỏi trợ lý Mây','','people']]],
   ['Hội làng và nhật ký',[['neighbours','Hội làng','','people'],['square-show','Chuyện cười sân làng','','spark'],['archive','Chuyện làng & thành tựu','','flag'],['journal','Nhật ký & tủ đồ','','journal']]]
  ];
@@ -1147,6 +1153,23 @@ const menuActions={
  'turn-model':v=>{turn=(turn+Number(v))%4;renderDialog();},
  room:()=>show('room'),
  'review-skill':value=>{const [subject,id]=value.split('/');ask(subject,id,true);},
+ kite:()=>show('kite'),
+ 'kite-count':v=>updateCord(dialog,Number(v)),
+ 'kite-choose':value=>{
+  const [rev,planet,step,answer]=value.split('/');
+  const choice=answer==='bows'?Number(dialog.querySelector('[data-bows]')?.dataset.bows):step==='2'?Number(answer):answer;
+  const ribbon=Number(dialog.querySelector('[name=ribbon]:checked')?.value);
+  transact(s=>makeKite(s,[rev,planet,step].join('/'),choice,ribbon),result=>{
+   if(layer==='kite'){show('kite');toast(result.message,'success');}
+   sound(step==='2'?'festival':'good');
+  });
+ },
+ 'kite-view':()=>{
+  const {site,place}=invitation(activeVillage(state));
+  if(!site)return;
+  close();cancelPlan();scene.cx=site.x;scene.cy=site.y;scene.zoom=2.5;
+  toast(getBuildName(place,state.race)+' · Chọn công trình để mở lại Diều đón bạn.');
+ },
  seeds:()=>show('seeds'),
  'open-seed':token=>transact(s=>openSeed(s,token),()=>{
   if(layer==='seeds')show('seeds');
@@ -1490,6 +1513,7 @@ app.addEventListener('drop',e=>{
 app.addEventListener('toggle',e=>{if(!e.target.isConnected)return;if(e.target.matches('.model-case'))learn.modelOpen=e.target.open;if(e.target.matches('.study-settings'))learn.settingsOpen=e.target.open;},true);
 app.addEventListener('input',e=>{
  const input=e.target;
+ if(input.name==='ribbon')updateCord(dialog);
  if(input.dataset.volume){preferences.setItem('lang-volume-'+input.dataset.volume,Number(input.value)/100);return;}
  if(input.id==='reduce-field'){preferences.setItem('lang-motion',input.checked?'reduce':'auto');motion();return;}
  if(!input.dataset.model)return;

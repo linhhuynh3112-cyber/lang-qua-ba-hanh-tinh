@@ -1,3 +1,4 @@
+import {validKite} from './kite.js';
 import {validFront} from './plot-plan.js';
 import {validFreight} from './bread-routes.js';
 import {validMemories} from './resident-memory.js';
@@ -25,7 +26,7 @@ function validAdditions(s){
  if(!Array.isArray(islands)||new Set(islands).size!==islands.length||!islands.every(p=>typeof p==='string'&&Object.hasOwn(s.worlds,p))||(s.seedStory??0)!==islands.length)return false;
  return Object.values(s.worlds).every(v=>{
   if(v.pantry!==undefined&&(!record(v.pantry)||!Object.values(v.pantry).every(amount)))return false;
-  if(!validFreight(s,v)||!validMemories(v))return false;
+  if(!validKite(v)||!validFreight(s,v)||!validMemories(v))return false;
   if(v.friends!==undefined&&(!record(v.friends)||!Object.values(v.friends).every(amount)))return false;
   if(v.trailMap!==undefined&&!['compact','habitats'].includes(v.trailMap))return false;
   if(v.foundSites!==undefined&&(!Array.isArray(v.foundSites)||!v.foundSites.every(i=>amount(i)&&i<3)))return false;
