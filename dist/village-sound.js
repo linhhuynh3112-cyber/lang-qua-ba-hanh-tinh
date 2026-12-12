@@ -1,6 +1,7 @@
+import {preferences} from './preferences.js';
 // A single quiet soundscape follows the visible village and its inhabitants.
 export function villageSound(current){
- let context,timer,noise,master,enabled=localStorage.getItem('lang-village-audio')==='on';
+ let context,timer,noise,master,enabled=preferences.getItem('lang-village-audio')==='on';
  let phrase=0;
  const tone=(from,to,offset,length,volume,wave='sine')=>{
   const o=context.createOscillator(),g=context.createGain(),at=context.currentTime+offset;
@@ -19,7 +20,7 @@ export function villageSound(current){
   clearTimeout(timer);const scene=current();
   if(!enabled||document.hidden||!context||context.state!=='running')return;
   if(scene?.weather){
-   master.gain.value=.58*Number(localStorage.getItem('lang-volume-env')??1);
+   master.gain.value=.58*Number(preferences.getItem('lang-volume-env')??1);
    const {sky,hour}=scene.weather,earth=scene.v.planet==='earth',r=Math.random();
    const root=[196,220,247,262,294,330,349,392][scene.period]||262;
    const phraseNotes=[[1,1.25,1.5,2],[1.5,1.25,1,1.125],[1,1.5,1.125,1.25],[1.5,1.125,1,1]];
@@ -60,5 +61,5 @@ export function villageSound(current){
  document.addEventListener('visibilitychange',()=>document.hidden?hush():wake());
  const unlock=()=>{if(enabled&&context?.state!=='running')wake();};
  document.addEventListener('click',unlock);
- return {get enabled(){return enabled;},toggle(){enabled=!enabled;localStorage.setItem('lang-village-audio',enabled?'on':'off');if(enabled)wake();else hush();}};
+ return {get enabled(){return enabled;},toggle(){enabled=!enabled;preferences.setItem('lang-village-audio',enabled?'on':'off');if(enabled)wake();else hush();}};
 }

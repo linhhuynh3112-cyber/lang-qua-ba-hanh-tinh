@@ -39,3 +39,15 @@ Mỗi mẫu sinh câu có tham số, bốn lựa chọn, một đáp án, gợi 
 Đây là bản web riêng tư dùng để chơi thử. Tiến trình lưu trên trình duyệt và có thể tải bản sao ở Cài đặt. Bản này chưa có tài khoản hoặc dịch vụ đồng bộ, cổng phụ huynh thương mại, bộ SDK quảng cáo, thanh toán, thuê bao, ứng dụng iOS hoặc Android. Ngân hàng câu hỏi đã kiểm thử về cấu trúc, chưa qua nghiệm thu độc lập của giáo viên. Ngưỡng tiến triển và giá trong game là thông số khởi tạo.
 
 Tài sản hình minh họa được tạo riêng cho game. Cơ chế dựng cảnh chạy bằng Canvas 2D phối cảnh nghiêng, với đồ họa lập trình và hình công trình tích hợp.
+
+## Lưu và khôi phục làng
+
+Mở **Cài đặt → Sổ lưu làng** hoặc chọn **Sổ lưu làng · Khôi phục** ở màn hình bắt đầu. Có thể xem ngày giờ, hành tinh, số bài, số công trình, tài nguyên và trạng thái bài đang làm trước khi khôi phục.
+
+- Bản đang chơi và lượt trước nằm trong localStorage. Mỗi lần ghi thành công, game cố giữ lại lượt hợp lệ ngay trước đó.
+- IndexedDB giữ tối đa 6 mốc tự động, 3 mốc người chơi tự đặt tên và 3 bản trước khi thay làng. Mỗi khoảng 10 phút có thay đổi giữ lần lưu gần nhất của mỗi làng. Mốc thủ công chỉ bị xóa khi người chơi chọn xóa hoặc khi trình duyệt mất dữ liệu.
+- Nếu không ghi được lịch sử trước khi thay làng, game thử ghi và đọc lại ô dự phòng. Nếu cả hai cách đều thất bại, thao tác thay làng sẽ dừng.
+- Khi đổi máy hoặc trước khi xóa dữ liệu trang, dùng **Tải bản hiện tại**. Trên máy mới chọn **Mở tệp từ máy**. Tệp JSON tối đa 12 MB. Mã kiểm tra giúp phát hiện hỏng dữ liệu, không xác nhận nguồn gốc của tệp. Tệp cũ dùng schema 1 vẫn đọc được.
+- Khi hai cửa sổ cùng mở, game dùng Web Locks nếu trình duyệt hỗ trợ và đối chiếu bản đang lưu trước khi ghi. Nếu game báo làng đã thay đổi, hãy tải lại trang và chọn lại mốc.
+
+Lịch sử chỉ nằm trên trình duyệt đang dùng. Dữ liệu có thể mất khi xóa dữ liệu trang hoặc đóng phiên riêng tư. Hãy giữ một tệp riêng cho mỗi làng quan trọng.
