@@ -252,7 +252,7 @@ function enterGame(){
   <dialog class="panel" aria-labelledby="panel-title"></dialog>
   <div class="toast" role="status"></div>
  </main>`;
- scene=new Scene(document.querySelector('#scene'),tileClick);
+ scene=new Scene(document.querySelector('#scene'),tileClick,localStorage.getItem('lang-map-mode'));
  scene.talkTo=id=>openResident(id);
  scene.onWildlife=()=>toast('Người đi săn đang theo dấu hoẵng ở bìa rừng.');
  scene.scaleLabel=document.querySelector('.map-scale');
@@ -364,7 +364,7 @@ function renderDialog(){
  scene.paused=true;scene.eventsPaused=true;
  if(layer==='neighbour'){
   const canvas=dialog.querySelector('.visiting-map');
-  neighbourScene=new Scene(canvas,()=>{});neighbourScene.guestView=true;
+  neighbourScene=new Scene(canvas,()=>{},scene.budget.mode);neighbourScene.guestView=true;
   neighbourScene.use(visitingVillage(state,neighbourIndex),teams[neighbourIndex].race,true,state.era,periodIndex(state));
   neighbourScene.zoom=1;neighbourScene.storyIndex=neighbourIndex*3;
   canvas.addEventListener('keydown',e=>{
@@ -887,13 +887,20 @@ function parentPanel(){
  ${button('report-print','In hoặc lưu PDF','button secondary')}</section>${weeklyPanel()}<h3>Con đã làm được gì?</h3>${fieldReport(state)}${rows.length?'<ul>'+rows.join('')+'</ul>':''}<h3>Cùng con kể chuyện làng</h3><p>${f.garden===4?'Con đã trồng hoa gì ở mỗi luống? Nếu khách muốn đến luống còn lại, con sẽ nghe được từ chỉ màu nào?':f.cake===3?'Chiếc bánh cuối cùng thuộc về ai? Chi tiết nào trong bếp giúp con biết điều đó?':'Con có thể chỉ cho bố mẹ cư dân đang cần giúp và nói xem mình sẽ thử cách nào trước không?'}</p>${button('duo','Cùng con chơi Thuyền đèn','button primary')}`};
 }
 function frameReport(){
- const samples=Array.from(scene.frameTimes.slice(0,Math.min(120,scene.frameCount))).sort((a,b)=>a-b);
- if(samples.length<20)return 'Dạo làng vài giây rồi mở lại mục này để có đủ mẫu.';
- const median=samples[Math.floor(samples.length*.5)],p95=samples[Math.ceil(samples.length*.95)-1];
- return `Thời gian vẽ trung bình gần đây ${scene.drawMs.toFixed(1)} ms · ${scene.slowFrames} khung vẽ trên 50 ms từ khi mở bản đồ. ${samples.length} khoảng giữa hai khung hình gần nhất · trung vị ${median.toFixed(1)} ms (khoảng ${Math.round(1000/median)} hình/giây) · phân vị 95: ${p95.toFixed(1)} ms. Đo trên thiết bị đang chơi khi bản đồ hoạt động.`;
+ const {mode,scale}=scene.budget,r=scene.budget.report();
+ const options=[['auto','Tự động'],['eco','Tiết kiệm'],['detail','Ưu tiên độ nét']];
+ return `<label class="setting-row"><strong>Chế độ vẽ</strong><select id="map-mode">${options.map(([value,name])=>
+  `<option value="${value}" ${value===mode?'selected':''}>${name}</option>`).join('')}</select></label>
+ <p>${mode==='auto'?'Làng tự giảm độ nét khi máy chậm và tăng lại khi máy chạy ổn định.':mode==='eco'?'Giảm độ nét và giới hạn ở 30 hình/giây để máy đỡ tốn pin.':'Giữ hình ảnh rõ nhất trong giới hạn bộ nhớ của bản đồ.'}</p>
+ <div class="frame-stats"><span>Độ nét <strong>${Math.round(scale*100)}%</strong></span>
+ ${!r||r.n<20?'<span>Dạo làng vài giây rồi mở lại để xem số đo.</span></div>':`
+ <span><strong>${r.fps.toFixed(1)}</strong> hình/giây</span></div>
+ <details><summary>Số liệu chi tiết</summary><p>Trong ${r.n} khoảng gần nhất, 95% khoảng giữa hai hình không quá ${r.p95.toFixed(1)} ms. Chi phí gọi lệnh vẽ ở phân vị 95 là ${r.drawP95.toFixed(1)} ms.</p>
+ <p>${r.slow}/${r.count} khoảng dài hơn 50 ms từ lúc bắt đầu đo.</p></details>`}
+ ${button('reset-frames','Đo lại trên bản đồ','button secondary')}`;
 }
 function settingsPanel(){
- return {title:'Cài đặt',glyph:'settings',body:`<div class="settings"><details><summary>Độ mượt bản đồ</summary><p>${frameReport()}</p></details>${button('parent','Góc phụ huynh · Xem kỹ năng của con','button secondary')}<details><summary>Âm lượng và chuyển động</summary>${[['voice','Lời nói'],['env','Môi trường'],['feedback','Phản hồi']].map(([k,t])=>`<label class="volume-row">${t}<input type="range" min="0" max="100" value="${Math.round(volume(k)*100)}" data-volume="${k}"></label>`).join('')}<label><input type="checkbox" id="reduce-field" ${localStorage.getItem('lang-motion')==='reduce'?'checked':''}> Giảm chuyển động</label></details><div class="setting-row"><div><strong>Âm thanh làng</strong><p>Nghe thời tiết, bước chân và sinh hoạt khi dạo làng.</p></div>${button('ambience',ambience.enabled?'Tắt âm thanh làng':'Bật âm thanh làng','button secondary')}</div><div class="setting-row"><div><strong>Âm thanh phản hồi</strong><p>Phát âm thanh khi em kiểm tra đáp án hoặc hoàn thành công trình.</p></div>${button('sound',quiet?'Bật âm thanh':'Tắt âm thanh','button secondary')}</div>
+ return {title:'Cài đặt',glyph:'settings',body:`<div class="settings"><details class="map-performance"><summary>Độ mượt bản đồ</summary>${frameReport()}</details>${button('parent','Góc phụ huynh · Xem kỹ năng của con','button secondary')}<details><summary>Âm lượng và chuyển động</summary>${[['voice','Lời nói'],['env','Môi trường'],['feedback','Phản hồi']].map(([k,t])=>`<label class="volume-row">${t}<input type="range" min="0" max="100" value="${Math.round(volume(k)*100)}" data-volume="${k}"></label>`).join('')}<label><input type="checkbox" id="reduce-field" ${localStorage.getItem('lang-motion')==='reduce'?'checked':''}> Giảm chuyển động</label></details><div class="setting-row"><div><strong>Âm thanh làng</strong><p>Nghe thời tiết, bước chân và sinh hoạt khi dạo làng.</p></div>${button('ambience',ambience.enabled?'Tắt âm thanh làng':'Bật âm thanh làng','button secondary')}</div><div class="setting-row"><div><strong>Âm thanh phản hồi</strong><p>Phát âm thanh khi em kiểm tra đáp án hoặc hoàn thành công trình.</p></div>${button('sound',quiet?'Bật âm thanh':'Tắt âm thanh','button secondary')}</div>
   <label class="setting-row"><span><strong>Bầu trời trong làng</strong><br>Tự đổi theo ngày và mùa trong game.</span><select id="sky-preset"><option value="">Tự nhiên</option>${skies[state.active].map(([v,n])=>`<option value="${v}" ${scene.skyPreset===v?'selected':''}>${n}</option>`).join('')}</select></label>
   <div class="setting-row"><div><strong>Bản lưu · 2.0</strong><p>Tiến trình được lưu trong trình duyệt đang dùng. Em có thể tải một bản sao.</p></div><div class="settings-actions">${button('export','Tải bản lưu','button secondary')}${previousSave()?button('restorePrevious','Khôi phục lượt trước','button secondary'):''}${button('import','Mở bản lưu','button secondary')}<input id="import-file" type="file" accept="application/json,.json" hidden></div></div>
   <div class="setting-row"><div><strong>Thông tin học tập</strong><p>Xem nguồn kỹ năng Toán, Tiếng Việt và Tiếng Anh.</p></div>${button('about','Xem nguồn','button secondary')}</div>
@@ -961,6 +968,7 @@ function saveDownload(){
  setTimeout(()=>URL.revokeObjectURL(href),1000);
 }
 const menuActions={
+ 'reset-frames':()=>{scene.budget.reset();close();toast('Đang đo lại độ mượt bản đồ.');},
  'report-print':()=>window.print(),
  model:()=>show('model'),
  'turn-model':v=>{turn=(turn+Number(v))%4;renderDialog();},
@@ -1257,6 +1265,11 @@ app.addEventListener('input',e=>{
  }
 });
 app.addEventListener('change',async e=>{
+ if(e.target.id==='map-mode'){
+  scene.budget.setMode(e.target.value);
+  localStorage.setItem('lang-map-mode',scene.budget.mode);
+  close();toast('Đã đổi chế độ vẽ bản đồ.');return;
+ }
  if(e.target.id==='sky-preset'){scene.skyPreset=e.target.value;close();return;}
  if(e.target.id==='study-difficulty'){ask(learn.subject,learn.skill,true,e.target.value);return;}
  if(e.target.id==='study-skill'){ask(learn.subject,e.target.value,true);return;}
