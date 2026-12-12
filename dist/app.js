@@ -15,6 +15,8 @@ import {projectBoard,walletGap} from './project-board.js';
 import {openShift,shiftPlanner} from './shift-planner.js';
 import {canSpaceVillage,spaceVillage,starter,checkEra,upgradeRequirement} from './world.js';
 import {buildProgress,cropStage,harvestSize,tend,barter} from './village-work.js';
+import {calendar,finishFair,shareBread} from './seasonal-fairs.js';
+import {seasonPanel} from './season-view.js';
 import {fairPanel,fairDecision,fieldJob} from './flower-fair.js';
 import {recordDay,weekHistory} from './village-history.js';
 import {duoRound,finishDuo} from './lantern-duo.js';
@@ -220,6 +222,7 @@ async function transact(change,onDone=()=>{}){
    const draft=structuredClone(current),result=change(draft);
    if(typeof result==='string'&&result)throw new Error(result);
    if(result?.error)throw new Error(result.error);
+   if(result?.readOnly)return {result};
    if(result?.correct!==false||result?.cupChanged||result?.attemptSaved){
     checkEra(draft);
     recordDay(current,draft);
@@ -341,7 +344,7 @@ function enterGame(){
   if(e.key==='-')scene.changeZoom(-1);
  });
  dialog=document.querySelector('dialog');
- dialog.addEventListener('close',()=>{if(!dialog.open){guestVoice?.pause();layer=null;scene.paused=false;scene.eventsPaused=false;highlightDock();}});
+ dialog.addEventListener('close',()=>{if(!dialog.open){clearTimeout(fairTimer);guestVoice?.pause();layer=null;scene.paused=false;scene.eventsPaused=false;highlightDock();}});
  syncGame(true);
 }
 function villageName(v){return v.planet===state.origin?{valley:'Làng Bên Suối',plain:'Làng Đồng Xanh',plateau:'Làng Trên Đồi',coast:'Làng Ven Biển'}[v.terrain]:`Làng ${PLANETS[v.planet].name}`;}
@@ -419,7 +422,34 @@ function focusStage(index){
  item.querySelector('summary').focus({preventScroll:true});
  item.scrollIntoView({block:'start'});
 }
+let fairTimer,fairDraft;
+function refreshFair(){
+ if(layer!=='seasons'||!dialog.open)return;
+ const current=calendar(state);
+ if(current.event!==fairDraft.event||current.day!==fairDraft.day){
+  const changed=current.event!==fairDraft.event;
+  renderDialog();
+  if(changed){
+   dialog.querySelector('.panel-body').scrollTop=0;
+   dialog.querySelector('h2').focus({preventScroll:true});
+   toast('Làng vừa sang mùa mới. Các dấu hội của em vẫn còn nguyên.');
+  }
+ }else scheduleFair(current);
+}
+function scheduleFair(current){
+ clearTimeout(fairTimer);
+ fairTimer=setTimeout(refreshFair,Math.max(0,current.refreshAt-Date.now())+20);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshFair();});
+function seasonalView(){
+ const current=calendar(state);
+ if(fairDraft?.event!==current.event)fairDraft={event:current.event,picks:[]};
+ fairDraft.day=current.day;
+ scheduleFair(current);
+ return seasonPanel(state,button,current,fairDraft);
+}
 function renderDialog(){
+ clearTimeout(fairTimer);
  const focused=document.activeElement;
  const former=dialog.querySelector('.panel-body')?.scrollTop??0;
  const returnKey=focused?.dataset.act?{act:focused.dataset.act,value:focused.dataset.value}:null;
@@ -437,6 +467,7 @@ function renderDialog(){
    <div class="model-actions">${button('turn-model','Xoay trái','button secondary','3')}${button('commons','Sổ làng','button secondary')}${button('turn-model','Xoay phải','button secondary','1')}</div>`}),
   'shift-report':()=>scene.receipt?report(scene.receipt,activeVillage(state),type=>getBuildName(type,state.race),button):economyPanel(),
   commons:()=>villageBook(state,button),
+  seasons:seasonalView,
   kite:()=>kitePanel(state,button),
   seeds:()=>seedPanel(state,button,sphere),
   nature:()=>notebook(activeVillage(state),button),
@@ -969,7 +1000,7 @@ function adviserPanel(){
 function questPanel(){
  const job=fieldJob(state),destination=job?.place||'archive',story=villageStory(state);
  const groups=[
-  ['Khám phá trong làng',[['kite','Diều đón bạn','','flag'],['seeds','Bí mật của ba hạt giống','','planet'],['nature','Sổ tay thiên nhiên','','leaf'],['field-go','Bếp bánh','cake','market'],['field-go','Vườn bướm','garden','leaf'],['flowerFair','Ghe bánh đi hội hoa','','boat'],['trail','Mật mã cổng đình','','spark']]],
+  ['Khám phá trong làng',[['seasons','Lễ hội bốn mùa','','sun'],['kite','Diều đón bạn','','flag'],['seeds','Bí mật của ba hạt giống','','planet'],['nature','Sổ tay thiên nhiên','','leaf'],['field-go','Bếp bánh','cake','market'],['field-go','Vườn bướm','garden','leaf'],['flowerFair','Ghe bánh đi hội hoa','','boat'],['trail','Mật mã cổng đình','','spark']]],
   ['Quản lý làng',[['development','Phát triển làng','','flag'],['economy','Sinh hoạt & kinh tế','','coin'],['adviser','Hỏi trợ lý Mây','','people']]],
   ['Hội làng và nhật ký',[['neighbours','Hội làng','','people'],['square-show','Chuyện cười sân làng','','spark'],['archive','Chuyện làng & thành tựu','','flag'],['journal','Nhật ký & tủ đồ','','journal']]]
  ];
@@ -1183,6 +1214,29 @@ const menuActions={
  },
  'plan-flip':()=>{if(plan){plan.flipped=!plan.flipped;renderCallout();}},
  commons:()=>show('commons'),
+ seasons:()=>{fairDraft=null;show('seasons');},
+ 'fair-slot':value=>{
+  const n=Number(value),picks=fairDraft.picks;
+  if(calendar(state).event!==fairDraft.event)return refreshFair();
+  if(picks.includes(n))picks.splice(picks.indexOf(n),1);
+  else if(picks.length<3)picks.push(n);
+  else return toast('Chạm lại một ô đã chọn để bỏ ô đó nhé.');
+  renderDialog();
+ },
+ 'fair-again':()=>{fairDraft.replay=true;fairDraft.picks=[];show('seasons');},
+ 'fair-finish':token=>{
+  const picks=[...fairDraft.picks];
+  if(picks.length!==3)return toast('Em hãy chọn đủ 3 ô nhé.');
+  transact(s=>finishFair(s,token,picks),r=>{
+   if(layer!=='seasons')return;
+   if(!r.correct)return toast(r.message);
+   fairDraft=null;show('seasons');sound('festival');
+   toast(r.readOnly?'Đúng rồi! Em đã có dấu hội này.':'Em đã nhận một dấu hội mới!','success');
+  });
+ },
+ 'fair-bread':token=>transact(s=>shareBread(s,token),()=>{
+  if(layer==='seasons'){renderDialog();sound('good');toast('Đã góp 1 bánh · +3 điểm ngoại giao','success');}
+ }),
  'bread-routes':()=>show('bread-routes'),
  'move-bread':token=>transact(s=>moveBread(s,token),()=>{
   show('bread-routes');

@@ -1,4 +1,5 @@
-const seasons=['Xuân','Hạ','Thu','Đông'],hours=['Sáng','Trưa','Chiều','Tối'];
+export const seasons=['Xuân','Hạ','Thu','Đông'];
+const hours=['Sáng','Trưa','Chiều','Tối'];
 export const skies={
  earth:[['sun','Xuân · Sáng nắng'],['rain','Hạ · Chiều mưa'],['wind','Thu · Chiều gió'],['snow','Đông · Sáng tuyết'],['night','Hạ · Đêm quang']],
  moon:[['sun','Bình minh trên trăng'],['night','Đêm trăng sao']],
@@ -8,9 +9,15 @@ for(const options of Object.values(skies)){
  options.splice(1,0,['noon','Nắng trưa'],['sunset','Nắng chiều']);
 }
 const names={sun:'Nắng',rain:'Mưa',wind:'Gió',snow:'Tuyết',dust:'Bụi đỏ',night:'Trời quang'};
+// Weather previews never change the village calendar.
+export function seasonAt(v,seconds){
+ const offset=v.seed%96,cycle=Math.floor(seconds/1200)+offset;
+ const round=Math.floor(cycle/4);
+ return {cycle,round,season:(round%4+4)%4,endsAt:((round+1)*4-offset)*1200};
+}
 function conditions(v,seconds,preset){
- const cycle=Math.floor(seconds/1200)+v.seed%96;
- let season=(Math.floor(cycle/4)%4+4)%4,hour=(Math.floor(seconds/300)%4+4)%4;
+ const {cycle,season:natural}=seasonAt(v,seconds);
+ let season=natural,hour=(Math.floor(seconds/300)%4+4)%4;
  const slot=((cycle+hour+v.seed%7)%4+4)%4;
  let sky=v.planet==='moon'?'sun':v.planet==='mars'?(slot===1?'dust':'sun'):
    season===3&&(v.terrain==='plateau'||slot===1)?'snow':slot===(season===1?2:0)?'rain':slot===3?'wind':'sun';
