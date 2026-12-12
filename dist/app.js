@@ -1,3 +1,6 @@
+import {inspect,archive,exclusive,commit,replaceSave,message as storageMessage,stale} from './save-history.js';
+import {openSaves,download} from './save-panel.js';
+import {preferences} from './preferences.js';
 import {periods,periodIndex,periodBuildingName,celebratePeriod} from './human-history.js';
 import {trip,cartMove,cartMemory,dishes,loads,tilt} from './cart-journey.js';
 import {cartPanel,english,names as cartActivities} from './cart-view.js';
@@ -42,7 +45,7 @@ import {epoch,community} from './inventions.js';
 import {model} from './model.js';
 let turn=0;
 import {survey,routine,household,changeVillage,villageBook} from './commons.js';
-import {previousSave,lessonHelp,usable,readSave,save,STORAGE_KEY,nextQuestion,questionFrom,answerReward,grade} from './store.js';
+import {lessonHelp,encodeSave,STORAGE_KEY,nextQuestion,questionFrom,answerReward,grade} from './store.js';
 import {storyAt,villageStory,workshopPrompt} from './stories.js';
 import {mathModel} from './models.js';
 import {attachPad} from './scratchpad.js';
@@ -65,22 +68,44 @@ const button=(action,text,cls='button',value='')=>`<button type="button" class="
 const round=(action,glyph,label,value='')=>`<button type="button" class="round-button" data-act="${action}" data-value="${escape(value)}" aria-label="${label}" title="${label}">${icon(glyph)}</button>`;
 const tag=(text,css='')=>`<span class="tag ${css}">${text}</span>`;
 let inspectedEra=0;
-let state=readSave();
+let {state,raw:stored,warning}=inspect();
+let archiveWarning=false;
+function persist(draft,expected){
+ const result=commit(draft,expected);
+ stored=result.raw;warning=null;
+ mirror(draft);
+ if(!result.rotated)toast('Đã lưu làng nhưng không giữ được lượt trước.','error');
+}
+function mirror(draft,opening=false){
+ archive(draft,'auto','',opening).then(()=>{archiveWarning=false;}).catch(()=>{
+  if(!archiveWarning)toast('Chưa sao lưu được lịch sử. Em hãy tải tệp từ Sổ lưu làng.','error');
+  archiveWarning=true;
+ });
+}
+async function replaceWorld(draft){
+ if(busy)return;
+ const expected=stored;
+ busy=true;
+ try{
+  await exclusive(()=>replaceSave(draft,expected));
+  location.reload();
+ }catch(e){showError(storageMessage(e));busy=false;}
+}
 let scene,mode='',dialog,layer=null,filter='all',buildType='',picked=null;
 let learn={subject:'',skill:'',level:0,chosen:'',result:null};
 let worldForm={planet:'',terrain:'valley'};
 let setup={phase:0,planet:'earth',terrain:'valley',race:'woodland',gender:'female'};
-let quiet=localStorage.getItem('lang-quiet')!=='false',toneContext,toastTimer;
+let quiet=preferences.getItem('lang-quiet')!=='false',toneContext,toastTimer;
 let neighbourIndex=0,neighbourScene;
 const ambience=villageSound(()=>mode==='game'?(layer==='neighbour'?neighbourScene:!layer?scene:null):null);
 let busy=false,visiting=0,previewItem=null;
 
-const volume=k=>Math.min(1,Math.max(0,Number(localStorage.getItem('lang-volume-'+k)??1)));
+const volume=k=>Math.min(1,Math.max(0,Number(preferences.getItem('lang-volume-'+k)??1)));
 
 let guestVoice;
 let trailTokens=[],trailMessage='';
 function motion(){
- const reduced=localStorage.getItem('lang-motion')==='reduce'||matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const reduced=preferences.getItem('lang-motion')==='reduce'||matchMedia('(prefers-reduced-motion: reduce)').matches;
  document.documentElement.classList.toggle('low-motion',reduced);if(scene)scene.reduce=reduced;if(neighbourScene)neighbourScene.reduce=reduced;
 }
 window.visualViewport?.addEventListener('resize',()=>document.documentElement.style.setProperty('--visual-height',visualViewport.height+'px'));
@@ -174,8 +199,10 @@ function sound(kind){
 async function transact(change,onDone=()=>{}){
  if(busy)return;
  busy=true;
+  const expected=stored;
   const perform=()=>{
-   const current=readSave();
+   const {state:current,raw}=inspect();
+   if(raw!==expected)throw Error(stale);
    if(!current||!state||current.seed!==state.seed)throw new Error('Bản lưu đã thay đổi. Em hãy mở lại trò chơi.');
    const draft=structuredClone(current),result=change(draft);
    if(typeof result==='string'&&result)throw new Error(result);
@@ -184,18 +211,17 @@ async function transact(change,onDone=()=>{}){
     checkEra(draft);
     recordDay(current,draft);
     draft.rev=current.rev+1;
-    if(!usable(draft))throw new Error('Dữ liệu chưa hợp lệ. Làng vẫn giữ lượt trước.');
-    save(draft);
+    persist(draft,expected);
    }
    const newEra=epoch(draft)!==epoch(state);
    state=draft;syncGame(false);
    return {result,newEra};
   };
   try{
-   const {result,newEra}=await (navigator.locks?navigator.locks.request(STORAGE_KEY,perform):perform());
+   const {result,newEra}=await exclusive(perform);
    onDone(result);
    if(newEra)toast(`Làng đã bước vào thời kỳ ${epoch(state)}!`,'success');
-  }catch(e){showError(e.message||'Trò chơi chưa lưu được thay đổi. Em hãy thử lại.');}
+  }catch(e){showError(storageMessage(e)||'Trò chơi chưa lưu được thay đổi. Em hãy thử lại.');}
   finally{busy=false;}
 }
 function balance(wallet,compact=false){
@@ -219,7 +245,8 @@ function startScreen(action,value){
  const steps=p? `<ol class="steps"><li class="${p===1?'current':'done'}">Thế giới</li><li class="${p===2?'current':''}">Thị trưởng</li></ol>`:'';
  const content=p===0?
   `<div class="welcome-content"><span class="crest"><img src="./assets/blocks/hall.webp" alt=""></span><h1>Làng Qua<br><span>Ba Hành Tinh</span></h1><p>Em làm bài, xây làng và cùng cư dân khám phá ba hành tinh.</p>
-   ${button('step','Bắt đầu xây làng','button primary large','1')}${previousSave()?button('restorePrevious','Khôi phục lượt trước','button secondary'):''}
+   ${button('step','Bắt đầu xây làng','button primary large','1')}${warning?'<p class="save-warning">'+escape(warning)+'</p>':''}
+   ${button('saves','Sổ lưu làng · Khôi phục','button secondary')}
    <div class="preview-subjects"><span>${icon('coin')} Toán lớp 4</span><span>${icon('energy')} Tiếng Việt lớp 4</span><span>${icon('flag')} A1 Movers</span></div></div>`:
   p===1?
    `${steps}<h2>Tạo thế giới</h2><p>Em muốn đặt ngôi làng đầu tiên ở đâu?</p><div class="planet-choices">${Object.entries(PLANETS).map(([k,x])=>`<button type="button" class="choice planet-choice${setup.planet===k?' active':''}" data-act="planet" data-value="${k}"${selected(setup.planet===k)}>${sphere(k)}<span>${x.name}</span></button>`).join('')}</div>
@@ -252,11 +279,11 @@ function enterGame(){
   <dialog class="panel" aria-labelledby="panel-title"></dialog>
   <div class="toast" role="status"></div>
  </main>`;
- scene=new Scene(document.querySelector('#scene'),tileClick,localStorage.getItem('lang-map-mode'));
+ scene=new Scene(document.querySelector('#scene'),tileClick,preferences.getItem('lang-map-mode'));
  scene.talkTo=id=>openResident(id);
  scene.onWildlife=()=>toast('Người đi săn đang theo dấu hoẵng ở bìa rừng.');
  scene.scaleLabel=document.querySelector('.map-scale');
- scene.lanternColour=lanternColours[Number(localStorage.getItem('lang-lantern-'+state.seed))]?.[1]||lanternColours[0][1];
+ scene.lanternColour=lanternColours[Number(preferences.getItem('lang-lantern-'+state.seed))]?.[1]||lanternColours[0][1];
  scene.visitGuide=i=>{visiting=i;if(!i)travel('cake');else show('visit');};
  scene.eventChanged=event=>{
   const notice=document.querySelector('#life-notice');if(!notice)return;
@@ -900,9 +927,9 @@ function frameReport(){
  ${button('reset-frames','Đo lại trên bản đồ','button secondary')}`;
 }
 function settingsPanel(){
- return {title:'Cài đặt',glyph:'settings',body:`<div class="settings"><details class="map-performance"><summary>Độ mượt bản đồ</summary>${frameReport()}</details>${button('parent','Góc phụ huynh · Xem kỹ năng của con','button secondary')}<details><summary>Âm lượng và chuyển động</summary>${[['voice','Lời nói'],['env','Môi trường'],['feedback','Phản hồi']].map(([k,t])=>`<label class="volume-row">${t}<input type="range" min="0" max="100" value="${Math.round(volume(k)*100)}" data-volume="${k}"></label>`).join('')}<label><input type="checkbox" id="reduce-field" ${localStorage.getItem('lang-motion')==='reduce'?'checked':''}> Giảm chuyển động</label></details><div class="setting-row"><div><strong>Âm thanh làng</strong><p>Nghe thời tiết, bước chân và sinh hoạt khi dạo làng.</p></div>${button('ambience',ambience.enabled?'Tắt âm thanh làng':'Bật âm thanh làng','button secondary')}</div><div class="setting-row"><div><strong>Âm thanh phản hồi</strong><p>Phát âm thanh khi em kiểm tra đáp án hoặc hoàn thành công trình.</p></div>${button('sound',quiet?'Bật âm thanh':'Tắt âm thanh','button secondary')}</div>
+ return {title:'Cài đặt',glyph:'settings',body:`<div class="settings"><details class="map-performance"><summary>Độ mượt bản đồ</summary>${frameReport()}</details>${button('parent','Góc phụ huynh · Xem kỹ năng của con','button secondary')}<details><summary>Âm lượng và chuyển động</summary>${[['voice','Lời nói'],['env','Môi trường'],['feedback','Phản hồi']].map(([k,t])=>`<label class="volume-row">${t}<input type="range" min="0" max="100" value="${Math.round(volume(k)*100)}" data-volume="${k}"></label>`).join('')}<label><input type="checkbox" id="reduce-field" ${preferences.getItem('lang-motion')==='reduce'?'checked':''}> Giảm chuyển động</label></details><div class="setting-row"><div><strong>Âm thanh làng</strong><p>Nghe thời tiết, bước chân và sinh hoạt khi dạo làng.</p></div>${button('ambience',ambience.enabled?'Tắt âm thanh làng':'Bật âm thanh làng','button secondary')}</div><div class="setting-row"><div><strong>Âm thanh phản hồi</strong><p>Phát âm thanh khi em kiểm tra đáp án hoặc hoàn thành công trình.</p></div>${button('sound',quiet?'Bật âm thanh':'Tắt âm thanh','button secondary')}</div>
   <label class="setting-row"><span><strong>Bầu trời trong làng</strong><br>Tự đổi theo ngày và mùa trong game.</span><select id="sky-preset"><option value="">Tự nhiên</option>${skies[state.active].map(([v,n])=>`<option value="${v}" ${scene.skyPreset===v?'selected':''}>${n}</option>`).join('')}</select></label>
-  <div class="setting-row"><div><strong>Bản lưu · 2.0</strong><p>Tiến trình được lưu trong trình duyệt đang dùng. Em có thể tải một bản sao.</p></div><div class="settings-actions">${button('export','Tải bản lưu','button secondary')}${previousSave()?button('restorePrevious','Khôi phục lượt trước','button secondary'):''}${button('import','Mở bản lưu','button secondary')}<input id="import-file" type="file" accept="application/json,.json" hidden></div></div>
+  <div class="setting-row"><div><strong>Lưu và khôi phục</strong><p>${archiveWarning?'Chưa sao lưu được lịch sử. Hãy tải tệp về máy.':'Tạo mốc, tải bản sao hoặc mở lại làng cũ.'}</p></div>${button('saves','Sổ lưu làng','button secondary')}</div>
   <div class="setting-row"><div><strong>Thông tin học tập</strong><p>Xem nguồn kỹ năng Toán, Tiếng Việt và Tiếng Anh.</p></div>${button('about','Xem nguồn','button secondary')}</div>
   <div class="setting-row"><div><strong>Thế giới mới</strong><p>Em có thể tải bản sao của thế giới đang chơi trước khi tạo thế giới mới.</p></div>${button('reset','Tạo thế giới mới','button secondary warning')}</div></div>`};
 }
@@ -912,7 +939,7 @@ function aboutPanel(){
  ${button('settings','Về cài đặt','button secondary')}`};
 }
 function resetPanel(){
- return {title:'Tạo thế giới mới?',glyph:'map',body:`<p>Thao tác này thay thế bản lưu đang mở. Em có thể tải bản sao trước khi tiếp tục.</p>
+ return {title:'Tạo thế giới mới?',glyph:'map',body:`<p>Game sẽ giữ một bản dự phòng trước khi đưa em về trang tạo làng. Em có thể tải thêm bản sao về máy.</p>
  <div class="actions">${button('settings','Quay lại','button secondary')}${button('export','Tải bản lưu','button secondary')}${button('reset-confirm','Tạo thế giới mới','button primary')}</div>`};
 }
 function coordinatesPanel(){
@@ -961,12 +988,6 @@ function ask(subject,skill='',fresh=false,selection,guide){
 function showError(message){
  toast(message,'error');
 }
-function saveDownload(){
- const data=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
- const href=URL.createObjectURL(data),a=document.createElement('a');
- a.href=href;a.download='lang-qua-ba-hanh-tinh-save.json';document.body.appendChild(a);a.click();a.remove();
- setTimeout(()=>URL.revokeObjectURL(href),1000);
-}
 const menuActions={
  'reset-frames':()=>{scene.budget.reset();close();toast('Đang đo lại độ mượt bản đồ.');},
  'report-print':()=>window.print(),
@@ -985,12 +1006,7 @@ const menuActions={
  'plot-flip':v=>transact(s=>changeVillage(s,s.rev+'/rotate/'+v),renderCallout),
  commons:()=>show('commons'),
  'village-action':v=>transact(s=>changeVillage(s,v),()=>{renderDialog();sound('good');toast('Đã ghi vào sổ làng.','success');}),
- restorePrevious:()=>{
-  const prior=previousSave();
-  if(prior&&confirm('Khôi phục bản lưu trước? Làng hiện tại sẽ chuyển sang ô dự phòng.')){
-   try{save(prior);location.reload();}catch(e){toast(e.message,'error');}
-  }
- },
+ saves:()=>openSaves(state,stored,warning),
  flowerFair:()=>show('flowerFair'),
  'fair-choice':v=>{const [step,choice]=v.split('/').map(Number);transact(s=>fairDecision(s,step,choice),r=>{if(r.message){toast(r.message);return;}show('flowerFair');sound(step===2?'festival':'good');});},
  'toggle-plot':()=>{compactPlot=!compactPlot;renderCallout();document.querySelector('.plot-toggle')?.focus({preventScroll:true});},
@@ -1045,9 +1061,16 @@ const menuActions={
  terrain:v=>{setup.terrain=v;startScreen('terrain',v);},
  race:v=>{setup.race=v;startScreen('race',v);},
  gender:v=>{setup.gender=v;startScreen('gender',v);},
- start:()=>{
+ start:async()=>{
+  if(busy)return;
+  if(warning&&!confirm('Bản đang có không đọc được. Em có thể tải dữ liệu gốc trong Sổ lưu làng. Vẫn tạo làng mới?'))return;
+  busy=true;
+  const expected=stored;
   const seed=crypto.getRandomValues(new Uint32Array(1))[0];
-  try{const draft=newGame(setup.planet,setup.terrain,setup.race,setup.gender,seed);save(draft);state=draft;enterGame();}catch(e){toast(e.message,'error');}
+  try{const draft=newGame(setup.planet,setup.terrain,setup.race,setup.gender,seed);
+   await exclusive(()=>persist(draft,expected));
+   state=draft;enterGame();
+  }catch(e){toast(storageMessage(e),'error');}finally{busy=false;}
  },
  build:()=>{filter='all';show('build');},learn:()=>{const pend=state.pending;if(pend){resumeLesson(pend);}else learn.subject='';show('learn');},
  economy:()=>show('economy'),
@@ -1204,7 +1227,7 @@ const menuActions={
  },
  'lantern-colour':v=>{
   const entry=lanternColours[Number(v)];if(!entry)return;
-  scene.lanternColour=entry[1];localStorage.setItem('lang-lantern-'+state.seed,v);
+  scene.lanternColour=entry[1];preferences.setItem('lang-lantern-'+state.seed,v);
   document.querySelectorAll('[data-act="lantern-colour"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.value===v)));
  },
  'end-reveal':()=>document.querySelector('#reveal').replaceChildren(),
@@ -1228,9 +1251,9 @@ const menuActions={
  'locate-mayor':()=>{close();scene.locateMayor();},
  fullscreen:()=>toggleFullscreen(),
  ambience:()=>{ambience.toggle();renderDialog();},
- sound:()=>{quiet=!quiet;localStorage.setItem('lang-quiet',String(quiet));renderDialog();sound('good');},
- export:saveDownload,import:()=>document.querySelector('#import-file').click(),
- 'reset-confirm':()=>{localStorage.removeItem(STORAGE_KEY);state=null;close();setup={phase:0,planet:'earth',terrain:'valley',race:'woodland',gender:'female'};location.reload();}
+ sound:()=>{quiet=!quiet;preferences.setItem('lang-quiet',String(quiet));renderDialog();sound('good');},
+ export:()=>download(encodeSave(state)),
+ 'reset-confirm':()=>replaceWorld(null)
 };
 app.addEventListener('click',e=>{
  const target=e.target.closest('button[data-act]');
@@ -1249,8 +1272,8 @@ app.addEventListener('drop',e=>{
 app.addEventListener('toggle',e=>{if(!e.target.isConnected)return;if(e.target.matches('.model-case'))learn.modelOpen=e.target.open;if(e.target.matches('.study-settings'))learn.settingsOpen=e.target.open;},true);
 app.addEventListener('input',e=>{
  const input=e.target;
- if(input.dataset.volume){localStorage.setItem('lang-volume-'+input.dataset.volume,Number(input.value)/100);return;}
- if(input.id==='reduce-field'){localStorage.setItem('lang-motion',input.checked?'reduce':'auto');motion();return;}
+ if(input.dataset.volume){preferences.setItem('lang-volume-'+input.dataset.volume,Number(input.value)/100);return;}
+ if(input.id==='reduce-field'){preferences.setItem('lang-motion',input.checked?'reduce':'auto');motion();return;}
  if(!input.dataset.model)return;
  const q=learn.result?.q??questionFrom(state);if(!q)return;
  learn.modelValue=Number(input.value);
@@ -1267,26 +1290,19 @@ app.addEventListener('input',e=>{
 app.addEventListener('change',async e=>{
  if(e.target.id==='map-mode'){
   scene.budget.setMode(e.target.value);
-  localStorage.setItem('lang-map-mode',scene.budget.mode);
+  preferences.setItem('lang-map-mode',scene.budget.mode);
   close();toast('Đã đổi chế độ vẽ bản đồ.');return;
  }
  if(e.target.id==='sky-preset'){scene.skyPreset=e.target.value;close();return;}
  if(e.target.id==='study-difficulty'){ask(learn.subject,learn.skill,true,e.target.value);return;}
  if(e.target.id==='study-skill'){ask(learn.subject,e.target.value,true);return;}
- if(e.target.id!=='import-file')return;
- const file=e.target.files?.[0];if(!file)return;
- try{
-  if(file.size>12e6)throw new Error('Bản lưu này quá lớn.');
-  const draft=JSON.parse(await file.text());
-  if(!usable(draft))throw new Error('Tệp này không phải bản lưu hợp lệ.');
-  if(!window.confirm('Em có muốn thay bản lưu hiện tại bằng bản sao vừa chọn không?'))return;
-  save(draft);location.reload();
- }catch(err){showError(err instanceof SyntaxError?'Tệp bản lưu này không đọc được.':err.message);}
 });
 window.addEventListener('storage',e=>{
- if(e.key!==STORAGE_KEY||mode!=='game')return;
- const current=readSave();
- if(!current||current.seed!==state.seed){location.reload();return;}
+ if(e.key!==STORAGE_KEY&&e.key!==null)return;
+ const {state:current,raw}=inspect();
+ if(raw===stored)return;
+ if(!current||!state||current.seed!==state.seed||mode!=='game'){location.reload();return;}
+ stored=raw;
  const moved=current.active!==state.active;
  state=current;syncGame(moved);
  if(layer==='learn'&&learn.subject&&current.pending?.subject!==learn.subject){learn.subject='';learn.result=null;}
@@ -1296,4 +1312,4 @@ window.addEventListener('storage',e=>{
 if('serviceWorker' in navigator){
  navigator.serviceWorker.register('./offline.js').catch(()=>console.info('Trình duyệt chưa hỗ trợ chơi ngoại tuyến.'));
 }
-if(state)enterGame();else startScreen();
+if(state){enterGame();mirror(state,true);}else startScreen();

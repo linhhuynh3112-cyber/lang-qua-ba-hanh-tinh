@@ -28,6 +28,16 @@ function validAdditions(s){
  });
 }
 export function usable(s){
+ try{return !!validate(s);}catch{return false;}
+}
+function validate(s){
+ if(!record(s)||!record(s.worlds)||!record(s.completed)||!record(s.dynamic)||
+    !Object.hasOwn(s.worlds,s.origin)||!Object.hasOwn(s.worlds,s.active)||
+    !Object.hasOwn(RACES,s.race)||(s.awards!==undefined&&!Array.isArray(s.awards))||
+    !Object.keys(CURRENCIES).every(k=>record(s.progress?.[k])&&Object.values(s.progress[k]).every(amount)))return false;
+ if(![s.active,s.origin,s.race].every(k=>typeof k==='string'))return false;
+ if(s.pending&&(typeof s.pending.subject!=='string'||!Object.hasOwn(CURRENCIES,s.pending.subject)||s.pending.skill?.length>128))return false;
+ if(s.savedAt!==undefined&&(!amount(s.savedAt)||s.savedAt>8640000000000000))return false;
  if(!(s&&s.schema===1&&Number.isSafeInteger(s.rev)&&s.rev>=0&&Number.isSafeInteger(s.seed)&&s.seed>=0&&RACES[s.race]&&['male','female'].includes(s.gender)&&s.worlds?.[s.active]&&s.worlds?.[s.origin]&&s.completed&&s.dynamic&&Number.isSafeInteger(s.serial)&&s.serial>=0&&Number.isInteger(s.era)&&s.era>=0&&s.era<=3))return false;
  if(s.dynamic.advanced!==undefined&&(!Number.isInteger(s.dynamic.advanced)||s.dynamic.advanced<0||s.dynamic.advanced>4))return false;
  for(const k of Object.keys(CURRENCIES)){
@@ -36,7 +46,7 @@ export function usable(s){
  }
  if(s.bonusCarry!==undefined&&(!s.bonusCarry||typeof s.bonusCarry!=='object'||Array.isArray(s.bonusCarry)||!Object.entries(s.bonusCarry).every(([k,v])=>Object.hasOwn(CURRENCIES,k)&&Number.isInteger(v)&&v>=0&&v<100)))return false;
  if(s.puzzleStage!==undefined&&(!Number.isInteger(s.puzzleStage)||s.puzzleStage<0||s.puzzleStage>3))return false;
- if(!Object.entries(s.worlds).every(([p,v])=>PLANETS[p]&&p===v.planet&&TERRAINS[v.terrain]&&Number.isInteger(v.radius)&&v.radius>=12&&Number.isSafeInteger(v.seed)&&v.buildings&&Object.entries(v.buildings).every(([k,b])=>BUILDINGS[b.type]&&Number.isInteger(b.x)&&Number.isInteger(b.y)&&Math.abs(b.x)<=v.radius&&Math.abs(b.y)<=v.radius&&k===key(b.x,b.y)&&Number.isInteger(b.level)&&b.level>=1&&b.level<=3)))return false;
+ if(!Object.entries(s.worlds).every(([p,v])=>Object.hasOwn(PLANETS,p)&&p===v.planet&&typeof v.terrain==='string'&&Object.hasOwn(TERRAINS,v.terrain)&&Number.isInteger(v.radius)&&v.radius>=12&&Number.isSafeInteger(v.seed)&&record(v.buildings)&&Object.entries(v.buildings).every(([k,b])=>typeof b.type==='string'&&Object.hasOwn(BUILDINGS,b.type)&&Number.isInteger(b.x)&&Number.isInteger(b.y)&&Math.abs(b.x)<=v.radius&&Math.abs(b.y)<=v.radius&&k===key(b.x,b.y)&&Number.isInteger(b.level)&&b.level>=1&&b.level<=3)))return false;
  if(s.practiceLog!==undefined&&(!s.practiceLog||typeof s.practiceLog!=='object'||Array.isArray(s.practiceLog)||!Object.values(s.practiceLog).every(r=>r&&Object.hasOwn(CURRENCIES,r.subject)&&Number.isSafeInteger(r.serial)&&['first','hint','retry','sample'].includes(r.outcome))))return false;
  if(s.duoWins!==undefined&&(!Number.isSafeInteger(s.duoWins)||s.duoWins<0))return false;
  if(Object.values(s.worlds).some(v=>v.planned!==undefined&&!Object.hasOwn(BUILDINGS,v.planned)))return false;
@@ -48,20 +58,44 @@ export function usable(s){
  if(!validEconomy(s)||!validField(s.fieldwork)||!validFair(s)||!validCup(s.cup)||!validCloset(s)||!validJournal(s))return false;
  return !s.pending||((s.pending.help===undefined||['step','ready','worked'].includes(s.pending.help))&&CURRENCIES[s.pending.subject]&&Number.isSafeInteger(s.pending.serial)&&s.pending.serial===s.serial&&Number.isInteger(s.pending.level)&&s.pending.level>=0&&s.pending.level<=3&&typeof s.pending.skill==='string'&&(s.pending.difficulty===undefined||validDifficulty(s.pending.difficulty)));
 }
-export function readSave(storage=localStorage) {
- try{const raw=storage.getItem(STORAGE_KEY);if(!raw)return null;const s=JSON.parse(raw);return usable(s)?s:null;}catch{return null;}
+// A checksum detects accidental damage. It is not an authentication mechanism.
+// Keep schema 1 fields at the top level so earlier clients can open exported files.
+function fingerprint(s){
+ const text=JSON.stringify(s);
+ let hash=2166136261;
+ for(let i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619);
+ return (hash>>>0).toString(16).padStart(8,'0');
+}
+export function encodeSave(s){
+ return JSON.stringify({...s,checksum:fingerprint(s)});
+}
+export function decodeSave(raw){
+ let s;
+ try{s=JSON.parse(raw);}catch{throw Error('Tệp bị hỏng hoặc không phải JSON.');}
+ if(!record(s)||s.schema!==1)throw Error('Phiên bản bản lưu chưa được hỗ trợ.');
+ if(Object.hasOwn(s,'checksum')){
+  const expected=s.checksum;delete s.checksum;
+  if(expected!==fingerprint(s))throw Error('Dữ liệu đã thay đổi hoặc bị hỏng. Hãy chọn bản khác.');
+ }
+ if(!usable(s))throw Error('Bản lưu thiếu dữ liệu hoặc có thông tin không hợp lệ.');
+ return s;
+}
+export function readSave(storage){
+ try{return decodeSave((storage??localStorage).getItem(STORAGE_KEY));}catch{return null;}
 }
 export const backupKey=STORAGE_KEY+'-previous';
-export function previousSave(storage=localStorage){
- return readSave({getItem:()=>storage.getItem(backupKey)});
+export function previousSave(storage){
+ try{return decodeSave((storage??localStorage).getItem(backupKey));}catch{return null;}
 }
-export function save(s,storage=localStorage){
-
- const raw=JSON.stringify(s),prior=readSave(storage);
- if(prior){
-  try{storage.setItem(backupKey,JSON.stringify(prior));}catch{/* Prefer the active slot when space is low. */}
- }
+export function save(s,storage=localStorage,raw=encodeSave(s)){
+ const prior=storage.getItem(STORAGE_KEY);
+ // The active slot takes priority. A failed write must not displace either slot.
  storage.setItem(STORAGE_KEY,raw);
+ if(prior){
+  try{decodeSave(prior);storage.setItem(backupKey,prior);}
+  catch{return false;}
+ }
+ return true;
 }
 export function nextQuestion(state,subject,skill,level,difficulty='standard'){
  if(!CURRENCIES[subject])return 'Em hãy chọn môn học.';
