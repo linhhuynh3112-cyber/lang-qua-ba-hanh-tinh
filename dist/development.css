@@ -115,7 +115,6 @@
 .village-book p{font-size:.94rem;line-height:1.5;margin:.5rem 0}
 .village-book .button{min-height:44px;margin:4px 3px 0 0}
 .village-book .dev-hero img{height:92px}
-@media(max-width:600px){.map-info{overflow-x:auto;flex-wrap:nowrap}.map-info>*{flex-shrink:0}.map-info>span{display:none}}
 
 @media print{
  body:has(dialog[open]) #app>*:not(dialog){display:none!important}
@@ -199,13 +198,6 @@
 .route-watch select{font:inherit;color:#fff5da;background:#255449;border:1px solid #174339;min-height:44px;border-radius:5px;padding:0 .55rem}
 .route-watch header .round-button{width:44px;height:44px}
 .folk-intro small{color:#285649;font-weight:650}
-@media(max-width:1100px){
- .map-panels:has(.route-watch) .map-info{max-width:calc(100vw - 24rem);flex-wrap:wrap}
- .map-panels:has(.route-watch) .map-info span{display:none}
-}
-@media(max-width:720px){
- .map-panels:has(.route-watch) #scene-footer{display:none}
-}
 
 /* Resident conversations */
 .folk-rank,.folk-score strong,.folk-log summary,.folk-link{display:inline-flex;gap:.35rem;align-items:center}
@@ -268,7 +260,6 @@
 }
 
 /* Keep the map clear while a plot is being previewed. */
-.map-panels:has(.planner) #scene-footer{display:none}
 .game .map-panels .planner{width:min(342px,100%);padding:10px;border:2px solid #987648;border-radius:10px;box-shadow:0 4px 0 #54382066,0 10px 24px #26383f42}
 .planner header,.planner .plan-price{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0}
 .planner .plan-price .text-button{min-height:44px;font-size:.84rem}
@@ -284,9 +275,6 @@
 .planner header p{color:#e9f3d7}
 .game:has(.planner) .toast{top:22%;bottom:auto}
 .map-panels:has([data-act="plan-edit"]) .build-inspector{overflow:auto;max-height:58dvh}
-@media(max-width:1180px){
- .map-panels:has([data-act="plan-edit"]) #scene-footer{display:none}
-}
 @media(max-width:575px) and (orientation:portrait){
  .map-panels:has(.planner) #build-callout{width:100%}
  .map-panels:has([data-act="plan-edit"]) .build-inspector{max-height:38dvh}
@@ -300,7 +288,6 @@
 .nature article h3{font:700 1.3rem Georgia,serif;margin:.18rem 0}
 .nature article p,.wildlife p{line-height:1.4;margin:.3rem 0;font-size:.92rem;color:#354d4a}
 .nature article .button{margin-top:.2rem;min-height:44px}
-.map-panels:has(.wildlife) #scene-footer{display:none}
 .game .map-panels .wildlife{width:min(325px,100%);border:2px solid #99784c;padding:10px}
 .wildlife header{justify-content:space-between;border-bottom:1px solid #cebb96;padding-bottom:.35rem}
 .wildlife h2{font:700 1.3rem Georgia,serif;color:#24463d;margin:.12rem 0}

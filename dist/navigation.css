@@ -1,0 +1,156 @@
+/* Shared surfaces for setup, map controls and all dialog pages. */
+:root{
+ --pine:#154945;
+ --pine-shade:#0e3337;
+ --honey:#ffd58a;
+ --parchment:#fff8e8;
+ --edge:#d7c5a1;
+ --shade:0 3px 0 #142e3740,0 7px 16px #12262526;
+ --lake:linear-gradient(135deg,#225c58,#113745);
+}
+.game{--lacquer:var(--lake)}
+.setup-content .choice,.setup-content .button,.mayor-card,.build-card,.building-art,
+.game .build-inspector,.game .build-inspector .button,.game .build-inspector .round-button{border-radius:12px}
+.welcome-content .button{display:flex;width:min(100%,22rem);min-height:50px}
+.welcome-content .crest{height:auto;margin-bottom:1rem}
+.welcome-content .crest img{max-height:72px}
+.setup-content .choice.active{background:#d9f2e0;box-shadow:inset 0 0 0 2px #247964}
+.game .title-tile,.game .balance,.game .map-letter,.game .map-adviser,.game .hud-right>.round-button,
+.game .dock,.game .map-actions{border-radius:15px;box-shadow:var(--shade);border:1px solid #e6c381}
+.game .balance{background:var(--parchment);align-items:center;min-height:44px}
+.game .title-tile{background:var(--lake);padding:6px 12px 6px 6px;max-width:100%}
+.mayor-open{min-width:44px;min-height:44px;display:grid;place-items:center;border-radius:10px;background:#08293759}
+.game .title-tile .portrait{--size:36px;border-radius:10px}
+.game .hud-right>.round-button,.game .map-actions .round-button,.build-inspector header .round-button{width:44px;height:44px}
+.game .dock{padding:4px;bottom:max(.55rem,env(safe-area-inset-bottom));background:var(--lake);z-index:1}
+.dock .dock-button{position:relative;min-width:0;flex:1 1 0;border-radius:11px;color:#fff8e4;min-height:54px;padding:4px 1px;gap:4px;white-space:normal}
+.dock .dock-button:hover,.dock .dock-button.current{background:#ffffff21}
+.dock .dock-button[data-act=learn]{background:var(--honey);color:#3f3216}
+.dock .dock-button[data-act=learn] .icon{color:#684819}
+.dock .dock-button.pending:after{content:"";position:absolute;top:6px;right:8px;width:10px;height:10px;border:2px solid white;border-radius:100%;background:#ac421b}
+.game #scene:focus-visible{outline:3px solid var(--honey);outline-offset:-3px}
+.game :is(.dock,.map-actions,.hud,.panel-heading) button:focus-visible{
+ outline:3px solid white;outline-offset:-4px;box-shadow:inset 0 0 0 6px #0b6996
+}
+.game .map-letter{background:var(--parchment);min-height:48px;padding:5px 10px;min-width:0}
+.game .map-letter>.icon{width:21px;color:#266958}
+.game .map-adviser{background:var(--pine-shade);font-size:.86rem;margin:0}
+html:not(.expanded-map) #goal{display:flex;gap:6px;align-items:center}
+.game .map-actions{background:var(--lake);gap:2px;padding:3px}
+.game .map-actions .round-button{border:none;box-shadow:none;border-radius:11px;background:transparent;color:#fff9e8}
+.game .map-actions .round-button:hover{background:#ffffff25}
+.game .map-scale{background:none;border:none;color:var(--honey)}
+@media(min-height:481px),(orientation:portrait){
+ .game .dock{width:min(555px,calc(100% - 16px))}
+ .game .map-actions{top:52%;transform:translateY(-50%)}
+ .game .build-inspector{right:calc(max(1rem,env(safe-area-inset-right)) + 60px)}
+ .game .map-panels{bottom:calc(max(.55rem,env(safe-area-inset-bottom)) + 72px)}
+ .map-panels:has(.build-inspector){right:calc(max(.48rem,env(safe-area-inset-right)) + 56px)}
+}
+@media(max-width:575px){
+ .game .title-tile{padding:4px 7px 4px 4px}
+ .game .title-tile .portrait{--size:32px}
+ .game .title-tile p{white-space:normal}
+ .game .map-adviser{font-size:.78rem;flex:none}
+ .game .map-letter{padding:5px 8px}
+ .game .map-letter strong{font-size:.88rem}
+ .game .map-letter small{font-size:.75rem}
+ .game .dock-button{font-size:clamp(.7rem,3.05vw,.8rem)}
+}
+@media(max-width:365px){
+ .game .hud-right{flex-direction:column;align-items:flex-end}
+ .game .map-adviser .icon{display:none}
+ .panel.lesson .workbench{padding:.4rem}
+ .panel.lesson .digit-rack{grid-template-columns:repeat(auto-fit,minmax(44px,1fr))}
+}
+
+/* Use the visible part of the screen even when a keyboard pans it upwards. */
+@media screen{
+ dialog.panel{
+  --room:min(900px,calc(var(--visual-height,100dvh) - max(18px,env(safe-area-inset-top)) - max(18px,env(safe-area-inset-bottom))));
+  inset-block:var(--visual-top,0px) calc(100% - var(--visual-top,0px) - var(--visual-height,100dvh));
+  max-height:var(--room);border:2px solid #d2b47d;border-radius:20px;background:var(--parchment);
+  box-shadow:0 14px 62px #03131977;
+ }
+ dialog.panel .panel-inner{max-height:calc(var(--room) - 4px)}
+ .panel::backdrop{background:#071f2acf}
+ .panel .panel-heading{padding:.6rem .85rem;gap:.65rem;background:var(--lake);border-bottom:2px solid #deaf60}
+ .panel .panel-heading h2{color:#fff9e9;font-size:clamp(1.17rem,4vw,1.45rem);line-height:1.18;overflow-wrap:anywhere}
+ .panel .panel-heading p{color:#f9edcd;line-height:1.3}
+ .panel .panel-heading .round-button,.panel .panel-icon{
+  width:44px;height:44px;border-radius:13px;box-shadow:none;background:#ffffff14;color:var(--honey);border:1px solid #ffffff38
+ }
+ .panel .panel-heading .round-button{color:white}
+ .panel-heading [data-act=village] .icon{transform:rotate(180deg)}
+ .panel .panel-body{scroll-padding:12px;overflow-wrap:anywhere}
+ .panel :is(input[inputmode=numeric],select){min-height:44px;font-size:1rem;scroll-margin:6px}
+ .short-view .panel .panel-heading{padding:4px 10px}
+ .short-view .panel .panel-toast:not(:empty){max-height:20vh;overflow:auto;font-size:.87rem;padding:4px 10px}
+}
+.panel .button,.panel .piece-bank button,.panel .digit-rack button,.panel .garden-tiles button{
+ min-height:44px;border-radius:11px;line-height:1.25
+}
+.panel .button.primary{color:white;background:#176957;border:1px solid #105342;box-shadow:0 2px #0c443b}
+.panel .button.primary:hover:not(:disabled){background:#0c5247}
+.panel .button.primary:disabled{background:#d9ded6;color:#535e5a;border-color:#afbbaf;box-shadow:none}
+.panel .button.secondary{color:var(--pine);background:#fffdf5;border:1px solid #bba77e;box-shadow:0 2px #d7c9ac}
+.panel .button.secondary:hover:not(:disabled){background:#f2e7cd}
+.panel .button.picked,.panel .button[aria-pressed=true]{background:#d2f2dc;color:#133f35;border-color:#267458;box-shadow:inset 0 0 0 1px #267458}
+.panel .text-button,.panel .study-settings summary{min-height:44px;align-content:center}
+.village-menu .panel-body{display:grid;gap:.5rem}
+.village-summary{
+ --tint:#123936;
+ background:linear-gradient(90deg,var(--tint),#10232e44),var(--land,url("./assets/voxel-valley.webp")) center 53%/cover;
+ border-radius:13px;padding:1rem;color:white;text-shadow:0 1px 4px #17242b
+}
+.village-summary.moon{--tint:#33325c;--land:url("./assets/moon.webp")}
+.village-summary.mars{--tint:#723129;--land:url("./assets/mars.webp")}
+.village-summary small{font-weight:bold;color:#ffde9d}
+.village-summary h3{margin:.18rem 0 .4rem;font-size:1.5rem}
+.village-summary p{font-size:.86rem;font-weight:650}
+.village-link{
+ display:flex;text-align:left;align-items:center;gap:12px;padding:12px;background:#fffdf6;
+ color:var(--pine);border:1px solid var(--edge);border-radius:13px
+}
+.village-link:hover{background:#f1f4d9}
+.village-link .icon:first-child{width:42px;height:42px;padding:9px;border-radius:12px;background:#daeee2}
+.village-link:nth-child(odd) .icon:first-child{background:#ffebc0;color:#774b19}
+.village-link span{flex:1}
+.village-link small{display:block;color:#50655c;margin-top:2px}
+.coordinates{grid-template-columns:repeat(2,minmax(0,1fr))}
+.axis{display:flex;gap:4px;margin-top:.35rem}
+.axis input{min-width:0}
+.panel .axis button{width:44px;flex:none;padding:0;font-size:1.3rem}
+
+.study-home .journal-subhead{margin:.25rem 0 .65rem;font:800 1.08rem system-ui}
+.study-home .study-routes{margin-bottom:1rem}
+.study-home .study-route{
+ display:flex;align-items:center;justify-content:center;gap:7px;padding:.75rem .25rem;
+ background:#fae7bf;border:1px solid #e0bf83;border-radius:14px;font-weight:800;color:#734312
+}
+.study-home .study-route.vi{background:#dcf1e0;border-color:#a8cfb7;color:#21523e}
+.study-home .study-route.en{background:#ebe6f8;border-color:#c4b6df;color:#503b75}
+.study-route small{display:block;font-size:.79rem;font-weight:600;margin-top:3px}
+.study-home .study-route:hover{box-shadow:inset 0 0 0 2px currentColor}
+.study-home .letter{border-radius:14px;border:1px solid var(--edge);overflow:hidden;margin-bottom:.65rem}
+.lesson .answer{border-radius:12px}
+.panel.lesson .question,.panel.lesson .workbench{border:1px solid var(--edge);border-radius:14px;box-shadow:none;background:#fffdf7}
+.panel.lesson .workbench{background:#f8edd4}
+.panel .workbench input{width:100%;font-size:1.15rem;background:white;border:1px solid #8c805f}
+#number-error:empty{display:none}
+#number-error{color:#922b1c}
+.panel .digit-rack{grid-template-columns:repeat(5,minmax(44px,1fr))}
+.panel-inner>.actions{
+ flex:none;margin:0;gap:8px;justify-content:space-between;flex-wrap:nowrap;
+ background:var(--parchment);padding:.6rem .8rem .75rem;border-top:1px solid var(--edge)
+}
+.panel-inner>.actions .button{flex:1;padding:.45rem;min-width:0}
+.panel-inner>.actions .text-button{flex:1;font-size:.85rem}
+@media(max-width:575px){
+ .study-home .study-route{flex-direction:column;font-size:.88rem;gap:4px}
+ .study-route small{font-size:.72rem}
+ .study-home .panel-body{padding:.65rem}
+ .lesson .lesson-content{padding:.55rem}
+ .lesson .question{padding:.65rem}
+ .panel .workbench{padding:.6rem}
+}

@@ -1,40 +1,11 @@
-/* Forge-built frames, lacquered wood and brass fittings across village panels. */
-.panel {
- --rim:#202537; --metal:#464d60; --brass:#efbc69; --gem:#8ce5cc;
- border:3px solid var(--rim); border-radius:2px;
- box-shadow:0 0 0 2px #a29781,0 5px 0 2px #252538,0 18px 55px #16132788;
- background:#f4e8cd;
-}
-.panel::backdrop { background:#161623a8 }
-.panel-heading {
- position:relative; padding:.7rem .9rem; gap:.8rem;
- background:linear-gradient(90deg,#0000 55%,#1c1e30a8),repeating-linear-gradient(0deg,#33384b 0 15px,#373d50 15px 17px,#282d40 17px 19px);
- border-bottom:3px solid #ba8c49; box-shadow:inset 0 3px #596173,inset 0 -2px #141b30;
-}
-.panel-heading::before,.panel-heading::after { content:"";position:absolute;bottom:4px;left:4px;width:4px;height:4px;background:#f4cb85;box-shadow:1px 1px #694a36;pointer-events:none }
-.panel-heading::after { left:auto;right:4px }
 .panel-heading h2,.panel .story-art h3,.panel .field-hub h3,.panel.field-page article h3 {
  font-family:"Trebuchet MS",system-ui,sans-serif;font-weight:900;letter-spacing:-.035em;line-height:1.16;
 }
-.panel-heading h2 { color:#fff2d2;text-shadow:0 2px #151a29 }
-.panel-heading .panel-icon {
- width:42px;height:42px; border:2px solid #181c2a;border-radius:0;color:#ffe6a4;
- background:linear-gradient(135deg,#956533,#654626 49%,#503421 50%);
- box-shadow:inset 2px 2px #d8aa61,inset -2px -2px #5a341d;
-}
-.panel .panel-heading .round-button {min-width:44px;height:44px;border:2px solid #171c28;border-radius:1px;color:#fff3d6;background:#42495a;box-shadow:inset 2px 2px #72788a,inset -2px -3px #292f40}
-.panel .button.primary,.panel .button.secondary,.panel .piece-bank button,.panel .digit-rack button,.panel .garden-tiles button {
- border-radius:1px;border:2px solid var(--edge,#785a3d);min-height:44px;line-height:1.25;
- box-shadow:inset 2px 2px var(--shine,#fff6da),inset -2px -3px var(--shade,#c6a879),0 2px var(--edge,#785a3d);
-}
-.panel .button.primary {--shine:#9aefd2;--shade:#17745a;--edge:#204a41;background:linear-gradient(#42aa81,#278864);color:#fff;text-shadow:0 1px 2px #153f33;font-weight:800}
-.panel .button.primary:hover:not(:disabled) {background:#247e61}
-.panel .button.secondary,.panel .piece-bank button,.panel .digit-rack button {background:#f6e5bc;color:#392e2b}
 .panel button:focus-visible,.panel summary:focus-visible {outline:3px solid #1676b4;outline-offset:1px}
 .panel .button:active:not(:disabled),.quest-link:active,.panel .digit-rack button:active:not(:disabled) {transform:translateY(2px)}
 .panel .button.primary:disabled {background:#d1d0c6;color:#505452;border-color:#969789;box-shadow:none;text-shadow:none}
 .quest-board .panel-body {background:#292d3c;padding:.8rem}
-.panel .field-hub,.panel .letter,.panel .study-route {border:2px solid #45382f;border-radius:1px}
+.panel .field-hub,.panel .letter {border:2px solid #45382f;border-radius:1px}
 .panel .quest-feature {position:relative;isolation:isolate;overflow:hidden;padding:clamp(1rem,3vw,2rem);padding-right:31%;color:#fff6df;
  background:linear-gradient(90deg,#152d34 4%,#152c31f0 41%,#252c3599 76%),var(--field-art) 70% center/cover;
  border:2px solid #d29d54;box-shadow:inset 0 3px #efd49c66,inset 0 -4px #4e3d2e}
@@ -80,11 +51,6 @@
  .lesson .learn-actions .button {min-height:46px}
 }
 @media(prefers-reduced-motion:reduce){.panel button:active{transform:none}}
-.quest-board .panel-heading,.field-page .panel-heading {
- background:linear-gradient(90deg,#32263755,#422f3300 65%,#30253188),repeating-linear-gradient(0deg,#583d39 0 13px,#68483c 13px 15px,#463237 15px 18px);
- box-shadow:inset 0 3px #987056,inset 0 -2px #382634;
-}
-.panel .button.primary {background:linear-gradient(#257854,#216b50)}
 .map-adviser{display:flex;align-items:center;gap:5px;min-height:44px;margin-top:3px;border:2px solid #806745;background:#263d49;color:#fff1c8;padding:4px 9px;font-weight:700;cursor:pointer}.map-adviser .icon{width:18px}
 .puzzle-card h3{margin:.35rem 0;color:#365240}.puzzle-card blockquote{white-space:pre-line;background:#f8eaca;border-left:4px solid #b57c43;padding:.75rem;line-height:1.65}
 .puzzle-lock{display:flex;gap:.35rem;margin:.6rem 0}.puzzle-lock b{padding:.5rem;min-width:2.5rem;text-align:center;color:#fff2c4;background:#354456;border-bottom:3px solid #ad8754}
@@ -97,7 +63,6 @@
  .build-inspector.compact-plot>:not(header):not(.plot-toggle){display:none}
  .game .build-inspector{max-height:46dvh;overflow:auto;overscroll-behavior:contain}
  .game .map-actions .round-button,.build-inspector header .round-button{height:44px;width:44px}
- .map-info .text-button{min-height:44px}
 }
 .flower-fair .fair-scene{padding:16px 7%;background:linear-gradient(165deg,#284c50,#268f92 64%,#f6c469 65%,#efad5d);border-bottom:4px solid #845b38;color:#fff3cf;font-size:2.5rem;border-radius:6px}.flower-fair button{min-height:46px;margin:3px}.flower-fair blockquote{margin:12px 0;padding:12px 16px;background:#fff0cc;border-left:5px solid #b97732;color:#3d352a}.flower-fair small{display:block;margin-top:.65rem}
 .quest-section{margin-top:.65rem;border:1px solid #59616c;background:#323744;color:#fff0d0}.quest-section>summary{cursor:pointer;min-height:48px;align-content:center;padding:0 .8rem;font-weight:750}.quest-section[open]>summary{color:#ffdb91}.quest-section .quest-paths{margin:0;padding:0 .45rem .55rem}.quest-feature[data-place=flowerFair]{--landmark:url('./assets/blocks/sampan.webp')}
@@ -106,7 +71,6 @@
 .fair-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;list-style:none;margin:0;padding:0;background:#203a3e}.fair-steps li{display:flex;align-items:center;justify-content:center;gap:.4rem;min-height:43px;padding:.2rem;color:#f6ebcc;background:#3b5056;font-weight:bold}.fair-steps b{font-size:.85rem}.fair-steps .done{background:#28584e}.fair-steps [aria-current]{color:#342a22;background:#ffce76}.fair-work{padding:.8rem clamp(.75rem,3vw,1.4rem) 1.4rem}.fair-work h3{font-size:1.4rem;margin:.15rem 0 .65rem}.fair-work p{line-height:1.5}.fair-work .button{min-height:48px}.field-props summary:focus-visible,.quest-section summary:focus-visible{outline:3px solid #93efff;outline-offset:2px}
 @media(max-width:500px){.fair-work .button{display:block;width:100%;margin:.5rem 0}.fair-steps li{font-size:.88rem}.field-props{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}.panel .field-props summary{padding:.2rem;min-height:48px;align-content:center}.panel .quest-section .quest-link{min-height:48px}}
 .map-scale{display:grid;place-items:center;align-self:center;min-height:22px;background:#203d43;color:#ffedbb;border:1px solid #d1aa68;border-radius:4px;font:700 .8rem/1 system-ui;font-variant-numeric:tabular-nums;pointer-events:none}
-@media(min-width:576px) and (max-width:1490px) and (min-height:481px){.map-panels .map-info{bottom:calc(max(1rem,env(safe-area-inset-bottom)) + 76px)}}
 @media(max-height:480px) and (orientation:landscape){.map-scale{display:none}}
 .garden-steps [aria-current]{box-shadow:inset 0 -3px #9c651f}.field-stage.garden .source{border:2px solid #aee9dd;border-radius:4px;box-shadow:0 3px 0 #264841;font-weight:750}.field-stage.garden .plot span{display:inline-block;border:1px solid #ebd397;background:#304a38}.field-stage.garden .channels i{box-shadow:inset 0 -2px #295a5a70}
 .village-memory{margin:.65rem 0;padding:.8rem 1rem;border-left:4px solid #e4ad59;background:#243e40;color:#fff2cf}.village-memory strong{color:#ffda89}.village-memory p{margin:.35rem 0 .6rem;line-height:1.45}
