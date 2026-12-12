@@ -1,10 +1,10 @@
 # Tiến độ phát triển
 
-**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #37](https://github.com/linhhuynh3112-cyber/lang-trang/commit/cda5f48a1edb556a2aebcf6a24c90d279442848e)
+**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #38](https://github.com/linhhuynh3112-cyber/lang-trang/commit/b99a63d432a2e2585405103e3d0ee9bc645a6fed)
 
-**Mục 36 · PWA và chơi ngoại tuyến** đang chờ duyệt trên [nhánh codex/lang-trang-offline](https://github.com/linhhuynh3112-cyber/lang-trang/pulls?q=is%3Apr+head%3Acodex%2Flang-trang-offline). Sau khi GitHub xác nhận hợp nhất, chuyển sang [mục 37 · Chuyển đổi hệ thống đồ họa 3D](ROADMAP.md).
+**Mục 37 · Chuyển đổi hệ thống đồ họa 3D** đang chờ duyệt trong [PR #39](https://github.com/linhhuynh3112-cyber/lang-trang/pull/39). Sau khi GitHub xác nhận hợp nhất, chuyển sang [mục 38 · Kiểm thử dài hạn, cân bằng và hoàn thiện](ROADMAP.md).
 
-[PR #15](https://github.com/linhhuynh3112-cyber/lang-trang/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất 21 PR riêng cho các mục 15–35. [PR #21](https://github.com/linhhuynh3112-cyber/lang-trang/pull/21) chỉ bổ sung tài liệu bàn giao.
+[PR #15](https://github.com/linhhuynh3112-cyber/lang-trang/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất 22 PR riêng cho các mục 15–36. [PR #21](https://github.com/linhhuynh3112-cyber/lang-trang/pull/21) chỉ bổ sung tài liệu bàn giao.
 
 | Mục | PR đã hợp nhất | Phạm vi đã đưa vào main | Điểm cần nhớ |
 |---|---|---|---|
@@ -29,8 +29,45 @@
 | 33 | [#35](https://github.com/linhhuynh3112-cyber/lang-trang/pull/35) | Thanh điều hướng, bảng Làng em, nhập số và điều khiển bằng bàn phím. | Chữ số chưa nộp chỉ giữ khi đang làm bài. |
 | 34 | [#36](https://github.com/linhhuynh3112-cyber/lang-trang/pull/36) | Nhạc nền và tiếng môi trường theo cảnh, âm lượng riêng cho bốn kênh. | Cài đặt âm thanh ở từng trình duyệt. Khi mở lại, chạm hoặc nhấn phím để phát nhạc. |
 | 35 | [#37](https://github.com/linhhuynh3112-cyber/lang-trang/pull/37) | Báo cáo phụ huynh theo ngày, môn và kỹ năng, nhật ký và in. | Giữ tối đa 300 câu trên máy. |
+| 36 | [#38](https://github.com/linhhuynh3112-cyber/lang-trang/pull/38) | Đổi tên thành Làng Trạng, cài ứng dụng, chơi và cập nhật ngoại tuyến. | Chờ báo sẵn sàng ở địa chỉ mới trước khi ngắt mạng. |
 
-## Mục 36 trên nhánh chờ duyệt
+## Mục 37 trên nhánh chờ duyệt
+
+- [Bản đồ chơi chính](docs/lang-3d.jpg) và làng bạn mặc định dùng WebGL. Từ Trái Đất qua Mặt Trăng đến [Sao Hỏa](docs/sao-hoa-3d.jpg), kéo để khám phá cả làng. Chạm nút xoay hoặc nhấn Q, E để đổi hướng theo góc 90°. Cửa, mũi tên quy hoạch và vùng chọn xoay cùng cảnh. Khi chạm chọn, game so độ sâu của mặt đất, công trình và nhân vật.
+- Dựng địa hình, sông, cây, ruộng, cầu và 15 loại công trình theo ô thật. Cư dân có tư thế đi, làm việc, ăn và ngủ. Giữ lịch sinh hoạt, [theo chân](docs/theo-chan-3d.jpg), xe hàng, tiến độ xây, ca sản xuất và tiểu phẩm ở sân chung. Nước và cây chuyển động theo thời gian. Ánh sáng, bóng đổ và đèn đổi theo buổi. Góc nhìn và mô hình chỉ phục vụ hiển thị, không ghi thêm dữ liệu vào làng.
+- Từ một công trình, chọn **Vào trong** rồi kéo ngang hoặc dùng phím trái, phải. [Bàn thủ công](docs/phong-3d.jpg) trong 13 loại phòng thay đổi theo từng bước lắp đèn, cờ và bồn hoa. Ra ngoài khi chưa đặt đồ giữ nguyên bản lưu. Giao diện, dấu nhiệm vụ, kính quan sát, một số hiệu ứng và tranh minh họa vẫn là 2D.
+- Chọn **Làng em → [Sa bàn 3D](docs/sa-ban-3d.jpg)**. Lối vào cuối Sổ làng vẫn dùng được. Bản cũ vẽ khối bằng Canvas 2D, xoay từng góc vuông. Giờ em có thể kéo để xoay và nghiêng, phóng tới 300%, chọn cả mái nhà rồi bấm **Đến ô này**. Trên bản đồ, em có thể vào nhà hoặc theo chân cư dân như trước.
+- Với làng Người ở thung lũng Trái Đất, hạt giống 82, chọn (1, −1) để xem Lều kể chuyện. Bản lưu thiếu lịch sử ở cùng bố cục có [Trường làng](docs/truong-lang-3d.jpg) tại đó. Danh sách cho chọn cả công trình ngoài khung hiện tại. Có thể dùng phím mũi tên, Q, E, +, −, Home, Enter hoặc Escape. Chọn số phần trăm để trở lại ô và góc ban đầu.
+- Riêng sa bàn hiển thị 11 × 11 ô và giản lược kiến trúc để dễ tìm công trình. Hai cách vẽ sa bàn dùng chung hình học. Sa bàn chỉ vẽ khi có thay đổi, giảm độ phân giải lúc kéo và trả lại khi thả. Đóng sa bàn nếu thẻ khác cập nhật làng.
+- Khi không tạo được WebGL hoặc mất ngữ cảnh, game chuyển về Canvas 2D và minh họa phòng bằng SVG. Chọn **Cài đặt → Độ mượt bản đồ → Tiết kiệm** để dùng 2D. Đã đồng bộ danh sách ngoại tuyến.
+
+### Kiểm thử mục 37
+
+- Linux, Node.js 22.24.0, `npm test` đạt 248/248 so với 233/233 trên main. [Mười bài về thế giới 3D](checks/world-3d.test.js) kiểm tra phép chiếu, vùng chọn, chuyển động, hoạt cảnh, quy hoạch, nội thất và dữ liệu lưu. [Năm bài về sa bàn](checks/model.test.js) kiểm tra ba hành tinh, bốn địa hình, rìa làng mở rộng, 15 loại công trình, góc nhìn, che khuất và bản lưu. Đạt `node checks/offline.mjs --check`, `git diff --check` và `git diff --cached --check`.
+- [Kịch bản bản đồ](tools/world-smoke.mjs) chạy ngoại tuyến trên hai cỡ màn hình. Chạm và nhấp mái trường, xoay bản đồ, đổi hướng trong phòng, lắp ba món, mất WebGL giữa chừng, thử trang trí rồi hủy, kéo, chụm, theo cư dân, đổi giờ, thăm làng bạn và chuyển chế độ vẽ. Kiểm tra tải lại sau khi đặt cờ và xem cả ba hành tinh. Bản lưu trước khi đặt đồ giữ nguyên từng byte. Sau khi đặt, ví, kho, câu đang làm và danh sách thưởng giữ nguyên.
+- [Kịch bản sa bàn](tools/model-smoke.mjs) trên Chromium 158 và Playwright Core 1.66.0, mô phỏng 390 × 844 và 768 × 1024, giảm chuyển động ở cỡ lớn. Thử chuột, bàn phím, cảm ứng, kéo, chụm, chọn trường từ bốn phía, vào phòng, theo chân, đổi buổi, quay lại và đóng. Kiểm tra mất WebGL khi phóng 200%, từ chối cấp WebGL, chế độ tiết kiệm, hai thẻ, ba hành tinh và tải lại ngoại tuyến. So khớp chuỗi dữ liệu lưu, gồm câu Toán dở, 28 vàng, 20 năng lượng, 8 điểm ngoại giao và kho chung. Chạy lại [điều hướng](tools/navigation-smoke.mjs), [âm thanh](tools/audio-smoke.mjs) và [cập nhật ngoại tuyến](tools/offline-smoke.mjs).
+- [Đo bản đồ chơi](tools/world-benchmark.mjs) cùng cảnh thung lũng, hạt giống địa hình 82, nắng sáng, phóng 135%, một điểm ảnh cho mỗi pixel CSS. So sánh hai cách thể hiện cùng làng. Kéo ngang 13 khung, bỏ bốn khung đầu, lấy trung vị thời gian vẽ và đọc một điểm ảnh mỗi lớp. Kết quả trên Chromium dùng SwiftShader chỉ có ý nghĩa trên máy thử, chưa đo FPS trên điện thoại.
+
+| Bản đồ | CPU mô phỏng | WebGL (ms) | Canvas 2D (ms) |
+|---|---|---:|---:|
+| 390 × 844 | Bình thường | 38,1 | 128,5 |
+| 768 × 1024 | Bình thường | 59,6 | 230,1 |
+| 390 × 844 | Chậm 4 lần | 52,3 | 147,9 |
+
+- [So sánh hai cách vẽ sa bàn](tools/model-benchmark.mjs) với cùng hình học, camera và số điểm ảnh ở làng trên, tâm (−2, −2). Mỗi dòng đo 21 góc, bỏ bốn lần đầu rồi lấy trung vị thời gian vẽ và đọc lại một điểm ảnh. Cột cuối đo riêng thời gian tìm ô. Cả 126 lần đều xác định được mái trường.
+
+| Khung vẽ | CPU mô phỏng | Phóng | WebGL (ms) | Canvas 2D (ms) | Tìm ô (ms) |
+|---|---|---|---:|---:|---:|
+| 376 × 312 | Bình thường | 100% | 5,8 | 5,3 | 0,3 |
+| 376 × 312 | Bình thường | 200% | 6,3 | 9,4 | 0,3 |
+| 732 × 492 | Bình thường | 100% | 7,6 | 11,3 | 0,4 |
+| 732 × 492 | Bình thường | 200% | 12,1 | 23,5 | 0,3 |
+| 376 × 312 | Chậm 4 lần | 100% | 7,6 | 23,2 | 1,1 |
+| 376 × 312 | Chậm 4 lần | 200% | 8,4 | 42,4 | 0,9 |
+
+- Ở 100%, cả hai cách vẽ giữ vị trí công trình, bản nhẹ có mép răng cưa rõ hơn. Tại góc 45°, tỷ lệ điểm ảnh có ít nhất một kênh màu hoặc độ trong suốt lệch trên 24/255 là 7,29% ở khung nhỏ và 4,78% ở khung lớn, tính trên các điểm có hình. Dùng WebGL qua SwiftShader trên Linux, chưa đo GPU điện thoại. Thời gian trên không gồm tạo hình ban đầu, biên dịch shader hay hiển thị màn hình. Chưa đo FPS, pin và nhiệt trên máy yếu thật, chưa thử iOS, Android hoặc với học sinh. Phép đo sa bàn và bản đồ chơi dùng cảnh khác nhau. Tiếp tục đối chiếu trên máy thật ở mục 38.
+
+## Mục 36 đã hợp nhất
 
 - Đổi tên thành **[Làng Trạng](docs/lang-trang.jpg)** ở màn hình đầu, tiêu đề, ứng dụng và bản in của phụ huynh. Kho đã chuyển sang [lang-trang](https://github.com/linhhuynh3112-cyber/lang-trang) trong lúc làm mục 36. Cập nhật đường dẫn Pages trong tài liệu. Giữ khóa lưu cũ, lịch sử, luật thưởng và kho chung.
 - Mở **Cài đặt → [Chơi ngoại tuyến](docs/choi-ngoai-tuyen.jpg)** hoặc xem ngay khi bắt đầu. Đợi tín hiệu sẵn sàng, ngắt mạng, đóng rồi mở lại game. Có thể cài bằng nút của trình duyệt nếu được hỗ trợ. Xem [cách cài và sao lưu](README.md#cài-làng-trạng-và-chơi-ngoại-tuyến).

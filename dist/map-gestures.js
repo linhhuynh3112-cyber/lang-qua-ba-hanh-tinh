@@ -1,5 +1,9 @@
+import {offset} from './world-geometry.js';
 // Convert the gesture midpoint to map coordinates using the camera projection.
 export function bindMapGestures(scene,canvas){
+ // A tap may open a panel at the same point. Suppress a second, synthetic
+ // click on whichever action appeared under the user's finger.
+ canvas.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault();},{passive:false});
  const contacts=new Map();
  let start,dragged=false;
  const point=e=>{const r=canvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
@@ -8,8 +12,8 @@ export function bindMapGestures(scene,canvas){
   return {x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,span:Math.hypot(a[0]-b[0],a[1]-b[1])};
  }
  function begin(){
-  const p=geometry(),u=scene.unit(),dx=(p.x-scene.width*.49)/u,dy=2*(p.y-scene.height*.49)/u;
-  start={...p,zoom:scene.zoom,wx:scene.cx+dx+dy,wy:scene.cy-dx+dy};
+  const p=geometry(),[dx,dy]=offset(scene,p.x,p.y);
+  start={...p,zoom:scene.zoom,wx:scene.cx+dx,wy:scene.cy+dy};
  }
  canvas.addEventListener('pointerdown',e=>{
   if(!scene.v||contacts.size>=2)return;
@@ -25,8 +29,8 @@ export function bindMapGestures(scene,canvas){
    scene.zoom=Math.max(.48,Math.min(2.7,start.zoom*p.span/start.span));
   }else if(!dragged&&Math.abs(p.x-start.x)+Math.abs(p.y-start.y)>9){dragged=true;scene.onManualPan?.();}
   if(!dragged)return;
-  const u=scene.unit(),dx=(p.x-scene.width*.49)/u,dy=2*(p.y-scene.height*.49)/u;
-  scene.cx=start.wx-dx-dy;scene.cy=start.wy+dx-dy;scene.limit();
+  const [dx,dy]=offset(scene,p.x,p.y);
+  scene.cx=start.wx-dx;scene.cy=start.wy-dy;scene.limit();
  });
  function finish(e){
   if(!contacts.delete(e.pointerId))return;

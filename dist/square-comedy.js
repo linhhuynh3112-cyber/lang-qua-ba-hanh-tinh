@@ -13,7 +13,7 @@ export const skits={
  drum:{words:['Trống hội biết cạp','Đánh thử một tiếng','Trống kêu “cạp”! Thì ra có bạn vịt đứng sau nhại từng nhịp.'],role:'trader',prop:'drum'},
  carrot:{words:['Củ cà rốt khổng lồ','Cùng bác nhổ nào','Bác ngồi phịch xuống. Dưới chùm lá to đùng là một củ bé bằng ngón tay!'],role:'farmer',prop:'carrot'}
 };
-const patterns={
+export const patterns={
  duck:['     yy ','    yyky','    yyoo',' yyyyy  ','  yyyy  ','   o o  '],
  frog:[' g  g ',' kggk ','ggllgg',' gggg ','gg  gg'],
  hat:['   s   ','  ssS  ',' sssSS ','ssssSSS','SSSSSSS'],
@@ -27,7 +27,7 @@ const patterns={
  carrot:[' g g ','  gg ','  oo ','  o  '],
  book:['ww  ww','wswwsw','wswwsw',' bbbb ']
 };
-const palette={y:'#fff086',k:'#2c303c',o:'#fa8d39',g:'#65a552',l:'#caf283',s:'#f4cc7c',S:'#cd935c',b:'#78503e',w:'#fff3d8',t:'#56b6af'};
+export const palette={y:'#fff086',k:'#2c303c',o:'#fa8d39',g:'#65a552',l:'#caf283',s:'#f4cc7c',S:'#cd935c',b:'#78503e',w:'#fff3d8',t:'#56b6af'};
 function stamp(c,name,x,y,scale=1){
  const rows=patterns[name],size=2*scale;
  for(let j=0;j<rows.length;j++)for(let i=0;i<rows[j].length;i++){

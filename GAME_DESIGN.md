@@ -34,6 +34,7 @@ Khi triển khai mục 24, kiểm tra nơi dùng từng chỉ số. Tên mới t
 ## Cảm giác chơi hướng tới
 
 - Mỗi lần quay lại có một việc dễ hiểu và có ích. Ưu tiên lời hẹn, vụ mùa và dự án còn dang dở. Tránh tạo áp lực mất tiến độ vì trẻ nghỉ chơi.
-- Bản đồ phối cảnh nghiêng dùng Canvas 2D. Kiểm tra lớp trước sau, bóng sát chân, mặt nước, độ rõ ban đêm và vùng chạm. Thử cả khi phóng gần và thu xa.
+- Bản đồ làng mình và làng bạn dùng WebGL với góc nhìn nghiêng, xoay theo bốn hướng. Dựng cảnh quanh vị trí đang xem. Tọa độ ô, lối đi, lịch cư dân và quy tắc đặt đồ trong phòng dùng chung với bản 2D dự phòng. Kiểm tra lớp trước sau, bóng sát chân, mặt nước, độ rõ ban đêm và vùng chạm. Thử cả khi phóng gần và thu xa.
+- Giữ chữ và dấu chỉ dẫn ở lớp 2D để dễ đọc. Người được theo chân cần nhìn thấy rõ cả khi đi khuất sau mái nhà. Sa bàn cho xoay và nghiêng tự do trong phạm vi 11 × 11 ô.
 - Dùng tiếng Việt ngắn, cụ thể. Thay lời nhắc chung chung bằng hành động có đích, chẳng hạn “Mang hai giỏ rau đến sân chung”. Hỗ trợ trẻ muốn xem từng bước và giảm chuyển động.
 - Đánh giá bằng việc trẻ có thể tự hoàn thành và kể lại kết quả. Chỉ ghi nhận quan sát thực tế khi đã có người chơi thử.
