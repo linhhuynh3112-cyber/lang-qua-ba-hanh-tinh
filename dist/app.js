@@ -50,6 +50,7 @@ let turn=0;
 import {describeDay} from './resident-routines.js';
 import {breadPanel} from './bread-panel.js';
 import {moveBread} from './bread-routes.js';
+import {seedPanel,openSeed} from './seed-story.js';
 import {observe} from './wildlife.js';
 import {notebook,paintNotebook,watchCard} from './wildlife-view.js';
 import {greeting,household,changeVillage,villageBook} from './commons.js';
@@ -367,6 +368,7 @@ function syncGame(reset){
   document.querySelector('#goal').innerHTML=button('advice-plot','<span><small>Việc em đã hẹn</small><strong>'+goal+'</strong></span>','map-letter',v.promise);
  }
  document.querySelector('#goal').insertAdjacentHTML('beforeend',button('adviser',icon('people')+' Trợ lý Mây','map-adviser'));
+ scene.seedFlowers=state.seedStory===3;
  scene.duoLights=state.active===state.origin&&state.duoWins?duoRound(state.seed,state.duoWins-1).order:null;
  scene.fairColour=state.active===state.origin&&state.flowerFair?.step===3?flowers[field(state).beds[state.flowerFair.bed]][2]:null;scene.festivalSeed=state.seed;scene.festivalLights=state.active===state.origin?(state.puzzleStage||0):0;
  const residents=Object.values(v.buildings).filter(b=>b.type==='house').reduce((n,b)=>n+capacity(b,state.race),0);
@@ -431,6 +433,7 @@ function renderDialog(){
    <div class="model-actions">${button('turn-model','Xoay trái','button secondary','3')}${button('commons','Sổ làng','button secondary')}${button('turn-model','Xoay phải','button secondary','1')}</div>`}),
   'shift-report':()=>scene.receipt?report(scene.receipt,activeVillage(state),type=>getBuildName(type,state.race),button):economyPanel(),
   commons:()=>villageBook(state,button),
+  seeds:()=>seedPanel(state,button,sphere),
   nature:()=>notebook(activeVillage(state),button),
   'bread-routes':()=>breadPanel(state,button),
   cart:()=>cartPanel(state,cartSelected),
@@ -673,7 +676,7 @@ function renderCallout(){
  if(scene.watch){
   const w=scene.watch;
   w.site=scene.traces[w.index];w.weather=null;
-  el.innerHTML=watchCard(w.site,button,round);
+  el.innerHTML=watchCard(w.site,button,round,!state.seedIslands?.includes(state.active));
   w.note=el.querySelector('.animal-note');
   if(w.preview&&w.site.found)el.querySelector('select').value=w.preview;
   announce.textContent=w.site.found?w.site.name:w.site.clue+' Nhấn Enter để quan sát.';
@@ -958,7 +961,7 @@ function adviserPanel(){
 function questPanel(){
  const job=fieldJob(state),destination=job?.place||'archive',story=villageStory(state);
  const groups=[
-  ['Khám phá trong làng',[['nature','Sổ tay thiên nhiên','','leaf'],['field-go','Bếp bánh','cake','market'],['field-go','Vườn bướm','garden','leaf'],['flowerFair','Ghe bánh đi hội hoa','','boat'],['trail','Mật mã cổng đình','','spark']]],
+  ['Khám phá trong làng',[['seeds','Bí mật của ba hạt giống','','planet'],['nature','Sổ tay thiên nhiên','','leaf'],['field-go','Bếp bánh','cake','market'],['field-go','Vườn bướm','garden','leaf'],['flowerFair','Ghe bánh đi hội hoa','','boat'],['trail','Mật mã cổng đình','','spark']]],
   ['Quản lý làng',[['development','Phát triển làng','','flag'],['economy','Sinh hoạt & kinh tế','','coin'],['adviser','Hỏi trợ lý Mây','','people']]],
   ['Hội làng và nhật ký',[['neighbours','Hội làng','','people'],['square-show','Chuyện cười sân làng','','spark'],['archive','Chuyện làng & thành tựu','','flag'],['journal','Nhật ký & tủ đồ','','journal']]]
  ];
@@ -1144,6 +1147,18 @@ const menuActions={
  'turn-model':v=>{turn=(turn+Number(v))%4;renderDialog();},
  room:()=>show('room'),
  'review-skill':value=>{const [subject,id]=value.split('/');ask(subject,id,true);},
+ seeds:()=>show('seeds'),
+ 'open-seed':token=>transact(s=>openSeed(s,token),()=>{
+  if(layer==='seeds')show('seeds');
+  sound(state.seedStory===3?'festival':'good');
+ }),
+ 'seed-travel':p=>transact(s=>{
+  if(!Object.hasOwn(s.worlds,p)||s.active===p)return 'Em hãy chọn lại làng.';
+  s.active=p;
+ },()=>{syncGame(true);if(layer==='seeds')show('seeds');}),
+ 'seed-view':()=>{
+  close();cancelPlan();scene.cx=-1;scene.cy=0;scene.zoom=2.5;
+ },
  nature:()=>show('nature'),
  survey:value=>followTrace(Number(value)),
  observe:inspectTrace,

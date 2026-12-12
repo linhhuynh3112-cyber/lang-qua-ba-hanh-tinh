@@ -1,10 +1,10 @@
 # Tiến độ phát triển
 
-**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #27](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/commit/14d1571327b60686bb995885998d55acca565e84)
+**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #28](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/commit/3297010b6521d3a61b87b9293fbd1f7ee32e1ea2)
 
-**Mục 26 · Khám phá bản đồ, động vật và hệ sinh thái** đang chờ duyệt trên [nhánh codex/wildlife-trails](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pulls?q=is%3Apr+head%3Acodex%2Fwildlife-trails). Khi GitHub xác nhận hợp nhất, chuyển sang [mục 27 · Cốt truyện “Bí mật của ba hạt giống”](ROADMAP.md).
+**Mục 27 · Cốt truyện “Bí mật của ba hạt giống”** đang chờ duyệt trên [nhánh codex/three-seeds](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pulls?q=is%3Apr+head%3Acodex%2Fthree-seeds). Khi GitHub xác nhận hợp nhất, chuyển sang [mục 28 · Tích hợp kiến thức vào tình huống chơi](ROADMAP.md).
 
-[PR #15](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất 11 PR riêng cho các mục 15–25. [PR #21](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/21) chỉ bổ sung tài liệu bàn giao.
+[PR #15](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất 12 PR riêng cho các mục 15–26. [PR #21](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/21) chỉ bổ sung tài liệu bàn giao.
 
 | Mục | PR đã hợp nhất | Phạm vi đã đưa vào main | Điểm cần nhớ |
 |---|---|---|---|
@@ -19,8 +19,22 @@
 | 23 | [#25](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/25) | Xe bánh, sức chứa, đổi tuyến, giao cho trường, chợ hoặc làng khác. | Xe giữ chỗ tại kho gốc. Chỉ thanh toán khi người chơi xác nhận giao. |
 | 24 | [#26](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/26) | Cây công nghệ 12 mốc, bốn phát minh và thay đổi trong làng. | Giữ tám thời kỳ nền, bốn cấp kỹ thuật và các điều kiện dự án. |
 | 25 | [#27](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/27) | Xem trước, chuyển, xoay và trang trí công trình. | Công trình đầu làng giữ vị trí. Kiểm tra đường đi và lối vào trước khi xác nhận. |
+| 26 | [#28](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/28) | Theo dấu, quan sát con vật và ghi sổ tay theo địa hình từng làng. | Giữ thứ tự địa điểm cũ. Quan sát một nơi là đủ để tìm hạt tại làng đó. |
 
-## Mục 26 trên nhánh chờ duyệt
+## Mục 27 trên nhánh chờ duyệt
+
+- Mở **Nhiệm vụ → Bí mật của ba hạt giống** hoặc **Sổ làng → Mở hộp của bà Thu**. Ở làng Người trên Trái Đất, thung lũng, hạt giống 82, chọn **Theo dấu trên bản đồ** đến rặng cây (−4, 2). Chọn **Quan sát → Đọc manh mối**. Thử Sóng nước để xem gợi ý rồi chọn [Chiếc lá](docs/manh-moi-hat-la.jpg). Đọc thư trong ngăn Hạt Lá.
+- Tải lại và mở **Sổ làng → Tiếp tục tìm hạt**. Nếu làng chưa thể đi tiếp, xem điều kiện lên Kỷ nguyên liên hành tinh. Lập làng vẫn cần trả phí và phải xây ba công trình ở làng thứ hai trước khi lập làng thứ ba. Có thể đi theo thứ tự bất kỳ. Trên Mặt Trăng, tìm vòng sóng và chọn Sóng nước. Trên Sao Hỏa, tìm vệt đuôi và chọn Mặt trời. Mỗi nơi chỉ cần một dấu đã quan sát, kể cả dấu khác gợi ý hoặc dấu trong sổ cũ.
+- Sau hạt cuối, đọc [Lời hẹn của ba làng](docs/loi-hen-ba-lang.jpg) rồi chọn **Ra sân ngắm hoa**. [Chậu hoa ba màu](docs/hoa-ba-mau.jpg) xuất hiện tại sân chung đầu tiên của mỗi làng. Đây là kỷ vật trang trí, không chiếm ô xây dựng. Có thể xem lại thư và hoa cả khi ngoại tuyến. Trả lời sai, mở lại và xem kết thúc không tiêu lượt, đổi ví hoặc kho.
+- Bản thử đã lưu số hạt và thứ tự hành tinh. Truyện dùng lại `foundSites`, `seedIslands` và `seedStory`. Không cần chuyển đổi dữ liệu. Làng cũ có đủ ba hạt thấy ngay kết thúc. Vị trí cuộn trang và gợi ý sau khi chọn sai chỉ hiện trong phiên.
+
+### Kiểm thử mục 27
+
+- Node.js 22.24.0 trên Linux, `npm test` đạt 169/169, so với 162/162 trên main. [7 bài mới](checks/seed-story.test.js) kiểm tra ba hành tinh, bốn địa hình, sáu thứ tự đi, tải lại sau từng manh mối và lá thư, chọn sai, nhấn lặp, phiên cũ, thiếu tài nguyên, điều kiện lập làng, dữ liệu hỏng và khôi phục. Đạt `node checks/offline.mjs --check`, `git diff --check` và `git diff --cached --check`.
+- Chromium 158 trên Linux mô phỏng 390 × 844 và 768 × 1024, giảm chuyển động ở cỡ lớn. Thử chuột, bàn phím, cảm ứng, kéo, thu phóng, chọn ô, theo chân, đổi buổi, hủy quan sát, tải lại khi mới có dấu và khi có một hạt. Thử làng cũ tại (2, 2), điều kiện thời kỳ, lập làng trên Mặt Trăng và mở bảng xây dựng khi còn thiếu ba công trình.
+- Dùng bản lưu thử đã mở ba làng để đi từ Trái Đất đến Mặt Trăng rồi Sao Hỏa. Thử chọn sai, nhấn đúp, hai thẻ cùng mở ngăn cuối, ngắm hoa, tải lại ngoại tuyến và đọc lại thư. Chưa chơi từ làng mới qua mọi thời kỳ trong một lượt, chưa thử trên thiết bị iOS, Android thật hoặc với học sinh.
+
+## Mục 26 đã hợp nhất
 
 - Tại làng Người, Trái Đất, thung lũng, hạt giống 82 chưa khảo sát, mở **Sổ làng → Theo dấu con vật** hoặc **Nhiệm vụ → Sổ tay thiên nhiên**. Tìm vòng sóng (5, 1), [bụi phấn (−4, 2)](docs/dau-phan.jpg) và vệt đuôi (−6, 2). Có thể tự kéo bản đồ tìm dấu tròn từ mức phóng 85%. Chọn dấu rồi thoát bằng Escape hoặc nút đóng, sổ vẫn ghi 0/3.
 - Chạm dấu tròn lớn, nhấn Enter hoặc chọn **Quan sát** để ghi một địa điểm. Tìm đủ ba dấu rồi tải lại và mở [sổ tay](docs/so-tay-thien-nhien.jpg). Quay lại từng nơi, đổi **Xem buổi** giữa Sáng và Tối. Xem lại không ghi thêm lượt, không cấp thưởng hay thay đổi kho. Giờ xem thử chỉ có hiệu lực khi đang quan sát.
