@@ -1,10 +1,10 @@
 # Tiến độ phát triển
 
-**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #22](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/commit/debafb0e8f76a282ac54d16c30dbddd05df3a947)
+**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #23](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/commit/96a9d694c59f85a03260e5dc7b7af041ee12d468)
 
-**Mục 21 · Gia đình, tình bạn, ký ức và hội thoại động** đang chờ duyệt trên [nhánh codex/resident-memories](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pulls?q=is%3Apr+head%3Acodex%2Fresident-memories). Sau khi GitHub xác nhận hợp nhất, chuyển sang [mục 22 · Đại tu kinh tế, tài nguyên và chuỗi sản xuất](ROADMAP.md).
+**Mục 22 · Đại tu kinh tế, tài nguyên và chuỗi sản xuất** đang chờ duyệt trên [nhánh codex/production-chains](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pulls?q=is%3Apr+head%3Acodex%2Fproduction-chains). Sau khi GitHub xác nhận hợp nhất, chuyển sang [mục 23 · Kho hàng, vận chuyển, giao thương và cung cầu](ROADMAP.md).
 
-[PR #15](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất sáu PR riêng cho các mục 15–20. [PR #21](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/21) chỉ bổ sung tài liệu bàn giao.
+[PR #15](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất bảy PR riêng cho các mục 15–21. [PR #21](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/21) chỉ bổ sung tài liệu bàn giao.
 
 | Mục | PR đã hợp nhất | Phạm vi đã đưa vào main | Điểm cần nhớ |
 |---|---|---|---|
@@ -14,8 +14,23 @@
 | 18 | [#19](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/19) | Bóng sát chân, đèn, phản chiếu, thời tiết và ánh sáng theo giờ. | [Cùng cảnh ở ba thời điểm](docs/anh-sang-18.jpg). Chưa kiểm tra trực tiếp trên iOS và Android. |
 | 19 | [#20](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/20) | [Kết quả ca](docs/ca-lam-viec.jpg) và ba bước sản xuất cho tám loại cơ sở. | Chỉ xem lại ca gần nhất trong phiên ở làng hiện tại. Đã thử vườn và trường trên Chromium mô phỏng, sáu loại khác có kiểm thử hàm vẽ. |
 | 20 | [#22](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/22) | Lịch sinh hoạt, giờ nghỉ, phản ứng khi sân bị chặn và xem buổi khi theo chân. | [Ảnh sinh hoạt](docs/sinh-hoat-cu-dan.jpg). Giờ xem thử không đổi tiến trình. |
+| 21 | [#23](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/23) | Gia đình, bạn cùng làm, ký ức và hội thoại sau khi giúp cư dân. | [Ảnh kỷ niệm](docs/ky-niem-cu-dan.jpg). Chỉ làm qua lời nhờ của cư dân mới ghi công giúp người đó. |
 
-## Mục 21 trên nhánh chờ duyệt
+## Mục 22 trên nhánh chờ duyệt
+
+- Mở **Sổ làng → Gieo rau và mở ca**. Ca thường giữ sản lượng cũ và mặc định giao tối đa. Có thể chọn **Chỉ giao 1** để dành hàng cho dự án. Bảng dự báo và báo cáo dùng cùng phép tính. [Ảnh trước và sau một ca chế tạo](docs/chuoi-san-xuat.jpg).
+- Thử làng Người, Trái Đất, thung lũng, hạt giống 82 và kho trống. Chọn **Chăm cây → Dọn bữa cơm làng → Chỉ giao 1**. Làng làm 4 giỏ thực phẩm và 5 bộ học liệu, dùng 2 bộ để chăm cây, giao 1 phần ăn. Kho còn 3 giỏ và 3 bộ. Có thể góp 3 giỏ cho Bữa cơm đầu làng.
+- Thử lại từ đầu, chọn **Chăm cây → Mở góc đọc sách → Giao tối đa**. Sau khi giao 3 bộ sách, vào **Xem bếp bánh**. Xay 4 giỏ thành 2 túi bột rồi nướng 3 bánh. Bếp dùng thực phẩm chung, giữ bột và bánh tại làng đang chơi. Nút xay và nướng hiển thị sản lượng đã tính phát minh.
+- Mỗi ca chọn tối đa một công thức, làm 1–3 mẻ theo cấp cao nhất của cơ sở phù hợp có lối đi. Mỗi mẻ chăm cây dùng 2 bộ học liệu làm thêm 2 giỏ thực phẩm. Làm mô hình dùng 1 kiện dụng cụ và 1 giỏ để thêm 2 bộ học liệu. Chế tạo dùng 1 bộ học liệu và 1 giỏ để thêm 2 kiện dụng cụ. Nguyên liệu lấy từ kho và sản lượng thường trong ca. Phần làm thêm được ghi cho đúng cơ sở.
+- Thiếu hàng, thiếu đường hoặc hết lượt đều có hướng xử lý. Chỉ mở ca khi có hàng để giao. Xem thử, đổi lựa chọn và xem lại không tốn lượt. Lời nhờ của cư dân tiếp tục dùng ca thường. Lựa chọn chưa xác nhận và báo cáo gần nhất chỉ có trong phiên. Không đổi định dạng bản lưu, quy tắc thưởng học tập hay giá giao thương.
+
+### Kiểm thử mục 22
+
+- Node.js 22.24.0 chạy `npm test` đạt 127/127, gồm [10 bài mới](checks/production-chains.test.js). Mốc trên main là 117/117. Đã kiểm tra làng mới, dữ liệu cũ, khôi phục, thiếu nguyên liệu, lối bị chặn, hết lượt, dữ liệu từ thẻ cũ, giới hạn bếp và thưởng theo cơ sở. Mô phỏng 600 ca trên ba hành tinh, lưu rồi đọc lại và đối chiếu ví, kho, lượt. Đã chạy `node checks/offline.mjs --check`, `git diff --check` và `git diff --cached --check`.
+- Chromium 158 trên Linux, mô phỏng 390 × 844 và 768 × 1024. Đã thử chuột, bàn phím, cảm ứng, hai thẻ, nhấn lặp, đổi công thức, xem lại, mở bếp, xay, nướng, tải lại, quay về luyện tập, đóng bảng và chế tạo ba mẻ với bản lưu thiếu trường lịch sử. Thử riêng ở 390 × 844 khi ngoại tuyến, mở ca, tải lại, góp 3 giỏ rồi tải lại để đối chiếu.
+- Chưa thử trên thiết bị iOS hoặc Android thật hay với học sinh. Số liệu 600 ca kiểm tra tính đúng của giao dịch. Chi phí và mức hấp dẫn của từng công thức cần thêm phản hồi khi chơi thực tế.
+
+## Mục 21 đã hợp nhất
 
 - Chọn **Cư dân → Mầm → Cùng gieo rau**. Đóng bảng, tải lại rồi gặp Mầm. Mầm nhớ luống rau vừa gieo và vẫn đưa ra lời nhờ hiện tại. Chọn **Giấy** trong Gia đình hoặc **Tía Tô** trong Bạn cùng làm để nghe họ kể lại. Chỉ Mầm được tính một lần giúp. [Ảnh trong game](docs/ky-niem-cu-dan.jpg).
 - Sau một phút, mở lại lời nhờ của Mầm, **Thu rau vào kho** rồi chọn **Hôm nay cần gì? → Tặng 1 giỏ rau**. Mở **Kỷ niệm gần đây** để kiểm tra số giỏ thực thu. Sau ba lần giúp hoặc tặng, cư dân trở thành bạn thân và kể một bí mật theo nghề. Có thể kết bạn chỉ bằng cách giúp việc.
