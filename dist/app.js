@@ -36,7 +36,8 @@ import {workVisit} from './residents.js';
 import {field,plan as fieldPlan,flowers,applyField,chef,guestRequest} from './field.js';
 import {kitchen,garden,fieldReport,waterBudget} from './field-view.js';
 import {syncFullscreen,toggleFullscreen} from './fullscreen.js';
-import {villageSound} from './village-sound.js';
+import {villageSound,channels} from './village-sound.js';
+import {themeName} from './village-score.js';
 import {teams,rounds,visitingVillage,beginCup,recordCup,standings} from './neighbours.js';
 import {guides,guideName,rank,takePath,readyToReturn,finishVisit,itemAt,closet,buy,changeRack,wear} from './adventure.js';
 import {garment} from './wardrobe-art.js';
@@ -116,14 +117,16 @@ let learn={subject:'',skill:'',level:0,chosen:'',result:null};
 let flight;
 let worldForm={planet:'',terrain:'valley'};
 let setup={phase:0,planet:'earth',terrain:'valley',race:'woodland',gender:'female'};
-let quiet=preferences.getItem('lang-quiet')!=='false',toneContext,toastTimer;
+let toastTimer;
 let neighbourIndex=0,neighbourScene;
-const ambience=villageSound(()=>mode==='game'?(layer==='neighbour'?neighbourScene:!layer?scene:null):null);
+const audio=villageSound(()=>{
+ if(mode!=='game')return null;
+ if(layer==='neighbour')return neighbourScene;
+ return !layer||layer==='settings'?scene:null;
+},refreshAudio);
+const sound=audio.feedback;
 let busy=false,visiting=0,previewItem=null;
 
-const volume=k=>Math.min(1,Math.max(0,Number(preferences.getItem('lang-volume-'+k)??1)));
-
-let guestVoice;
 let trailTokens=[],trailMessage='';
 function motion(){
  const reduced=preferences.getItem('lang-motion')==='reduce'||matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -164,8 +167,8 @@ function fieldAction(value){
   updateWaterBudget();return;
  }
  if(op==='voice'){
-  guestVoice?.pause();guestVoice=new Audio('./assets/guest-'+guestRequest(state).clip+'.mp3');
-  guestVoice.volume=volume('voice');guestVoice.playbackRate=Number(raw);guestVoice.play().catch(()=>toast('Em có thể mở lời khách nói bên cạnh.'));return;
+  if(!audio.canSpeak){toast('Lời nói đang tắt. Em có thể xem lời khách bên cạnh.');return;}
+  audio.playClip('./assets/guest-'+guestRequest(state).clip+'.mp3',Number(raw),()=>toast('Em có thể mở lời khách nói bên cạnh.'));return;
  }
  const read=id=>{const value=dialog.querySelector('#'+id)?.value??'';return /^\d{1,2}$/.test(value)?Number(value):null;};
  let action=op,arg=/^\d+$/.test(raw)?Number(raw):raw;
@@ -200,22 +203,6 @@ function toast(text,type=''){
  if(!el)return;
  el.className='toast visible '+type;el.textContent=text;
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('visible'),3800);
-}
-function sound(kind){
- if(quiet||!volume('feedback'))return;
- try{
-  toneContext??=new (window.AudioContext||window.webkitAudioContext)();
-  if(toneContext.state==='suspended')toneContext.resume().catch(()=>{});
-  const time=toneContext.currentTime,notes=kind==='basket'?[210]:kind==='balanced'?[392,523]:kind==='festival'?[392,494,587,784,880]:kind==='cheer'?[523,659,784,1047]:kind==='oops'?[440,330,370]:kind==='good'?[523,659,784]:kind==='build'?[392,494,587]:[440];
-  notes.forEach((f,i)=>{
-   const a=toneContext.createOscillator(),g=toneContext.createGain(),when=time+i*.065;
-   a.type=kind==='oops'?'triangle':'sine';a.frequency.setValueAtTime(f,when);
-   if(kind==='oops')a.frequency.exponentialRampToValueAtTime(f*(i===2?1.22:.79),when+.13);
-   a.connect(g);g.connect(toneContext.destination);
-   g.gain.setValueAtTime(.001,when);g.gain.exponentialRampToValueAtTime(Math.max(.0001,(kind==='oops'?.042:.09)*volume('feedback')),when+.02);
-   g.gain.exponentialRampToValueAtTime(.001,when+.2);a.start(when);a.stop(when+.22);
-  });
- }catch{}
 }
 async function transact(change,onDone=()=>{}){
  if(busy)return;
@@ -354,7 +341,7 @@ function enterGame(){
  dialog.addEventListener('keydown',submitField);
  dialog.addEventListener('close',()=>{
   if(dialog.open)return;
-  clearTimeout(fairTimer);guestVoice?.pause();
+  clearTimeout(fairTimer);audio.stopVoice();
   if(roomVisit){
    roomVisit=null;
    (document.querySelector('#build-callout [data-act="room"]')||scene.canvas).focus({preventScroll:true});
@@ -366,7 +353,7 @@ function enterGame(){
     !dialog.contains(el)&&el.dataset.act===from?.act&&el.dataset.value===from?.value);
    (replacement||scene.canvas).focus({preventScroll:true});
   }
-  layer=null;scene.paused=false;scene.eventsPaused=false;highlightDock();
+  layer=null;scene.paused=false;scene.eventsPaused=false;highlightDock();audio.sync();
  });
  syncGame(true);
  canvas.focus({preventScroll:true});
@@ -429,7 +416,6 @@ function show(name){
  if(scene?.production?.replay)renderCallout();
  if(plan&&name!=='coordinates')cancelPlan();
  if(scene?.visit&&!(name==='resident'&&scene.visit.follow&&scene.visit.walker.id===conversation?.id)){stopWorkVisit();renderCallout();}
- guestVoice?.pause();
  document.querySelector('#reveal')?.replaceChildren();
  layer=name;
  renderDialog();
@@ -477,6 +463,7 @@ function seasonalView(){
  return seasonPanel(state,button,current,fairDraft);
 }
 function renderDialog(){
+ audio.stopVoice();
  clearTimeout(fairTimer);
  const focused=document.activeElement;
  const former=dialog.querySelector('.panel-body')?.scrollTop??0;
@@ -514,6 +501,8 @@ function renderDialog(){
    if(moves[e.key]){e.preventDefault();neighbourScene.step(...moves[e.key]);}
   });
  }else neighbourScene=null;
+ audio.sync();
+ refreshAudio();
  dialog.querySelector('.panel-body').scrollTop=former;
  if(layer==='model')model(dialog.querySelector('.town-model'),activeVillage(state),turn,picked||{x:0,y:0});
  if(layer==='kite')paintKitePanel(dialog);
@@ -1153,8 +1142,36 @@ function frameReport(){
  <p>${r.slow}/${r.count} khoảng dài hơn 50 ms từ lúc bắt đầu đo.</p></details>`}
  ${button('reset-frames','Đo lại trên bản đồ','button secondary')}`;
 }
+function audioPanel(){
+ return `<section class="village-mix" aria-label="Âm thanh">
+  <header><strong>Âm thanh</strong>${button('mute','Tắt tất cả','button secondary')}</header>
+  <p>${themeName(state.active)} · ${PLANETS[state.active].name}</p>
+  ${Object.entries(channels).map(([k,name])=>`<div class="mix-row">
+   <label><input type="checkbox" data-channel="${k}">${name}</label>
+   <input type="range" min="0" max="100" data-volume="${k}" aria-label="Âm lượng ${name.toLowerCase()}">
+   <span aria-hidden="true"></span>
+  </div>`).join('')}
+  <small role="status"></small>
+ </section>`;
+}
+function refreshAudio(){
+ if(layer!=='settings')return;
+ const panel=dialog.querySelector('.village-mix'),{muted}=audio.mix;
+ panel.querySelector('[data-act=mute]').textContent=muted?'Bật lại':'Tắt tất cả';
+ panel.querySelector('small').textContent=muted?'Đã tắt tất cả âm thanh. Em vẫn có thể chỉnh từng mục.':
+  !audio.supported?'Trình duyệt này chưa phát được nhạc, tiếng làng và âm phản hồi.':
+  'Đánh dấu để bật. Nhạc và tiếng làng tạm dừng khi em làm bài.';
+ for(const k in channels){
+  const {on,level}=audio.mix[k],slider=panel.querySelector('[data-volume="'+k+'"]');
+  panel.querySelector('[data-channel="'+k+'"]').checked=on;
+  slider.value=Math.round(level*100);
+  slider.setAttribute('aria-valuetext',slider.value+'%');
+  slider.nextElementSibling.textContent=slider.value+'%';
+ }
+}
 function settingsPanel(){
- return {title:'Cài đặt',glyph:'settings',body:`<div class="settings"><details class="map-performance"><summary>Độ mượt bản đồ</summary>${frameReport()}</details>${button('parent','Góc phụ huynh · Xem kỹ năng của con','button secondary')}<details><summary>Âm lượng và chuyển động</summary>${[['voice','Lời nói'],['env','Môi trường'],['feedback','Phản hồi']].map(([k,t])=>`<label class="volume-row">${t}<input type="range" min="0" max="100" value="${Math.round(volume(k)*100)}" data-volume="${k}"></label>`).join('')}<label><input type="checkbox" id="reduce-field" ${preferences.getItem('lang-motion')==='reduce'?'checked':''}> Giảm chuyển động</label></details><div class="setting-row"><div><strong>Âm thanh làng</strong><p>Nghe thời tiết, bước chân và sinh hoạt khi dạo làng.</p></div>${button('ambience',ambience.enabled?'Tắt âm thanh làng':'Bật âm thanh làng','button secondary')}</div><div class="setting-row"><div><strong>Âm thanh phản hồi</strong><p>Phát âm thanh khi em kiểm tra đáp án hoặc hoàn thành công trình.</p></div>${button('sound',quiet?'Bật âm thanh':'Tắt âm thanh','button secondary')}</div>
+ return {title:'Cài đặt',glyph:'settings',body:`<div class="settings"><details class="map-performance"><summary>Độ mượt bản đồ</summary>${frameReport()}</details>${button('parent','Góc phụ huynh · Xem kỹ năng của con','button secondary')}${audioPanel()}
+  <label class="setting-row motion-option"><input type="checkbox" id="reduce-field" ${preferences.getItem('lang-motion')==='reduce'?'checked':''}> Giảm chuyển động</label>
   <label class="setting-row"><span><strong>Bầu trời trong làng</strong><br>Tự đổi theo ngày và mùa trong game.</span><select id="sky-preset"><option value="">Tự nhiên</option>${skies[state.active].map(([v,n])=>`<option value="${v}" ${scene.skyPreset===v?'selected':''}>${n}</option>`).join('')}</select></label>
   ${canSpaceVillage(activeVillage(state))?`<div class="setting-row"><div><strong>Làng mở đầu</strong><p>Giãn nhà, trường và vườn để chừa thêm lối đi.</p></div>${button('space-village','Giãn bố cục','button secondary')}</div>`:''}
   <div class="setting-row"><div><strong>Lưu và khôi phục</strong><p>${archiveWarning?'Chưa sao lưu được lịch sử. Hãy tải tệp về máy.':'Tạo mốc, tải bản sao hoặc mở lại làng cũ.'}</p></div>${button('saves','Sổ lưu làng','button secondary')}</div>
@@ -1420,8 +1437,8 @@ const menuActions={
  'cart-select':v=>{cartSelected=Number(v);renderDialog();},
  'cart-do':v=>actOnCart(v),
  'cart-listen':()=>{
-  if(!window.speechSynthesis){toast(english(state,trip(state)));return;}
-  const voice=new SpeechSynthesisUtterance(english(state,trip(state)));voice.lang='en-GB';voice.rate=.82;voice.volume=volume('voice');speechSynthesis.cancel();speechSynthesis.speak(voice);
+  if(!window.speechSynthesis||!audio.canSpeak){toast(english(state,trip(state)));return;}
+  const voice=new SpeechSynthesisUtterance(english(state,trip(state)));voice.lang='en-GB';voice.rate=.82;audio.speak(voice);
  },
  'pin-upgrade':pos=>transact(s=>{const v=activeVillage(s);if(!v.buildings[pos]||!upgrades(v.buildings[pos]))return 'Hãy chọn công trình khác.';v.promise=pos;},()=>{renderCallout();toast('Đã hẹn cho buổi sau.');}),
  'decorate':v=>economyAction(v,(s,k,n)=>decorate(s,k,Number(n))),
@@ -1517,9 +1534,9 @@ const menuActions={
  listen:()=>{
   const q=learn.result?.q??questionFrom(state);
   if(!q?.passage||!window.speechSynthesis)return;
+  if(!audio.canSpeak){toast('Em có thể bật Lời nói trong Cài đặt.');return;}
   const read=new SpeechSynthesisUtterance(q.passage.replace('____',learn.chosen||'blank'));
-  
-  read.volume=volume('voice');read.lang='en-GB';read.rate=.84;speechSynthesis.cancel();speechSynthesis.speak(read);
+  read.lang='en-GB';read.rate=.84;audio.speak(read);
  },
  'next-question':()=>ask(learn.subject,learn.skill,true),
  'word-basket':v=>{if(!learn.result?.correct){learn.basket=Number(v);renderDialog();}},
@@ -1629,8 +1646,7 @@ const menuActions={
  'join-event':()=>{const e=scene.event;if(!joinEvent(scene))return;document.querySelector('#life-notice').replaceChildren();sound('good');toast(e.words[2],'success');},
  'locate-mayor':()=>{close();scene.locateMayor();},
  fullscreen:()=>toggleFullscreen(),
- ambience:()=>{ambience.toggle();renderDialog();},
- sound:()=>{quiet=!quiet;preferences.setItem('lang-quiet',String(quiet));renderDialog();sound('good');},
+ mute:()=>audio.update('muted','on',!audio.mix.muted),
  export:()=>download(encodeSave(state)),
  'reset-confirm':()=>replaceWorld(null)
 };
@@ -1664,7 +1680,8 @@ app.addEventListener('input',e=>{
   return;
  }
  if(input.name==='ribbon')updateCord(dialog);
- if(input.dataset.volume){preferences.setItem('lang-volume-'+input.dataset.volume,Number(input.value)/100);return;}
+ if(input.dataset.channel){audio.update(input.dataset.channel,'on',input.checked);return;}
+ if(input.dataset.volume){audio.update(input.dataset.volume,'level',Number(input.value)/100);return;}
  if(input.id==='reduce-field'){preferences.setItem('lang-motion',input.checked?'reduce':'auto');motion();return;}
  if(!input.dataset.model)return;
  const q=learn.result?.q??questionFrom(state);if(!q)return;

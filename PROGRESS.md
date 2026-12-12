@@ -1,10 +1,10 @@
 # Tiến độ phát triển
 
-**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #34](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/commit/dabb7182ea3a8a12c0de2dd70c5b944315ce8b0c)
+**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #35](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/commit/3e298883c10eb9ab52235e06072bb7bd9fd09d27)
 
-**Mục 33 · Thiết kế lại UI/UX toàn diện** đang chờ duyệt trên [nhánh codex/village-ui](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pulls?q=is%3Apr+head%3Acodex%2Fvillage-ui). Sau khi GitHub xác nhận hợp nhất, chuyển sang [mục 34 · Âm nhạc và âm thanh môi trường](ROADMAP.md).
+**Mục 34 · Âm nhạc và âm thanh môi trường** đang chờ duyệt trên [nhánh codex/village-audio](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pulls?q=is%3Apr+head%3Acodex%2Fvillage-audio). Sau khi GitHub xác nhận hợp nhất, chuyển sang [mục 35 · Hệ thống phụ huynh và báo cáo](ROADMAP.md).
 
-[PR #15](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất 18 PR riêng cho các mục 15–32. [PR #21](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/21) chỉ bổ sung tài liệu bàn giao.
+[PR #15](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất 19 PR riêng cho các mục 15–33. [PR #21](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/21) chỉ bổ sung tài liệu bàn giao.
 
 | Mục | PR đã hợp nhất | Phạm vi đã đưa vào main | Điểm cần nhớ |
 |---|---|---|---|
@@ -26,8 +26,22 @@
 | 30 | [#32](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/32) | Bốn hội theo mùa của mỗi làng, sổ dấu và góp bánh mời khách. | Đổi mùa không mở lại lượt góp bánh trong ngày. |
 | 31 | [#33](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/33) | Làm cờ, đèn hoặc bồn hoa trong phòng và đặt ngoài cửa. | Một món cho mỗi công trình. Mẫu chưa đặt chỉ giữ khi đang làm. |
 | 32 | [#34](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/34) | Cối đá trăng, Lò gương và chuyển bột, bánh hai chiều giữa các bếp. | Tàu giao ngay khi xác nhận. Bánh trên xe giữ chỗ ở bếp gốc. |
+| 33 | [#35](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/35) | Thanh điều hướng, bảng Làng em, nhập số và điều khiển bằng bàn phím. | Chữ số chưa nộp chỉ giữ khi đang làm bài. |
 
-## Mục 33 trên nhánh chờ duyệt
+## Mục 34 trên nhánh chờ duyệt
+
+- Chọn **Cài đặt → [Âm thanh](docs/am-thanh-lang.jpg)**. Đánh dấu Nhạc nền và Môi trường để nghe ngay. Thử kéo một thanh về 0, bật Phản hồi, rồi **Tắt tất cả → Bật lại**. Bốn kênh giữ thiết lập riêng, kể cả Lời nói. Làng mới mặc định chỉ bật lời nói khi người chơi yêu cầu. Khi mở lại trang, chạm hoặc nhấn phím để cho phép phát nhạc.
+- [Nghe thử ba cảnh](docs/ba-giai-dieu.mp3) trong khoảng 24 giây. Trái Đất có *Đường về bên suối* và tiếng chim. Khoảng giây 8 là *Chuông dưới ánh trăng* vào ban đêm. Khoảng giây 16 là *Qua đồi cát đỏ* trong gió bụi Sao Hỏa. Bản thu từ Chromium dùng nhạc 100% và môi trường 60%, tăng 12 dB khi xuất MP3 và giảm dần cuối mỗi đoạn. Game tự tạo âm bằng Web Audio, không tải bản thu này.
+- Thử **Bầu trời trong làng → Hạ · Chiều mưa** rồi **Hạ · Đêm quang** trên Trái Đất. Ban đêm nhịp chậm, thưa nốt và nhỏ hơn. Có thể nghe thêm bước chân và tiếng làm việc khi cư dân hoạt động trên màn hình. Nhạc chạy khi dạo làng, thăm làng bạn hoặc chỉnh âm. Mở Luyện tập sẽ dừng nhạc và tiếng làng. Trong Vườn bướm, thử nghe khách nói rồi nghe chậm. Đóng bảng hoặc chuyển thẻ sẽ dừng lời đang phát.
+- Một bộ hẹn giờ dùng đồng hồ âm thanh cho hai kênh nền. Khi rời cảnh, game ngắt cả những nốt đã xếp lịch. Khi thẻ bị ẩn hoặc mất tiêu điểm, game dừng cả âm phản hồi và lời đọc. Tùy chọn được lưu riêng trong trình duyệt, đồng bộ giữa các thẻ cùng trang. Cả Nhạc nền và Môi trường kế thừa công tắc và âm lượng làng cũ cho tới khi chỉnh riêng. Không đổi định dạng bản lưu, phần thưởng, lượt, ví hoặc kho.
+
+### Kiểm thử mục 34
+
+- Linux, Node.js 22.24.0, `npm test` đạt 218/218 so với 211/211 trên main. [Bảy bài mới](checks/village-sound.test.js) kiểm tra thiết lập cũ, ba bản nhạc, âm môi trường, đồng hồ bị trễ, chuyển cảnh, chuyển thẻ, lời nói và trình duyệt thiếu Web Audio. Đạt `node checks/offline.mjs --check`, `git diff --check` và `git diff --cached --check`.
+- [Kiểm thử âm thanh](tools/audio-smoke.mjs) và [điều hướng](tools/navigation-smoke.mjs) trên Chromium 158 với Playwright Core 1.66.0, mô phỏng 390 × 844 và 768 × 1024, giảm chuyển động ở cỡ lớn. Dùng chuột, bàn phím và cảm ứng. Đo tín hiệu từng kênh Web Audio, kiểm tra nguồn phát sau nhấn đúp, mở bài học, ghé làng bạn, ẩn và hiện thẻ năm lần, tắt từ thẻ thứ hai và tải lại ngoại tuyến. Dùng sự kiện mô phỏng để kiểm tra ẩn thẻ. Mỗi trang chỉ tạo một AudioContext. Không ghi nhận lỗi console.
+- Thử làng mới và bản lưu thiếu lịch sử có câu Toán dở dang. Phát lời khách ở hai tốc độ khi ngoại tuyến, chuyển qua Mặt Trăng và Sao Hỏa rồi trở về. Câu hỏi, ví và kho giữ nguyên. Kiểm tra thêm bố cục ở 320 × 568. Chưa thử loa, tai nghe, giọng đọc hệ thống hoặc chuyển ứng dụng trên iOS và Android thật, chưa thử với học sinh.
+
+## Mục 33 đã hợp nhất
 
 - Từ [bản đồ](docs/thanh-dieu-huong.jpg), chọn [Làng em](docs/bang-lang-em.jpg) để xem số công trình, chỗ ở và lượt mở ca. Bốn nút Sổ làng, Cư dân, Phát triển làng và Chọn tọa độ từng nằm trên một hàng bị cắt ở màn hình hẹp. Nay mỗi nút có một dòng mô tả và cần thêm một lần chạm để vào. Các hướng dẫn bên dưới bắt đầu bằng bốn nút này đều đi qua **Làng em**. Dùng mũi tên ở đầu bảng con để quay lại.
 - Khi đang ở bản đồ, nhấn Tab đến **Làng em**, dùng ← hoặc → để đổi nút, Home và End để tới hai đầu thanh. Enter mở bảng, Escape đóng. Thử **Làng em → Chọn tọa độ**, nhập 1 rồi Enter, nhập 1 và chạm ± để đổi thành −1. Chọn ô để đến Lều kể chuyện ở làng Người mới. Enter cũng chuyển ô và xác nhận khi nhập hai van tưới hoặc đơn bánh.

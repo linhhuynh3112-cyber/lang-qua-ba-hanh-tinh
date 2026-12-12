@@ -1,65 +1,198 @@
 import {preferences} from './preferences.js';
-// A single quiet soundscape follows the visible village and its inhabitants.
-export function villageSound(current){
- let context,timer,noise,master,enabled=preferences.getItem('lang-village-audio')==='on';
- let phrase=0;
- const tone=(from,to,offset,length,volume,wave='sine')=>{
-  const o=context.createOscillator(),g=context.createGain(),at=context.currentTime+offset;
-  o.type=wave;o.frequency.setValueAtTime(from,at);o.frequency.exponentialRampToValueAtTime(to,at+length);
-  g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(volume,at+.016);g.gain.exponentialRampToValueAtTime(.0001,at+length);
-  o.connect(g);g.connect(master);o.start(at);o.stop(at+length+.02);
-  o.onended=()=>{o.disconnect();g.disconnect();};
- };
- function rustle(freq,level){
-  const src=context.createBufferSource(),filter=context.createBiquadFilter(),g=context.createGain(),at=context.currentTime;
-  src.buffer=noise;filter.type='bandpass';filter.frequency.value=freq;filter.Q.value=.55;
-  g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(level,at+.7);g.gain.linearRampToValueAtTime(.0001,at+2.4);
-  src.connect(filter);filter.connect(g);g.connect(master);src.start();src.onended=()=>{src.disconnect();filter.disconnect();g.disconnect();};
+import {climate} from './climate.js';
+import {scoreBar,surroundings} from './village-score.js';
+
+const effects={
+ basket:[210],balanced:[392,523],festival:[392,494,587,784,880],
+ cheer:[523,659,784,1047],oops:[440,330,370],good:[523,659,784],build:[392,494,587]
+};
+export const channels={music:'Nhạc nền',env:'Môi trường',feedback:'Phản hồi',voice:'Lời nói'};
+const key=k=>'lang-audio-'+k;
+export function audioSettings(store=preferences){
+ const read=k=>store.getItem(k);
+ const village=read('lang-village-audio')==='on';
+ const defaults={music:village,env:village,feedback:read('lang-quiet')==='false',voice:true};
+ const mix={muted:read(key('muted'))==='true'};
+ for(const k in channels){
+  // Before the split both music and ambience used the environment slider.
+  const old=read('lang-volume-'+(k==='music'?'env':k));
+  const raw=Number(read(key(k+'-level'))??old??1);
+  const level=Number.isFinite(raw)?Math.max(0,Math.min(1,raw)):1;
+  mix[k]={on:(read(key(k))??String(defaults[k]))==='true',level};
  }
- function play(){
-  clearTimeout(timer);const scene=current();
-  if(!enabled||document.hidden||!context||context.state!=='running')return;
-  if(scene?.weather){
-   master.gain.value=.58*Number(preferences.getItem('lang-volume-env')??1);
-   const {sky,hour}=scene.weather,earth=scene.v.planet==='earth',r=Math.random();
-   const root=[196,220,247,262,294,330,349,392][scene.period]||262;
-   const phraseNotes=[[1,1.25,1.5,2],[1.5,1.25,1,1.125],[1,1.5,1.125,1.25],[1.5,1.125,1,1]];
-   if(!scene.paused){
-    const notes=phraseNotes[phrase++%phraseNotes.length];
-    notes.forEach((ratio,i)=>tone(root*ratio,root*ratio,i*.51,.64,.019,scene.era===1?'triangle':'sine'));
-   }
-   if(sky==='rain'||sky==='wind'||sky==='dust')rustle(sky==='rain'?2100:440,.13);
-   else if(scene.ripples?.length)rustle(870,.055);
-   if(earth&&r<.53&&sky!=='rain'){
-    if(hour===3){for(let i=0;i<4;i++)tone(3200,3000,i*.12,.07,.013);}
-    else{const n=1500+Math.random()*800;tone(n,n*1.42,.06,.14,.027);tone(n*1.22,n*.85,.26,.19,.022);}
-   }else{
-    const people=(scene.peopleOnScreen||[]).filter(a=>a.p.working||a.p.walking);
-    if(people.length){
-     const p=people[Math.floor(Math.random()*people.length)].p;
-     if(p.walking||p.job==='workshop'){for(let i=0;i<3;i++)tone(p.walking?140:640,p.walking?68:260,i*.32,.075,p.walking?.046:.038,'triangle');}
-     else if(p.job==='school'||p.job==='plaza'){tone(540,630,.1,.22,.019);tone(680,540,.38,.26,.016);}
-     else rustle(1300,.036);
-    }
-   }
+ return mix;
+}
+
+// Track scheduled sources too. Suspending alone would replay stale notes on resume.
+function channel(ctx){
+ const bus=ctx.createGain(),active=new Set();
+ bus.connect(ctx.destination);
+ function play(src,at,length,peak,filter){
+  const gain=ctx.createGain(),end=at+length;
+  gain.gain.setValueAtTime(.00001,at);
+  gain.gain.linearRampToValueAtTime(peak,at+(filter ? .45 : .016));
+  if(filter)gain.gain.linearRampToValueAtTime(.00001,end);
+  else gain.gain.exponentialRampToValueAtTime(.00001,end);
+  if(filter)src.connect(filter);
+  (filter||src).connect(gain);gain.connect(bus);
+  active.add(src);
+  src.onended=()=>{active.delete(src);src.disconnect();filter?.disconnect();gain.disconnect();};
+  src.start(at);src.stop(end);
+ }
+ return {
+  level(value){bus.gain.setTargetAtTime(value,ctx.currentTime,.015);},
+  stop(){
+   for(const src of active){src.disconnect();src.stop();}
+   active.clear();
+  },
+  at(time){
+   return (from,to,offset,length,peak,type='sine')=>{
+    const src=ctx.createOscillator(),at=time+offset;
+    src.type=type;src.frequency.setValueAtTime(from,at);
+    if(from!==to)src.frequency.exponentialRampToValueAtTime(to,at+length);
+    play(src,at,length,peak);
+   };
+  },
+  noise(buffer,at,freq,peak){
+   const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter();
+   src.buffer=buffer;filter.type='bandpass';filter.frequency.value=freq;filter.Q.value=.55;
+   play(src,at,2.5,peak,filter);
   }
-  timer=setTimeout(play,3000+Math.random()*2600);
+ };
+}
+
+export function villageSound(current,changed){
+ let mix=audioSettings(),ctx,noise,timer,clip,reading,unlocked=false,away=false;
+ let sceneKey='',lastScene,pausing;
+ let supported=!!(window.AudioContext||window.webkitAudioContext);
+ const buses={},tracks={music:scoreBar,env:surroundings},next={},index={};
+ const visible=()=>!away&&!document.hidden&&document.hasFocus();
+ const enabled=k=>!mix.muted&&mix[k].on&&mix[k].level>0;
+ function stopVoice(){
+  clip?.pause();clip=null;
+  if(reading){reading=null;window.speechSynthesis?.cancel();}
  }
- async function wake(){
-  if(!enabled||document.hidden)return;
+ function stop(k){
+  buses[k]?.stop();next[k]=0;index[k]=0;
+ }
+ function silence(){
+  clearTimeout(timer);
+  for(const k in buses)stop(k);
+  stopVoice();
+  if(ctx?.state==='running'&&!pausing){
+   pausing=ctx.suspend().catch(()=>{}).then(()=>{
+    pausing=null;
+    // A quick return can arrive before suspend() finishes.
+    if(visible()&&!mix.muted)sync();
+   });
+  }
+ }
+ function rustle(freq,peak){
+  if(!noise){
+   noise=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*2.5),ctx.sampleRate);
+   const data=noise.getChannelData(0);
+   for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+  }
+  buses.env.noise(noise,next.env,freq,peak);
+ }
+ // Use the audio clock for rhythm. A late frame starts a fresh bar, never a burst.
+ function tick(){
+  clearTimeout(timer);
+  if(!visible()||mix.muted){silence();return;}
+  const s=current();
+  // The map's last frame may still belong to the previous planet or preview.
+  const preset=s?.watch?.preview||s?.visit?.preview||s?.skyPreset;
+  const w=s&&climate(s.v,Math.floor(Date.now()/1000),preset);
+  const id=w?[s.v.planet,s.v.seed,s.period,s.era,w.sky,w.hour].join('/'):'';
+  const reset=lastScene!==s||id!==sceneKey;
+  lastScene=s;sceneKey=id;
+  let playing=false;
+  for(const k in tracks){
+   if(reset||!enabled(k)||!s)stop(k);
+   if(!s||!enabled(k)||ctx?.state!=='running')continue;
+   playing=true;
+   if(next[k]>ctx.currentTime+.35)continue;
+   next[k]=Math.max(next[k],ctx.currentTime+.025);
+   const frame={v:s.v,era:s.era,period:s.period,paused:s.paused,weather:w,
+    peopleOnScreen:s.peopleOnScreen,ripples:s.ripples};
+   const duration=tracks[k](frame,index[k]++,buses[k].at(next[k]),rustle);
+   next[k]+=duration;
+  }
+  if(playing)timer=setTimeout(tick,180);
+ }
+ function levels(){
+  for(const k in buses)buses[k].level(mix[k].level);
+  if(!enabled('feedback'))stop('feedback');
+  if(!enabled('voice'))stopVoice();
+  else if(clip)clip.volume=mix.voice.level;
+ }
+ function wake(){
+  if(!visible()||mix.muted||!unlocked||!supported)return;
   try{
-   if(!context){
-    context=new (window.AudioContext||window.webkitAudioContext)();master=context.createGain();master.gain.value=.58;master.connect(context.destination);
-    noise=context.createBuffer(1,Math.ceil(context.sampleRate*2.5),context.sampleRate);
-    const data=noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+   if(!ctx){
+    ctx=new (window.AudioContext||window.webkitAudioContext)();
+    for(const k of ['music','env','feedback'])buses[k]=channel(ctx);
+    levels();
+    ctx.onstatechange=()=>{if(ctx.state==='running')tick();};
    }
-   if(context.state!=='running')await context.resume();
-   if(enabled&&!document.hidden)play();
-  }catch{}
+   if(pausing||ctx.state!=='running')ctx.resume().catch(()=>{});
+  }catch{supported=false;changed();return false;}
+  return true;
  }
- function hush(){clearTimeout(timer);if(context?.state==='running')context.suspend().catch(()=>{});}
- document.addEventListener('visibilitychange',()=>document.hidden?hush():wake());
- const unlock=()=>{if(enabled&&context?.state!=='running')wake();};
+ function sync(){
+  if(!visible()||mix.muted){silence();return;}
+  if(current()&&(enabled('music')||enabled('env')))wake();
+  tick();
+ }
+ function unlock(){
+  if(!visible())return;
+  unlocked=true;
+  if(ctx?.state!=='running')sync();
+ }
+ function feedback(kind){
+  if(!enabled('feedback')||!visible())return;
+  unlocked=true;
+  if(!wake())return;
+  stop('feedback');
+  const tone=buses.feedback.at(ctx.currentTime),oops=kind==='oops';
+  (effects[kind]||[440]).forEach((f,i)=>{
+   tone(f,oops?f*(i===2?1.22:.79):f,i*.065,.2,oops ? .042 : .09,oops?'triangle':'sine');
+  });
+ }
+ function update(k,field,value){
+  if(k==='muted')mix.muted=value;
+  else mix[k][field]=value;
+  preferences.setItem(key(k+(field==='level'?'-level':'')),String(value));
+  unlocked=true;
+  levels();sync();changed();
+  if(k==='feedback'&&field==='on'&&value)feedback('good');
+ }
  document.addEventListener('click',unlock);
- return {get enabled(){return enabled;},toggle(){enabled=!enabled;preferences.setItem('lang-village-audio',enabled?'on':'off');if(enabled)wake();else hush();}};
+ document.addEventListener('keydown',unlock);
+ document.addEventListener('visibilitychange',sync);
+ window.addEventListener('blur',silence);
+ window.addEventListener('focus',sync);
+ window.addEventListener('pagehide',()=>{away=true;silence();});
+ window.addEventListener('pageshow',()=>{away=false;sync();});
+ window.addEventListener('storage',e=>{
+  if(e.key!==null&&!e.key.startsWith(key('')))return;
+  mix=audioSettings();levels();sync();changed();
+ });
+ return {
+  get mix(){return mix;},get supported(){return supported;},sync,update,feedback,stopVoice,
+  get canSpeak(){return visible()&&enabled('voice');},
+  speak(utterance){
+   stopVoice();
+   if(!this.canSpeak)return;
+   reading=utterance;reading.volume=mix.voice.level;
+   window.speechSynthesis.speak(reading);
+  },
+  playClip(url,rate,failed){
+   stopVoice();
+   if(!this.canSpeak)return;
+   const audio=clip=new Audio(url);
+   audio.volume=mix.voice.level;audio.playbackRate=rate;
+   audio.play().catch(()=>{if(clip===audio)failed();});
+  }
+ };
 }
