@@ -31,21 +31,23 @@ export function forecast(s){
  const village=activeVillage(s),open=connectedWorkplaces(village),output=empty();
  let people=0,dispatch=0;
  const idle=[],served=village.service?.served||empty();
- let farms=0;
+ const sites=[];
  for(const b of Object.values(village.buildings)){
   if(!roles[b.type])continue;
   if(!open.has(key(b.x,b.y))){idle.push(b);continue;}
   const [role]=roles[b.type],n=capacity(b,s.race);
   if(role==='people')people+=n;
   else if(role==='dispatch')dispatch+=n;
-  else {output[role]+=n;if(role==='food')farms++;}
+  else {
+   const made={[role]:n+(role==='food'&&served.books>=8?1:0)};
+   if(b.type==='school'&&b.track)made[b.track]=2;
+   for(const [kind,qty] of Object.entries(made))output[kind]+=qty;
+   sites.push({x:b.x,y:b.y,type:b.type,level:b.level,made});
+  }
  }
- for(const b of Object.values(village.buildings)){
-  if(b.type==='school'&&b.track&&open.has(key(b.x,b.y)))output[b.track]+=2;
- }
+ const local={...output};
  for(const k of [village.specialty,village.stall])if(k&&output[k])output[k]++;
  if(people&&served.food>=8)people+=2;
- if(served.books>=8)output.food+=farms;
  if(dispatch&&served.craft>=8)dispatch+=2;
  const period=periodIndex(s);
  if(s.history?.done.includes(period)){
@@ -55,18 +57,23 @@ export function forecast(s){
  }
  const stock=s.supplies||empty(),limit=Math.min(people,dispatch),delivery=empty();
  for(const g of Object.keys(goods))delivery[g]=Math.min(stock[g]+output[g],limit);
- return {stock,output,people,dispatch,delivery,idle};
+ const bonus=empty();
+ for(const g of Object.keys(goods))bonus[g]=output[g]-local[g];
+ return {stock,output,people,dispatch,delivery,idle,sites,bonus};
 }
 export function serve(s,kind,expected){
  if(!Object.hasOwn(goods,kind)||expected!==turnNumber(s)||availableTurns(s)<=0)return 'Ca đã được xử lý hoặc chưa có lượt mới.';
  const f=forecast(s),sent=f.delivery[kind];
  if(!sent)return 'Làng cần nguồn hàng, nhà ở và điểm phân phát có lối đi.';
  const v=activeVillage(s),record=v.service??={runs:0,served:empty(),last:kind};
+ const before={...f.stock};
  s.supplies??=empty();
  for(const g of Object.keys(goods))s.supplies[g]+=f.output[g];
  s.supplies[kind]-=sent;
  record.deliveredAt=Date.now();record.runs++;record.served[kind]+=sent;record.last=kind;
- return {sent,kind};
+ // This receipt stays in memory only. Replays never call serve or recalculate past bonuses.
+ return {sent,kind,receipt:{planet:v.planet,number:record.runs,before,after:{...s.supplies},
+  output:f.output,bonus:f.bonus,sites:f.sites,kind,sent}};
 }
 const validGoods=o=>o&&Object.keys(goods).every(k=>Number.isSafeInteger(o[k])&&o[k]>=0);
 export function validEconomy(s){

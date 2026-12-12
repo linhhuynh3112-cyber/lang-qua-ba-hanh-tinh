@@ -1,3 +1,4 @@
+import {paintProduction,canReplay} from './production.js';
 import {lampSites,castVector,actorShadow,lanterns} from './lighting.js';
 import {FrameBudget} from './frame-budget.js';
 import {localWork} from './period-life.js';
@@ -151,7 +152,12 @@ export class Scene {
   if(!this.v)return;
   this.cx+=dx;this.cy+=dy;this.limit();
  }
+ startProduction(sites,replay=false){
+  this.production={replay,start:this.clock||0,sites:new Map(sites.filter(s=>canReplay(this.v,s)).map(s=>[key(s.x,s.y),s]))};
+ }
  use(v,race,reset,era=0,period=era+4){
+  if(reset||this.v?.planet!==v.planet||this.v?.seed!==v.seed){this.receipt=null;this.production=null;}
+  else if(this.v!==v)this.production=null;
   this.period=period;
   this.era=era;
   if(this.v&&this.v.layout!==v.layout)reset=true;
@@ -622,9 +628,19 @@ export class Scene {
     villageLife(c,p,x-shiftX,y-shiftY,u,this.weather,this.reduce);
    }
   };
+  const elapsed=time/1000-(this.production?.start||0);
+  if(this.production&&!this.production.replay&&(elapsed>=12||this.reduce))this.production=null;
+  const work=this.production?.sites;
+  if(this.production?.controls){
+   const current=this.production.step??(this.reduce?2:Math.floor(elapsed/2)%3);
+   if(current!==this.production.current){
+    this.production.current=current;
+    this.production.controls.forEach((btn,i)=>btn.classList.toggle('working',i===current));
+   }
+  }
   for(const row of this.sceneryRows){
    drawPeopleBefore(row.depth);
-   if(row.bitmap&&!following&&!(this.peopleOnScreen[person]?.depth<row.depth+1)){
+   if(row.bitmap&&!following&&!(work&&row.items.some(o=>o.b&&work.has(key(o.t.x,o.t.y))))&&!(this.peopleOnScreen[person]?.depth<row.depth+1)){
     c.drawImage(row.bitmap,row.left,row.top,row.bitmap.width/row.scale,row.bitmap.height/row.scale);continue;
    }
    for(const o of row.items){
@@ -634,23 +650,15 @@ export class Scene {
     const dim=following&&o.depth>following.x+following.y&&Math.abs(sx-this.width*.49)<u*.62&&sy>this.height*.49-u*.5&&sy<this.height*.49+u;
     if(dim){c.save();c.globalAlpha=.36;}
     this.paintItem(c,o,time);
+    if(work&&o.b&&!o.lights&&!dim){
+     const site=work.get(key(o.t.x,o.t.y));
+     if(site)paintProduction(c,site,o.t.sx,o.t.sy,u,elapsed,this.reduce,this.budget.mode==='eco',this.period,this.production.step);
+    }
     if(dim)c.restore();
    }
   }
   drawPeopleBefore(Infinity);c.restore();
   this.clock=time/1000;
-  if(!this.reduce&&this.v.service?.deliveredAt){
-   const age=(Date.now()-this.v.service.deliveredAt)/1000;
-   if(age>=0&&age<8)for(const {b,t} of this.objects){
-    if(!b||!['workshop','greenhouse','school','garden'].includes(b.type))continue;
-    for(let i=0;i<3;i++){
-     const f=(age*.58+i/3)%1;
-     const x=t.sx+shiftX+u*.12*Math.sin(f*5+i),y=t.sy+shiftY-u*(.4+f*.45);
-     c.save();c.globalAlpha=Math.sin(f*Math.PI);
-     oval(c,x,y,u*.038,u*.032,b.type==='workshop'?'#f4e6cc':'#f8d275');c.restore();
-    }
-   }
-  }
   paintVillageEffects(this,c,time,light);
   this.atmosphere(c,time,shiftX,shiftY);
   paintSky(this,c,time/1000,this.weather);
