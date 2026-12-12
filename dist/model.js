@@ -29,7 +29,10 @@ export function campModel(partMesh,b,v,angle,lite,flowers=[]){
   const bx=data[i+14]-data[i],by=data[i+15]-data[i+1],bz=data[i+16]-data[i+2];
   const x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx;
   const light=.69+.33*Math.max(0,(-.43*x+.61*y+.67*z)/(Math.hypot(x,y,z)||1));
-  for(let j=i;j<i+21;j+=7)for(let c=3;c<=5;c++)data[j+c]*=light;
+  for(let j=i;j<i+21;j+=7){
+   data[j+3]%=256; // The upper byte is a material tag in the world shader.
+   for(let c=3;c<=5;c++)data[j+c]*=light;
+  }
  }
  return data;
 }

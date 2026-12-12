@@ -25,6 +25,7 @@ import {paintService,paintCargo} from './service-scene.js';
 import {stepEvent,paintEvent} from './life-events.js';
 import {addMayor,mayorId,mayorSheet,paintMayor} from './mayor-map.js';
 import {mapGuides,paintGuide} from './guide-map.js';
+import {previewSky} from './earth-light.js';
 import {climate,groundLight,paintSky,villageLife} from './climate.js';
 import {bridgeEnds,paintBridge,walkingHeight} from './bridge.js';
 import {paintLetter,paintVillageEffects,paintPlazaLights,paintFloatingLights} from './village-effects.js';
@@ -213,7 +214,7 @@ export class Scene {
   if(!this.guestView&&(reset||!this.traces||this.v?.planet!==v.planet||this.v?.seed!==v.seed||
     this.v?.foundSites?.join()!==v.foundSites?.join()))this.traces=survey(v);
   this.v=v;this.race=race;this.residentArt=residentSheet(race,era);this.strides=periodSheet(race);
-  if(reset){this.visit=null;this.event=null;this.nextEvent=null;this.eventChanged?.(null);this.residentId=null;this.recenter();this.selected=null;this.hover=null;}
+  if(reset){this.renderSky=null;this.visit=null;this.event=null;this.nextEvent=null;this.eventChanged?.(null);this.residentId=null;this.recenter();this.selected=null;this.hover=null;}
   const sig=[v.seed,v.planet,v.terrain,v.layout,v.radius,race,era,period,motif].join(':')+'|'+Object.values(v.buildings).map(b=>[b.type,b.x,b.y,b.level,b.flipped,b.gate,b.ornament].join(':')).join('|');
   if(reset||this.routeSig!==sig){this.routeSig=sig;
    const depot=v.buildings['-1,0'];
@@ -610,7 +611,9 @@ export class Scene {
     this.production.controls.forEach((btn,i)=>btn.classList.toggle('working',i===current));
    }
   }
-  const light=groundLight(this.weather);
+  this.renderSky=this.world&&this.v.planet==='earth'?
+   previewSky(this.renderSky,this.weather,preset,performance.now(),this.reduce):null;
+  const light=groundLight(this.renderSky?.sky||this.weather);
   stepEvent(this,this.eventTime||0);
   if(this.world){
    if(this.world.draw(people,following,time,light)){
@@ -745,7 +748,9 @@ export class Scene {
   const u=this.unit();
   this.clock=time/1000;
   paintVillageEffects(this,c,time,light);
-  c.save();c.globalAlpha=.5;paintSky(this,c,time/1000,this.weather);c.restore();
+  // Earth materials already receive moonlight in the world pass.
+  c.save();c.globalAlpha=this.v.planet==='earth' ? .5-.27*light.lamps : .5;
+  paintSky(this,c,time/1000,this.renderSky?.sky||this.weather);c.restore();
   const mark=this.placement?this.hover:this.selected;
   if(mark){
    const [x,y]=this.worldToScreen(mark.x,mark.y);

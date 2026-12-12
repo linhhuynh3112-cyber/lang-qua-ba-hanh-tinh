@@ -51,7 +51,7 @@ export function startWorld(s){
   const w=Math.max(1,Math.round(s.width*density)),h=Math.max(1,Math.round(s.height*density));
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
   view=mapCamera(s);
-  const stages=s.jobs.map(({b})=>{const p=buildProgress(b);return p<.48?0:p<.65?1:2;}).join('.');
+  const stages=s.jobs.map(({b})=>{const p=buildProgress(b);return p<.48?0:p<.65?1:p<1?2:3;}).join('.');
   const sig=[s.routeSig,stages,cropStage(s.v),campLite(s),
    s.duoLights,s.seedFlowers,s.fairColour,s.lanternColour,s.festivalLights,s.storyProgress,s.fieldColours].join('|');
   const reuse=cache&&cache.sig===sig&&cache.v===s.v&&cache.preview===s.preview;
@@ -69,13 +69,16 @@ export function startWorld(s){
   const time=s.reduce?0:clock*.001;
   movingMesh(moving,s,people,following,time);
   const lamps=new Float32Array(12).fill(1e5);
-  if(light.lamps){
+  const earth=s.v.planet==='earth';
+  if(!earth&&light.lamps){
    const distance=([x,y])=>(x-s.cx)**2+(y-s.cy)**2;
    land.lights.slice().sort((a,b)=>distance(a)-distance(b)).slice(0,6).forEach((xy,i)=>lamps.set(xy,i*2));
   }
   const selection=s.selected||s.hover;
   const sun=[light.dx+2*light.dy,2*light.dy-light.dx];
-  return gpu.render(land,moving,view,{time,lamps,night:light.lamps,shadow:light.alpha,range:s.v.radius,sun},
+  return gpu.render(land,moving,view,{time,lamps,earth,
+   detail:s.renderScale<1||s.reduce?0:Math.min(1,Math.max(0,(u-55)/43)),
+   night:light.lamps,shadow:light.alpha,range:s.v.radius,sun},
    selection?land.indexes.get(key(selection.x,selection.y)):-1);
  }
  function pick(x,y){

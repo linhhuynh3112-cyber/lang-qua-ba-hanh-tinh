@@ -1,8 +1,9 @@
 // Hunting and gathering. Local +y is the entrance. All coordinates stay
 // inside one plot, including the eaves, loose straw and crafted ornaments.
+import {WOOD,CLOTH,ROOF} from './world-geometry.js';
 import {cropStage} from './village-work.js';
 
-const bark=0x693825,wood=0xa4552d,honey=0xd98840,cord=0xffcf75,reed=0xffe1a0;
+const bark=WOOD+0x693825,wood=WOOD+0xa4552d,honey=WOOD+0xd98840,cord=0xffcf75,reed=0xffe1a0;
 const sides=[-1,1];
 // Below this projected tile width the separate ties and basket courses
 // are smaller than two screen pixels. Keep the large folds and fruit.
@@ -15,14 +16,15 @@ export const isCamp=(type,planet,race,period)=>planet==='earth'&&race==='human'&
 function panel({point,quad},corners,depth,colour,edge,lining){
  const top=corners.map(v=>point(...v)),bottom=corners.map(([x,y,z])=>point(x,y,z-depth));
  quad(...top,colour);
- quad(bottom[3],bottom[2],bottom[1],bottom[0],lining);
+ quad(bottom[3],bottom[2],bottom[1],bottom[0],ROOF+lining);
  for(let i=0;i<4;i++){
   const j=(i+1)%4;
-  quad(bottom[i],bottom[j],top[j],top[i],edge);
+  quad(bottom[i],bottom[j],top[j],top[i],ROOF+edge);
  }
 }
 
-function post({round},x,y,h,lite){
+function post({round,contact},x,y,h,lite){
+ contact(x,y,.009,.137,.137,.53);
  round(x,y,0,.065,.052,.096,bark,6);
  round(x,y,.08,.045,.034,h-.08,wood,6);
  round(x,y,h-.122,.048,.048,.044,cord,6);
@@ -71,7 +73,7 @@ function shelter(part,lift,lite){
     const z=low-(i%3)*.025;
     const corners=[[inner*k,y,high],[x*k,y,z],[x*k,end,z],[inner*k,end,high]];
     panel(part,k>0?corners:corners.reverse(),.088,
-     [0xffbf44,0xffd674,0xf4a132,0xffcf63][(i+row)%4],0xd7882a,0x905025);
+     ROOF+[0xffbf44,0xffd674,0xf4a132,0xffcf63][(i+row)%4],0xd7882a,0x905025);
    }
   }
   if(!lite){
@@ -90,9 +92,10 @@ function shelter(part,lift,lite){
 }
 
 // Raised rim with alternating dark and light courses of woven cane.
-function basket({round},x,y,z,r,lite){
+function basket({round,contact},x,y,z,r,lite){
+ contact(x,y,z?z+.002:.009,r*1.35,r*1.35,.56);
  const n=lite?6:10;
- round(x,y,z,r*.68,r,r*.79,0xb4622a,n);
+ round(x,y,z,r*.68,r,r*.79,WOOD+0xb4622a,n);
  round(x,y,z+r*.76,r*1.04,r*1.04,r*.17,cord,n);
  round(x,y,z+r*.935,r*.86,r*.86,.004,0x593326,n);
  if(!lite)for(let i=1;i<=3;i++){
@@ -126,7 +129,7 @@ function grove(part,lift,lite,stage,flowers){
    const mid=-.052+k*.235;
    const base=[[x-w,-.052,h+.144],[x+w,-.052,h+.144],[x+w,mid,h+.087],[x-w,mid,h+.087]];
    const tip=[base[3],base[2],[x+w*.25,y,h-.026],[x-w*.25,y,h-.026]];
-   for(const strip of [base,tip])panel(part,k>0?strip:strip.reverse(),.046,colour,0x457a24,0x37672b);
+   for(const strip of [base,tip])panel(part,k>0?strip:strip.reverse(),.046,ROOF+colour,0x457a24,0x37672b);
    if(!lite){
     const rib=[[x-.01,-.052,h+.151],[x+.01,-.052,h+.151],[x+.008,mid,h+.094],[x-.008,mid,h+.094]];
     part.quad(...(k>0?rib:rib.reverse()).map(v=>part.point(...v)),0xc8de65);
@@ -172,7 +175,7 @@ function stories(part,lift,lite,track){
  for(let i=1;i<profile.length;i++){
   const [x,a]=profile[i-1],[u,b]=profile[i];
   const cloth=(y,v,d,col)=>panel(part,[[x,y,h+a+d],[u,y,h+b+d],[u,v,h+b+d],[x,v,h+a+d]],
-   d?.014:.061,col,d?col:0x35396a,0x292848);
+   d?.014:.061,CLOTH+col,d?col:0x35396a,0x292848);
   cloth(-.433,.278,0,[0,0x4956a0,0x6274be,0x515fac,0x4858a0,0x6478be][i]);
   cloth(.208,.242,.008,reed);
   if(!lite)cloth(-.401,-.377,.008,cord);
@@ -233,6 +236,7 @@ function ornament(part,kind){
 export function camp(part,b,v,lite,flowers=[]){
  const lift=(b.level-1)*.126;
  part.round(0,0,.007,.49,.49,0,0x777338,10);
+ part.contact(0,0,.008,.49,.49,.42);
  if(b.type==='house')shelter(part,lift,lite);
  if(b.type==='garden')grove(part,lift,lite,b.starter?cropStage(v):3,flowers);
  if(b.type==='school')stories(part,lift,lite,b.track);
