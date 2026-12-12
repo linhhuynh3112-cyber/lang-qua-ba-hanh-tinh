@@ -1,6 +1,9 @@
 {
-  "name": "Làng Qua Ba Hành Tinh",
-  "short_name": "Ba Hành Tinh",
+  "name": "Làng Trạng",
+  "short_name": "Làng Trạng",
+  "lang": "vi",
+  "id": "./",
+  "description": "Luyện bài lớp 4 và xây làng trên Trái Đất, Mặt Trăng và Sao Hỏa.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

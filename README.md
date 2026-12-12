@@ -1,4 +1,4 @@
-# Làng Qua Ba Hành Tinh
+# Làng Trạng
 
 Bản web chơi đơn. Người chơi chọn hành tinh, địa hình, chủng tộc và thị trưởng. Tiến trình gồm ba môn học, tài nguyên dùng chung, xây dựng, nâng cấp, bốn thời kỳ và định cư trên cả ba hành tinh.
 
@@ -12,6 +12,16 @@ python3 -m http.server 4173 --directory dist
 ```
 
 Mở `http://localhost:4173/`. Thư mục `dist` có thể được triển khai bằng máy chủ tĩnh và không cần cài gói JavaScript bên ngoài.
+
+## Cài Làng Trạng và chơi ngoại tuyến
+
+Mở [Làng Trạng](https://linhhuynh3112-cyber.github.io/lang-trang/) khi có mạng. Tên cũ là Làng Qua Ba Hành Tinh. Nếu từng chơi ở đường dẫn cũ, hãy mở địa chỉ mới trên cùng trình duyệt và hồ sơ để dùng lại làng đã lưu. Cần tải bộ ngoại tuyến cho đường dẫn mới. Nếu biểu tượng cũ mở sai địa chỉ, hãy sao lưu làng trước khi thay biểu tượng.
+
+1. Trên màn hình bắt đầu hoặc trong **Cài đặt**, mở **Chơi ngoại tuyến**. Chờ dòng **Sẵn sàng chơi khi mất mạng**. Lần đầu cần tải khoảng 15 MB. Nếu chưa tải đủ, kiểm tra mạng và chỗ trống rồi chọn **Thử tải lại**.
+2. Có thể chơi ngay trong trình duyệt. Nếu muốn có biểu tượng riêng, chọn **Cài Làng Trạng** khi có nút này hoặc dùng trình đơn cài đặt của trình duyệt. Trên iPhone và iPad, mở Safari rồi chọn **Chia sẻ → Thêm vào Màn hình chính**. Trình duyệt và ứng dụng đã cài có thể lưu dữ liệu riêng. Tải bản sao từ **Sổ lưu làng** trước khi đổi và kiểm tra lại trạng thái ngoại tuyến trong ứng dụng.
+3. Khi kết nối trở lại, game kiểm tra cập nhật. Có thể chọn **Kiểm tra cập nhật** để thử ngay. Khi thấy **Đã tải bản mới**, hoàn tất thao tác đang làm, đóng mọi thẻ và cửa sổ game rồi mở lại. Nội dung vừa gõ nhưng chưa gửi không được lưu. Nếu tải lỗi, vẫn có thể chơi bản đã tải đủ.
+
+Trình duyệt có thể thu hồi bộ nhớ đệm. Không xóa dữ liệu trang để cập nhật game. Xem phần [sao lưu](#lưu-và-khôi-phục-làng) để giữ riêng một bản làng.
 
 ## Nội dung
 
