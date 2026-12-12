@@ -1,5 +1,5 @@
 // Rebuild the offline index with node checks/offline.mjs after changing dist.
-const cacheName='lang-ba-hanh-tinh-0869c32e347148';
+const cacheName='lang-ba-hanh-tinh-915e2f48024b30';
 const assets=[
  "./",
  "./advanced-en.js",
@@ -427,6 +427,8 @@ const assets=[
  "./save-panel.js",
  "./scene.js",
  "./scratchpad.js",
+ "./season-view.js",
+ "./seasonal-fairs.js",
  "./seed-story.js",
  "./service-scene.js",
  "./shift-planner.js",

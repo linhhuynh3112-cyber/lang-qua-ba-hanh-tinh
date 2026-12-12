@@ -1,10 +1,10 @@
 # Tiến độ phát triển
 
-**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #30](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/commit/1968f5e8d640a93d6e878ff6ac90236c90748292)
+**Mốc đối chiếu ngày 12/12/2026** · [main sau PR #31](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/commit/0040edd06a7e9dcdf660c0811af8f8197df7f1c6)
 
-**Mục 29 · Học tập thích ứng và ôn tập thông minh** đang chờ duyệt trên [nhánh codex/skill-reviews](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pulls?q=is%3Apr+head%3Acodex%2Fskill-reviews). Khi GitHub xác nhận hợp nhất, chuyển sang [mục 30 · Lễ hội và sự kiện theo mùa](ROADMAP.md).
+**Mục 30 · Lễ hội và sự kiện theo mùa** đang chờ duyệt trên [nhánh codex/seasonal-fairs](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pulls?q=is%3Apr+head%3Acodex%2Fseasonal-fairs). Sau khi GitHub xác nhận hợp nhất, chuyển sang [mục 31 · Nội thất và hoạt động bên trong công trình](ROADMAP.md).
 
-[PR #15](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất 14 PR riêng cho các mục 15–28. [PR #21](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/21) chỉ bổ sung tài liệu bàn giao.
+[PR #15](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/15) là bản chơi thử gộp 24 nhóm. Đã hợp nhất 15 PR riêng cho các mục 15–29. [PR #21](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/21) chỉ bổ sung tài liệu bàn giao.
 
 | Mục | PR đã hợp nhất | Phạm vi đã đưa vào main | Điểm cần nhớ |
 |---|---|---|---|
@@ -22,8 +22,22 @@
 | 26 | [#28](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/28) | Theo dấu, quan sát con vật và ghi sổ tay theo địa hình từng làng. | Giữ thứ tự địa điểm cũ. Quan sát một nơi là đủ để tìm hạt tại làng đó. |
 | 27 | [#29](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/29) | Tìm manh mối qua ba làng, mở thư của bà Thu và ngắm chậu hoa ba màu. | Một dấu bất kỳ tại mỗi làng là đủ. Kỷ vật không tốn ô xây dựng. |
 | 28 | [#30](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/30) | Đọc thư của Vy, chia ruy băng và chọn diều cho bạn mới ở từng làng. | Mỗi bước thưởng một lần theo môn, giữ nguyên câu luyện tập đang làm. |
+| 29 | [#31](https://github.com/linhhuynh3112-cyber/lang-qua-ba-hanh-tinh/pull/31) | Tự điều chỉnh độ khó và xếp lịch ôn cho 45 kỹ năng. | Giữ câu đang làm và mức cố định của từng môn. |
 
-## Mục 29 trên nhánh chờ duyệt
+## Mục 30 trên nhánh chờ duyệt
+
+- Mở **Nhiệm vụ → Lễ hội bốn mùa** hoặc **Sổ làng → Xem hội mùa này**. Bản trước chỉ đổi tên hội theo tháng ngoài đời và nhận bánh. Giờ mỗi làng tổ chức hội theo mùa tự nhiên của mình. Một mùa dài bốn ngày trong làng, tức 80 phút. Bảng ghi giờ mở hội kế tiếp theo giờ Việt Nam. Xem thử bầu trời không đổi lịch hội.
+- Chọn ba ô theo lời nhờ rồi bấm **Xem kết quả**. Chạm lại để bỏ chọn. Thử [trồng hoa xuân](docs/hoi-hoa-xuan.jpg) ở ô 1, 2, 3 để đọc gợi ý rồi đổi ô 2 thành 5. Mùa hạ đón thuyền ở 2, 3, 4. Mùa thu treo đèn sao ở 1, 2, 5. Mùa đông đặt bếp ở 2, 3, 5.
+- Mỗi hội thêm một dấu vào [sổ của làng](docs/so-dau-hoi.jpg) lần đầu xếp đúng. Chơi lại miễn phí, kể cả khi hết lượt hoặc kho trống. Các ô đang chọn chỉ giữ trong lúc mở bảng. Khi đổi mùa, bảng chuyển sang hội mới. Lỡ hội, em có thể chờ mùa đó quay lại. Mỗi làng lưu tối đa bốn dấu trong `fairStamps`. Làng cũ bắt đầu với sổ trống.
+- [Góp 1 bánh](docs/banh-moi-khach.jpg) vẫn dùng bánh trong bếp của làng đang chơi và cộng 3 điểm ngoại giao vào ví chung. Giữ `fairDay` của làng cũ. Mỗi làng góp tối đa một lần từ 0 giờ đến trước 0 giờ hôm sau theo giờ Việt Nam, dù đã đổi mùa. Không lấy bánh trên xe.
+
+### Kiểm thử mục 30
+
+- Linux, Node.js 22.24.0, `npm test` đạt 193/193 so với 185/185 trên main. [8 bài mới](checks/seasonal-fairs.test.js) kiểm tra ranh giới mùa với 96 giá trị hạt giống trên từng hành tinh, các cách chọn ba ô, bỏ lỡ và chơi lại, đổi làng, hết lượt, kho trống, xe bánh, đổi ngày, bản cũ, dữ liệu lỗi, khôi phục và hai thẻ. Đạt `node checks/offline.mjs --check`, `git diff --check` và `git diff --cached --check`.
+- Chromium 158 trên Linux mô phỏng 390 × 844 và 768 × 1024, giảm chuyển động ở cỡ lớn. Dùng cảm ứng, chuột và bàn phím, kiểm tra vùng chạm, quay lại, đóng, tải lại ngoại tuyến và lỗi console. Trên Trái Đất, chơi làng mới theo thứ tự Xuân → Đông → Hạ → Thu, giữ đủ bốn dấu và ví ban đầu. Không ghi nhận lỗi console.
+- Với làng cũ thiếu lịch sử và đang làm bài Toán, cho hai thẻ cùng xếp đèn và nhấn đúp góp bánh. Kho từ 3 còn 2 bánh, điểm ngoại giao từ 8 lên 11. Sang mùa mới vẫn chưa thể góp. Qua 0 giờ góp thêm một lần, còn 1 bánh và 14 điểm, câu Toán giữ nguyên. Dùng đồng hồ mô phỏng để thử các mốc thời gian. Mặt Trăng và Sao Hỏa được kiểm tra bằng mã. Chưa thử trên iOS, Android thật hoặc với học sinh.
+
+## Mục 29 đã hợp nhất
 
 - Từ làng mới, mở **Luyện tập → Toán**. Làm đúng ngay câu Cộng số tự nhiên, chọn **Luyện thêm · Cơ bản** rồi làm đúng ngay lần nữa. Chọn [Luyện thêm · Nâng cao](docs/luyen-them.jpg). Thử sai, mở gợi ý, tải lại rồi sửa đúng. Câu đang làm giữ nguyên mức và tiền thưởng. [Lần luyện tiếp theo](docs/hen-on.jpg) về Cơ bản. Đổi sang Diện tích hình chữ nhật để kiểm tra hai kỹ năng có mức riêng.
 - Mở **Môn, mức bài và kỹ năng**. Mặc định **Tự động** cho cả ba môn nếu trước đây chưa chọn mức cố định. Sau hai lần liên tiếp làm đúng ngay cùng kỹ năng, câu tiếp theo của kỹ năng ấy lên Nâng cao. Thử sai, dùng gợi ý hoặc xem bài mẫu bắt đầu lại chuỗi. Có thể chọn cố định Cơ bản hoặc Nâng cao cho từng môn. Chọn lại Tự động để dùng kết quả đã ghi.
